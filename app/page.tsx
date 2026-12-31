@@ -25,6 +25,7 @@ import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import { FitStage, Paged } from "./viewport";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
+import { newerRevision, sameMembers } from "../lib/sync-policy";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db =
@@ -68,6 +69,7 @@ type Payload = Partial<Snapshot> & {
   history?: Past[];
   error?: string;
   updateRequired?: boolean;
+  unchanged?: boolean;
   left?: boolean;
 };
 const categories: Record<string, string> = {
@@ -208,6 +210,8 @@ export default function Page() {
     ref = useRef<Snapshot | undefined>(undefined),
     syncing = useRef(false),
     queued = useRef(false);
+  const wantedRevision = useRef<{ room: string; version: number } | undefined>(undefined);
+  const lastRoomActivity = useRef(0);
   const user = session?.user.id;
   const [register, setRegister] = useState(false);
   const [working, setWorking] = useState(false);
@@ -318,12 +322,23 @@ export default function Page() {
     const serverBuild = res.headers.get("X-Game-Build");
     if ((serverBuild && serverBuild !== GAME_BUILD) || data.updateRequired) setUpdateAvailable(true);
     if (!res.ok || data.error) throw Error(data.error || "Please try again.");
+    if (data.board || data.unchanged) lastRoomActivity.current = Date.now();
     return data;
   }
   function accept(d: Payload) {
+    if (d.unchanged) {
+      const current = ref.current;
+      if (current && current.room === d.room && current.version === d.version && d.live && !sameMembers(current.live, d.live)) {
+        const next = { ...current, live: d.live };
+        ref.current = next;
+        setSnap(next);
+      }
+      return;
+    }
     if (d.left) {
       setMembershipKnown(true);
       setActiveRoom(false);
+      wantedRevision.current = undefined;
       ref.current = undefined;
       setSnap(undefined);
       setPage("");
@@ -342,24 +357,41 @@ export default function Page() {
     setMembershipKnown(true);
     setActiveRoom(true);
   }
+  function flushSync() {
+    if (busy.current || syncing.current) return;
+    const wanted = wantedRevision.current;
+    wantedRevision.current = undefined;
+    const current = ref.current;
+    const needed = queued.current || (!!wanted && !!current && wanted.room === current.room && wanted.version > current.version);
+    queued.current = false;
+    if (needed) void sync();
+  }
   async function sync() {
     if (syncing.current || busy.current) {
       queued.current = true;
       return;
     }
     syncing.current = true;
-    const room = ref.current?.room;
+    const current = ref.current;
+    const room = current?.room;
+    // An in-flight sync covers all notifications received before it starts.
+    wantedRevision.current = undefined;
     try {
-      const d = await request("sync");
+      const d = await request("sync", { room, version: current?.version });
       if (ref.current?.room === room && !busy.current) accept(d);
+      else if (busy.current && d.room && typeof d.version === "number" && newerRevision(ref.current?.version, d.version)) {
+        const wanted = wantedRevision.current;
+        if (!wanted || wanted.room !== d.room || wanted.version < d.version)
+          wantedRevision.current = { room: d.room, version: d.version };
+      }
     } catch {
       setMsg("Connection interrupted. Retrying…");
+      // Do not create a tight retry loop if the connection is down.
+      wantedRevision.current = undefined;
+      queued.current = false;
     } finally {
       syncing.current = false;
-      if (queued.current && !busy.current) {
-        queued.current = false;
-        void sync();
-      }
+      flushSync();
     }
   }
   async function send(a: Play | { kind: string; [k: string]: unknown }) {
@@ -406,10 +438,7 @@ export default function Page() {
     } finally {
       busy.current = false;
       setPending(false);
-      if (queued.current) {
-        queued.current = false;
-        void sync();
-      }
+      flushSync();
     }
   }
   useEffect(() => {
@@ -430,8 +459,19 @@ export default function Page() {
           table: "iti_changes",
           filter: "room=eq." + room,
         },
-        () => {
-          if (!document.hidden) void sync();
+        (event) => {
+          if (document.hidden) return;
+          const current = ref.current;
+          if (!current || current.room !== room) return;
+          const incoming = (event.new as { version?: number }).version;
+          if (typeof incoming !== "number") { void sync(); return; }
+          if (!newerRevision(current.version, incoming)) return;
+          const wanted = wantedRevision.current;
+          if (!wanted || wanted.room !== room || wanted.version < incoming)
+            wantedRevision.current = { room, version: incoming };
+          // The action response usually already contains our own Realtime event.
+          // Only read again if a genuinely newer revision remains outstanding.
+          if (!busy.current && !syncing.current) void sync();
         },
       )
       .subscribe((s) => {
@@ -441,7 +481,7 @@ export default function Page() {
     const timer = setInterval(() => {
       if (document.hidden) return;
       const now = Date.now();
-      if (now - lastHeartbeat < (connected ? 20000 : 10000)) return;
+      if (now - Math.max(lastHeartbeat, lastRoomActivity.current) < (connected ? 20000 : 10000)) return;
       lastHeartbeat = now;
       void sync();
     }, 5000);
@@ -462,15 +502,14 @@ export default function Page() {
   }, [room]);
   useEffect(() => {
     if (!snap) return;
-    const own = snap.board.players.find((p) => p.id === user)?.until || 0;
-    const deadline =
-      snap.board.phase === "memory" && own > snap.now
-        ? own
-        : snap.board.deadline;
+    // A personal memory reveal expires locally. Only a server phase deadline
+    // needs a network request, and only while the round has a timed phase.
+    const deadline = ["memory", "peek"].includes(snap.board.phase) ? snap.board.deadline : 0;
     if (!deadline) return;
-    const t = setTimeout(sync, Math.max(80, deadline - snap.now + 100));
+    const remaining = deadline - (snap.now + Date.now() - snap.received);
+    const t = setTimeout(sync, Math.max(80, remaining + 100));
     return () => clearTimeout(t);
-  }, [snap]);
+  }, [snap?.room, snap?.version, snap?.board.phase, snap?.board.deadline]);
   async function authenticate(form: HTMLFormElement) {
     if (!db || working) return;
     const fields = new FormData(form);

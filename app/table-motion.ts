@@ -76,7 +76,7 @@ function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duratio
     {transform:transform(dx*.52,dy*.52-8,(1+scale)/2),opacity:1,offset:.52},
     {transform:transform(dx,dy,scale),opacity:1,offset:.96},
     {transform:transform(dx,dy,scale),opacity:0,offset:1},
-  ], {duration, delay, easing:"cubic-bezier(.25,.65,.35,1)", fill:"both"});
+  ], {duration: Math.round(duration * .65), delay: Math.round(delay * .5), easing:"cubic-bezier(.25,.65,.35,1)", fill:"both"});
   animation.onfinish = animation.oncancel = () => {node.remove();release();};
   return animation;
 }
@@ -107,14 +107,18 @@ export function useTableMotion(b: Board, id: string) {
     previous.current = current.size ? current : old;
     active.current = active.current.filter(a => a.playState !== "finished" && a.playState !== "idle");
     if (freshGame || matchMedia("(prefers-reduced-motion: reduce)").matches || !pending.length) return;
+    active.current.forEach(a => a.cancel());
+    active.current = [];
     const center = new DOMRect(innerWidth/2-35,innerHeight/2-49,70,98);
     const get = (key:string, before=false) => (before ? old.get(key)||current.get(key) : current.get(key)||old.get(key)) || center;
     const slot = (player:string,i:number,before=false) => {
       const key="slot:"+player+":"+i;
       return (before ? old.get(key)||current.get(key) : current.get(key)||old.get(key)) || get("player:"+player,before);
     };
+    // Reconnects can deliver multiple historical actions at once; do not
+    // replay a long queue over an already interactive current table.
     let offset=0;
-    for (const e of pending) {
+    for (const e of pending.slice(-2)) {
       const play=(from:DOMRect,to:DOMRect,c="?",delay=0,duration=480,landing?:string)=>active.current.push(flying(from,to,c,offset+delay,duration,landing));
       const stock=get("stock",true), pile=get("pile"), held=get("held");
       const cards=e.publicCards || [], slots=e.slots || [];
@@ -146,6 +150,6 @@ export function useTableMotion(b: Board, id: string) {
         offset+=400;
       }
     }
-  }, [b.gameId,b.events,b.phase,id]);
+  }, [b.gameId,b.events?.at(-1)?.id,b.phase,id]);
   useLayoutEffect(()=>()=>{active.current.forEach(a=>a.cancel());},[]);
 }

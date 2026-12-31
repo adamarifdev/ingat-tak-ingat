@@ -401,11 +401,22 @@ export function Table(props: Props) {
   const actionLabel = event ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
     const base = snap.received;
-    setNow(snap.now + Date.now() - base);
-    if (!remember && b.phase !== "peek") return;
-    const n = setInterval(() => setNow(snap.now + Date.now() - base), 100);
-    return () => clearInterval(n);
-  }, [snap]);
+    const serverNow = () => snap.now + Date.now() - base;
+    const deadline = remember ? me.until : b.phase === "peek" ? b.deadline : 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      const time = serverNow();
+      setNow(time);
+      const remaining = deadline - time;
+      // Countdown text changes only once per second; hide private cards at
+      // the exact deadline instead of rerendering the whole table 10x/sec.
+      if (remaining > 0) timer = setTimeout(update, Math.max(1, (remaining % 1000 || 1000) + 1));
+    };
+    update();
+    const resume = () => { clearTimeout(timer); update(); };
+    document.addEventListener("visibilitychange", resume);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", resume); };
+  }, [snap.now, snap.received, remember, b.phase, b.deadline, me.until]);
   useEffect(() => {
     setOwn([]);
     setTarget(undefined);

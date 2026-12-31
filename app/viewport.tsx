@@ -41,15 +41,21 @@ export function FitStage({children, screenKey}: {children: ReactNode; screenKey:
           !target.readOnly && !target.disabled &&
           !["checkbox", "radio", "button", "submit", "range", "file", "color"].includes(target.type));
     };
+    let lastScale: number | undefined;
+    const applyScale = (scale: number) => {
+      if (lastScale === scale) return;
+      lastScale = scale;
+      b.style.setProperty("--screen-fit", String(scale));
+    };
     const fit = () => {
       if (root.classList.contains("keyboardEditing")) {
-        b.style.setProperty("--screen-fit", "1");
+        applyScale(1);
         return;
       }
       const w = a.clientWidth, h = a.clientHeight;
       if (!w || !h || !b.offsetHeight) return;
       const scale = Math.min(1, Math.max(1, h - 8) / b.offsetHeight, w / Math.max(w, b.scrollWidth));
-      b.style.setProperty("--screen-fit", String(scale));
+      applyScale(scale);
     };
     const resize = () => {
       const height = viewport?.height || window.innerHeight;

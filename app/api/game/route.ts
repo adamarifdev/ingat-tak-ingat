@@ -12,7 +12,10 @@ import {
 } from "../../../lib/engine";
 import type { Profile } from "../../../lib/cards";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild, outdatedPlayers, recordBuild } from "../../../lib/game-version";
+import { unchangedSync } from "../../../lib/sync-policy";
 export const runtime = "nodejs";
+// The game database is in AWS ap-southeast-1 (Singapore).
+export const preferredRegion = "sin1";
 const respond = (body: unknown, status = 200) =>
   Response.json(body, {
     status,
@@ -172,7 +175,10 @@ export async function POST(req: Request) {
       }
       if (a.kind === "join") join(r, profile(d.profile));
       else if (!progressed && a.kind === "sync") {
-        if (!buildChange) return send(d);
+        if (!buildChange) {
+          if (unchangedSync(a, d)) return respond({ unchanged: true, room: d.room, version: d.version, live: d.live || [], now });
+          return send(d);
+        }
       } else if (!progressed) {
         // Different players may choose their two cards simultaneously. Never rebase a normal turn.
         const concurrentMemory =
