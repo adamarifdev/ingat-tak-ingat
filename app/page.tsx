@@ -524,7 +524,7 @@ export default function Page() {
           </button>
         </div>
       </header>
-      <FitStage>
+      <FitStage screenKey={page || (snap ? `party:${snap.room}:${snap.board.phase === "lobby" || snap.board.phase === "results" ? snap.board.phase : "playing"}` : session ? me?.handle ? "home" : "profile" : "login")}>
         {page === "How to play" ? (
           panel(<Guide />)
         ) : page === "Settings" ? (

@@ -1015,7 +1015,7 @@ details {
 
 /* Fixed viewport: use page controls for lists, keep cards in fixed slots. */
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-main { height: var(--visible-height, 100dvh); min-height: 0; overflow: hidden; }
+main { position: fixed; inset: 0; height: 100dvh; min-height: 0; overflow: hidden; }
 main > header, main > footer { flex: none; }
 main > header { margin: 0 auto; }
 .stage.fitStage { display: block; position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 0; }
@@ -1191,3 +1191,16 @@ main > header { margin: 0 auto; }
 .flyingCard small.last { bottom:.08em; right:.18em; transform:rotate(180deg); }
 .flyingCard.flyingBack { background-color:#cc473e; background-image:linear-gradient(45deg,transparent 46%,#ffa79480 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#ffa79480 46% 54%,transparent 54%); background-size:.17em .17em; }
 .flyingCard.flyingBack b { display:grid; place-items:center; border:2px solid #fff1cb; background:#c53633; color:#fff1cb; width:44%; aspect-ratio:1; font:normal .24em Georgia; }
+
+/* Keep the home screen inside the portrait safe area after leaving the table. */
+.menu .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; width: min(100%, 460px); gap: 10px; }
+.menu .links button { width: 100%; min-width: 0; min-height: 88px; justify-content: center; }
+@media (orientation: portrait) and (max-width: 600px) {
+  main { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .menu { width: 100%; padding-bottom: 0; }
+  .menu .cat { width: min(290px, 60vw, 29dvh); }
+  .menu h1 { font-size: clamp(32px, 10vw, 52px); }
+  .menu .actions { margin: 22px 0 16px; }
+  .menu .links { margin: 4px auto 12px; }
+  .menu .links button { padding: 10px 8px; }
+}

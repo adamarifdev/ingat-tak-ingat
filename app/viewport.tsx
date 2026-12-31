@@ -20,7 +20,7 @@ export function Paged({items, perPage = 1, label, focusIndex}: {items: ReactNode
 }
 
 // Fit the active screen to the actual available viewport, including short landscape screens.
-export function FitStage({children}: {children: ReactNode}) {
+export function FitStage({children, screenKey}: {children: ReactNode; screenKey: string}) {
   const stage = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const a = stage.current, b = content.current;
@@ -29,6 +29,7 @@ export function FitStage({children}: {children: ReactNode}) {
     const viewport = window.visualViewport;
     const touch = window.matchMedia("(pointer: coarse)");
     let frame = 0;
+    let settleTimers: ReturnType<typeof setTimeout>[] = [];
     let baseline = viewport?.height || window.innerHeight;
     let wasKeyboard = false;
     let focusPending = false;
@@ -70,13 +71,28 @@ export function FitStage({children}: {children: ReactNode}) {
       }
       const editing = touch.matches && focused && (keyboard || focusPending || !wasKeyboard);
       root.classList.toggle("keyboardEditing", editing);
-      root.style.setProperty("--visible-height", height + "px");
-      root.style.setProperty("--visible-top", (viewport?.offsetTop || 0) + "px");
+      // Visual viewport offsets are useful for the keyboard, but iOS can retain
+      // stale landscape offsets after rotation. Use the CSS viewport otherwise.
+      if (editing) {
+        root.style.setProperty("--visible-height", height + "px");
+        root.style.setProperty("--visible-top", (viewport?.offsetTop || 0) + "px");
+      } else {
+        root.style.removeProperty("--visible-height");
+        root.style.removeProperty("--visible-top");
+        if (!focused && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
+      }
       fit();
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(resize);
+    };
+    // iOS reports viewport dimensions in several stages during rotation and
+    // orientation unlock. Re-measure after layout settles, without polling.
+    const settle = () => {
+      settleTimers.forEach(clearTimeout);
+      schedule();
+      settleTimers = [80, 250, 500].map(delay => setTimeout(schedule, delay));
     };
     const onFocus = () => {
       if (editable()) {
@@ -89,6 +105,9 @@ export function FitStage({children}: {children: ReactNode}) {
     const observer = new ResizeObserver(fit);
     observer.observe(a); observer.observe(b);
     resize();
+    settle();
+    window.addEventListener("orientationchange", settle);
+    screen.orientation?.addEventListener("change", settle);
     viewport?.addEventListener("resize", schedule);
     viewport?.addEventListener("scroll", schedule);
     window.addEventListener("resize", schedule);
@@ -96,6 +115,9 @@ export function FitStage({children}: {children: ReactNode}) {
     document.addEventListener("focusout", schedule);
     return () => {
       cancelAnimationFrame(frame);
+      settleTimers.forEach(clearTimeout);
+      window.removeEventListener("orientationchange", settle);
+      screen.orientation?.removeEventListener("change", settle);
       observer.disconnect();
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
@@ -106,6 +128,6 @@ export function FitStage({children}: {children: ReactNode}) {
       root.style.removeProperty("--visible-height");
       root.style.removeProperty("--visible-top");
     };
-  }, []);
+  }, [screenKey]);
   return <div className="stage fitStage" ref={stage}><div className="fitContent" ref={content}>{children}</div></div>;
 }
