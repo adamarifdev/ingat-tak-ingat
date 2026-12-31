@@ -553,7 +553,7 @@ export function Table(props: Props) {
         <div className="turnPanel" aria-live="polite">
           <h2 className={mine && !remember ? "turnMine" : ""}>{remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}</h2>
           <p>{remember ? instruction : mine ? (draw ? "Draw a card" : held ? using ? instruction : "Replace, match or discard your card" : "Private peek") : b.phase === "held" ? "Choosing a move…" : b.phase === "peek" ? "Using a power…" : "Waiting for their move"}</p>
-          {!remember && actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}
+          {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
         {!remember && (
           <div className="piles">
@@ -573,10 +573,12 @@ export function Table(props: Props) {
               <Card c={b.top} />
               Main pile
             </button>
-            <div className="drawn" data-card-anchor="held">
-              <Card c={b.held} />
-              {mine ? "Your draw" : b.held ? (actor?.name || "Player") + "’s draw" : "Drawn card"}
-            </div>
+          </div>
+        )}
+        {!remember && (
+          <div className={"drawn drawArea" + (held ? " drawReady" : "")} data-card-anchor="held">
+            <span className="drawLabel">{mine ? "Your draw" : b.held ? (actor?.name || "Player") + "’s draw" : "Drawn card"}</span>
+            <Card c={b.held} />
           </div>
         )}
         <article data-card-anchor={"player:" + id} className={"myhand " + (mine ? "active" : "")}>

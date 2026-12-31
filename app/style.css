@@ -1140,3 +1140,54 @@ main > header { margin: 0 auto; }
 @media (orientation: landscape) and (max-height: 750px), (orientation: landscape) and (pointer: coarse) {
   .game .myhand .wideHand .card { font-size: min(6.6vw, 15dvh, 76px); }
 }
+
+/* Keep the shared piles together and the held card beside the active hand. */
+.game { --table-card: min(10vw, 20dvh, 105px); }
+.game .piles { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 280px; gap: 16px; margin-inline: auto; }
+.game .piles .card, .game .drawArea .card { font-size: var(--table-card); }
+.game .drawArea { display:flex; flex-direction:column; align-items:center; justify-content:center; align-self:center; gap:6px; min-width:0; min-height:0; padding:10px 5px; border-radius:14px; background:#032b2455; border:1px solid var(--line); animation:none; }
+.game .drawArea.drawReady { border-color:#ffcb5680; background:#ffcb560c; }
+.game .drawLabel { display:block; max-width:100%; font-size:12px; line-height:1.2; color:var(--cream); font-weight:900; }
+.game .drawReady .drawLabel { color:var(--gold); }
+.game .drawArea .card { margin:auto; flex:none; }
+.game .actionSpace { min-height:26px; display:flex; align-items:center; justify-content:center; }
+.game .actionNotice { font-size:12px; padding:3px 8px; }
+@media (orientation:landscape) {
+  .game:not(.memorizing) {
+    display:grid; width:100%; max-width:1220px;
+    grid-template-columns:minmax(0,31%) minmax(0,16%) minmax(0,1fr);
+    grid-template-areas:"meta meta meta" "rivals title title" "rivals held cards" "piles held cards" "piles actions actions" "history history history";
+    grid-template-rows:auto auto auto auto auto auto;
+    align-items:center; gap:6px 12px;
+  }
+  .game:not(.memorizing) > .row { grid-area:meta; }
+  .game:not(.memorizing) .opponents { grid-area:rivals; margin:0; }
+  .game:not(.memorizing) .turnPanel { grid-area:title; }
+  .game:not(.memorizing) .piles { grid-area:piles; margin:0 auto; align-self:center; }
+  .game:not(.memorizing) .drawArea { grid-area:held; justify-self:center; width:100%; max-width:145px; }
+  .game:not(.memorizing) .myhand { grid-area:cards; width:100%; min-width:0; margin:0; }
+  .game:not(.memorizing) .controls { grid-area:actions; margin:4px 0 6px; }
+  .game:not(.memorizing) details { grid-area:history; margin:0; }
+  .game:not(.memorizing) .myhand .card { font-size:min(9vw,19dvh,100px); }
+  .game:not(.memorizing) .myhand .wideHand .card { font-size:min(6.2vw,14dvh,72px); }
+  .game .opponents .card { font-size:min(5vw,9dvh,48px); }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .game { --table-card:min(10vw,20dvh,95px); }
+  .game:not(.memorizing) { gap:4px 8px; }
+  .game .piles { gap:8px; }
+  .game .drawArea { padding:7px 4px; }
+  .game .drawLabel { font-size:11px; }
+  .game .actionSpace { min-height:22px; }
+  .game:not(.memorizing) .myhand { padding:6px; }
+  .game:not(.memorizing) .myhand .card { font-size:min(8vw,18dvh,90px); }
+  .game:not(.memorizing) .myhand .wideHand .card { font-size:min(5.8vw,13dvh,66px); }
+}
+.card.cardInFlight { visibility:hidden; }
+.flyingCard { line-height:1; border-width:3px; border-radius:.1em; will-change:transform,opacity; }
+.flyingCard b { font:normal .57em Georgia; }
+.flyingCard small { color:inherit; font:bold .2em Georgia; position:absolute; }
+.flyingCard small.first { top:.08em; left:.18em; }
+.flyingCard small.last { bottom:.08em; right:.18em; transform:rotate(180deg); }
+.flyingCard.flyingBack { background-color:#cc473e; background-image:linear-gradient(45deg,transparent 46%,#ffa79480 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#ffa79480 46% 54%,transparent 54%); background-size:.17em .17em; }
+.flyingCard.flyingBack b { display:grid; place-items:center; border:2px solid #fff1cb; background:#c53633; color:#fff1cb; width:44%; aspect-ratio:1; font:normal .24em Georgia; }

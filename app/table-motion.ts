@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
-import { face, rank, red } from "../lib/cards";
+import { face, rank, red, suits } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
@@ -31,25 +31,53 @@ function anchors(): Rects {
   });
   return m;
 }
-function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duration = 460) {
+function landingCard(key: string) {
+  return [...document.querySelectorAll<HTMLElement>("[data-card-anchor]")].find(el => el.dataset.cardAnchor === key)?.querySelector<HTMLElement>(".card");
+}
+const landings = new WeakMap<HTMLElement,number>();
+function hideLanding(key?:string) {
+  const node = key ? landingCard(key) : undefined;
+  if (!node) return () => {};
+  landings.set(node,(landings.get(node)||0)+1);
+  node.classList.add("cardInFlight");
+  return () => {
+    const remaining=(landings.get(node)||1)-1;
+    if(remaining>0) landings.set(node,remaining);
+    else {landings.delete(node);node.classList.remove("cardInFlight");}
+  };
+}
+function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duration = 480, landing?:string) {
   const node = document.createElement("div");
-  node.className = "flyingCard " + (card === "?" ? "flyingBack" : red(card) ? "flyingRed" : "");
+  const back=card==="?", joker=rank(card)==="X";
+  node.className = "flyingCard " + (back ? "flyingBack" : red(card) ? "flyingRed" : "");
   node.setAttribute("aria-hidden", "true");
-  node.textContent = card === "?" ? "♥" : rank(card) === "X" ? "★ Joker" : face(card);
-  const w = Math.min(Math.max(from.width, 30), 110), h = w * 1.4;
+  const middle=document.createElement("b");
+  middle.textContent=back?"♥":joker?"★":suits[card.at(-1)!]||rank(card);
+  node.appendChild(middle);
+  if(!back){
+    for (const pos of ["first","last"]) {
+      const corner=document.createElement("small");
+      corner.className=pos;
+      corner.textContent=joker?"Joker":rank(card);
+      node.appendChild(corner);
+    }
+  }
+  const w = Math.min(Math.max(from.width, 24), 115), h = w * 1.4;
   const x = from.left + from.width / 2 - w / 2, y = from.top + from.height / 2 - h / 2;
   const dx = to.left + to.width / 2 - w / 2 - x, dy = to.top + to.height / 2 - h / 2 - y;
-  Object.assign(node.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px", fontSize: Math.max(13,w*.29) + "px" });
+  Object.assign(node.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px", fontSize: w + "px" });
   document.body.appendChild(node);
-  const scale = Math.max(.55, Math.min(1.5, to.width / w));
+  const release=hideLanding(landing);
+  const scale = Math.max(.4, Math.min(2.5, to.width / w));
+  const transform=(x:number,y:number,s:number)=>"translate3d("+x+"px,"+y+"px,0) scale("+s+")";
   const animation = node.animate([
-    {transform:"translate(0,0) scale(1)", opacity:0},
-    {transform:"translate(0,0) scale(1)", opacity:1, offset:.04},
-    {transform:"translate("+dx*.5+"px,"+(dy*.5-18)+"px) rotate(-8deg) scale(1.08)", opacity:1, offset:.5},
-    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:1,offset:.92},
-    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:0},
-  ], {duration, delay, easing:"ease-in-out", fill:"both"});
-  animation.onfinish = animation.oncancel = () => node.remove();
+    {transform:transform(0,0,1),opacity:0,offset:0},
+    {transform:transform(0,0,1),opacity:1,offset:.025},
+    {transform:transform(dx*.52,dy*.52-8,(1+scale)/2),opacity:1,offset:.52},
+    {transform:transform(dx,dy,scale),opacity:1,offset:.96},
+    {transform:transform(dx,dy,scale),opacity:0,offset:1},
+  ], {duration, delay, easing:"cubic-bezier(.25,.65,.35,1)", fill:"both"});
+  animation.onfinish = animation.oncancel = () => {node.remove();release();};
   return animation;
 }
 export function useTableMotion(b: Board, id: string) {
@@ -87,22 +115,22 @@ export function useTableMotion(b: Board, id: string) {
     };
     let offset=0;
     for (const e of pending) {
-      const play=(from:DOMRect,to:DOMRect,c="?",delay=0,duration=460)=>active.current.push(flying(from,to,c,offset+delay,duration));
-      const stock=get("stock",true), pile=get("pile"), held=get("held"), hand=get("player:"+e.actor);
+      const play=(from:DOMRect,to:DOMRect,c="?",delay=0,duration=480,landing?:string)=>active.current.push(flying(from,to,c,offset+delay,duration,landing));
+      const stock=get("stock",true), pile=get("pile"), held=get("held");
       const cards=e.publicCards || [], slots=e.slots || [];
       if(e.kind==="draw") {
-        play(e.source==="pile"?get("pile",true):stock,held,cards[0]||"?",0,380);
-        offset+=200;
+        play(e.source==="pile"?get("pile",true):stock,held,cards[0]||"?",0,460,b.phase==="held" && b.actor===e.actor?"held":undefined);
+        offset+=440;
       } else if(e.kind==="replace") {
         const pos=slots[0] ?? 0;
         play(slot(e.actor,pos,true),pile,cards[0]||"?");
-        play(get("held",true),slot(e.actor,pos),"?",90);
-        offset+=400;
+        play(get("held",true),slot(e.actor,pos),"?",100,480,"slot:"+e.actor+":"+pos);
+        offset+=540;
       } else if(e.kind==="match" || e.kind==="miss") {
         play(get("held",true),pile,cards[0]||"?");
         slots.forEach((i,j)=>play(slot(e.actor,i,true),pile,cards[j+1]||"?",60+j*55));
-        (e.penaltySlots||[]).forEach((i,j)=>play(stock,slot(e.actor,i),"?",470+j*95));
-        offset+=e.kind==="miss"?750:420;
+        (e.penaltySlots||[]).forEach((i,j)=>play(stock,slot(e.actor,i),"?",480+j*100,450,"slot:"+e.actor+":"+i));
+        offset+=e.kind==="miss"?950:500;
       } else if(e.kind==="swap" && e.target && e.index!==undefined) {
         play(get("held",true),pile,cards[0]||"?");
         play(slot(e.actor,slots[0]??0,true),slot(e.target,e.index),"?",150);
