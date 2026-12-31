@@ -1645,3 +1645,32 @@ main > header { margin: 0 auto; }
 .jokerFace .jokerCorner {position:absolute;font:bold .108em/1 Georgia,serif;letter-spacing:.035em;writing-mode:vertical-rl;text-orientation:upright;color:inherit;}
 .jokerFace .jokerCorner.first {top:.10em;left:.09em;bottom:auto;right:auto;}
 .jokerFace .jokerCorner.last {bottom:.10em;right:.09em;top:auto;left:auto;transform:rotate(180deg);}
+
+/* One large draw card, without a second surrounding panel or outline. */
+.game.fanGame .drawArea,
+.game.fanGame .drawArea.drawReady,
+.game.fanGame .drawArea.powerDraw {
+  background:transparent; border:0; box-shadow:none; padding:0;
+  gap:8px;
+}
+.game.fanGame .drawArea .card.empty {
+  border:0; background:#032a235c; box-shadow:none; outline:none;
+}
+.game.fanGame .drawArea .card { outline:none; }
+.game.fanGame .drawArea .jokerFace .jokerCorner { font-size:.108em; }
+@media (orientation:landscape) {
+  .game.fanGame .drawArea,
+  .game.fanGame .drawArea.powerDraw {
+    width:100%; max-width:none; justify-self:center;
+    --table-card:min(13.2cqw,32dvh,160px);
+  }
+  .game.fanGame .drawLabel {
+    font-size:clamp(12px,1.65cqw,19px); text-align:center;
+  }
+}
+@media (orientation:landscape) and (max-height:420px) {
+  .game.fanGame .drawArea,
+  .game.fanGame .drawArea.powerDraw {
+    --table-card:min(13.2cqw,29dvh,150px);
+  }
+}
