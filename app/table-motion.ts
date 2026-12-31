@@ -80,12 +80,20 @@ function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duratio
   animation.onfinish = animation.oncancel = () => {node.remove();release();};
   return animation;
 }
-export function useTableMotion(b: Board, id: string) {
+export function useTableMotion(b: Board, id: string, enabled = true) {
   const seen = useRef(new Set<string>());
   const previous = useRef<Rects>(new Map());
   const game = useRef("");
   const active = useRef<Animation[]>([]);
   useLayoutEffect(() => {
+    if (!enabled) {
+      active.current.forEach(a => a.cancel());
+      active.current = [];
+      game.current = b.gameId;
+      (b.events || []).forEach(e => { if(e.id) seen.current.add(e.id); });
+      previous.current = new Map();
+      return;
+    }
     const current = anchors(), old = previous.current;
     const freshGame = game.current !== b.gameId;
     if (freshGame) {
@@ -150,6 +158,6 @@ export function useTableMotion(b: Board, id: string) {
         offset+=400;
       }
     }
-  }, [b.gameId,b.events?.at(-1)?.id,b.phase,id]);
+  }, [b.gameId,b.events?.at(-1)?.id,b.phase,id,enabled]);
   useLayoutEffect(()=>()=>{active.current.forEach(a=>a.cancel());},[]);
 }

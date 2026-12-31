@@ -16,9 +16,12 @@ import {
   Repeat2,
   Layers,
   Trophy,
+  LayoutGrid,
+  ArrowLeft,
 } from "lucide-react";
 import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
+import { clockwiseRivals, hiddenSlots, RIVALS_PER_TABLE, seatPositions } from "../lib/table-overview";
 import {
   rank,
   face,
@@ -380,6 +383,59 @@ function Results({ snap, id, send, pending }: Props) {
     </section>
   );
 }
+function OverviewSeat({p, snap, self = false, position}: {p: Seat; snap: Snapshot; self?: boolean; position: string}) {
+  const b = snap.board, active = b.actor === p.id, knocked = b.knocker === p.id;
+  return <article className={"overviewSeat overview-" + position + (active ? " overviewActive" : "")}>
+    <div className="overviewSeatMeta">
+      <Avatar p={p} />
+      <div className="overviewPlayerInfo">
+        <b>{self ? "You" : p.name}</b>
+        <small>{p.total} pts · {p.turns} turns{knocked ? " · Knocked" : ""}</small>
+      </div>
+      <span className="overviewCount" aria-label={p.cards.filter(Boolean).length + " cards"}>{p.cards.filter(Boolean).length}</span>
+      {!snap.live.includes(p.id) && !self && <span className="overviewOffline" title="Disconnected" aria-label="Disconnected">○</span>}
+    </div>
+    <Paged label="Slots" perPage={6} items={hiddenSlots(p.cards).map((c,i) => <div className="overviewSlot" key={i} aria-label={"Slot " + (i+1) + (c ? ", hidden card" : ", empty")}>
+      <Card c={c}/><small>{i+1}</small>
+    </div>)}/>
+  </article>;
+}
+function TableOverview({snap,id,back}: {snap: Snapshot; id: string; back: () => void}) {
+  const b = snap.board, me = b.players.find(p => p.id === id)!;
+  const rivals = clockwiseRivals(b.players,id);
+  const [page,setPage] = useState(0);
+  const pages = Math.max(1,Math.ceil(rivals.length/RIVALS_PER_TABLE));
+  const current = Math.min(page,pages-1);
+  const visible = rivals.slice(current*RIVALS_PER_TABLE,(current+1)*RIVALS_PER_TABLE);
+  const positions = seatPositions(visible.length);
+  const actor = b.players.find(p=>p.id===b.actor);
+  return <div className="tableOverview">
+    <div className="overviewHeader">
+      <button autoFocus className="overviewBack ghost" onClick={back}><ArrowLeft/> Back to my cards</button>
+      <b>Table view</b>
+      <span>Game {b.game}/{b.settings.games} · Party {snap.code}</span>
+    </div>
+    <div className="overviewBoard">
+      {visible.map((p,i)=><OverviewSeat key={p.id} p={p} snap={snap} position={positions[i]}/>)}
+      <div className="overviewCenter">
+        <span className="overviewTurn" aria-live="polite">{b.actor === id ? "Your turn" : actor ? actor.name + "’s turn" : "Memorization"}{b.knocker ? " · Final turns" : ""}</span>
+        <div className="overviewPiles">
+          <div><Card c={b.stock ? "?" : null}/><small>Deck · {b.stock}</small></div>
+          <div><Card c={b.top}/><small>Main pile</small></div>
+        </div>
+      </div>
+      <OverviewSeat p={me} snap={snap} self position="self"/>
+    </div>
+    <div className="overviewFooter">
+      <span>Hidden cards · numbered slots · total points</span>
+      {pages > 1 && <div className="overviewPages">
+        <button className="round" disabled={current===0} aria-label="Previous players" onClick={()=>setPage(current-1)}><ArrowLeft/></button>
+        <small>Players {current+1}/{pages}</small>
+        <button className="round" disabled={current===pages-1} aria-label="Next players" onClick={()=>setPage(current+1)}><ArrowRight/></button>
+      </div>}
+    </div>
+  </div>;
+}
 export function Table(props: Props) {
   const { snap, id, send, pending } = props,
     b = snap.board;
@@ -387,6 +443,7 @@ export function Table(props: Props) {
     [target, setTarget] = useState<{ other: string; slot: number }>(),
     [using, setUsing] = useState(false);
   const [opponent, setOpponent] = useState<string>();
+  const [overview, setOverview] = useState(false);
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
@@ -396,7 +453,10 @@ export function Table(props: Props) {
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
-  useTableMotion(b, id);
+  const overviewAllowed = b.phase === "draw" || b.phase === "held";
+  const showOverview = overview && overviewAllowed;
+  useTableMotion(b, id, !showOverview);
+  useEffect(() => { if (!overviewAllowed) setOverview(false); }, [overviewAllowed, b.gameId]);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   const actionLabel = event ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
@@ -547,7 +607,8 @@ export function Table(props: Props) {
           <b>{countdown(me.until)}s left to memorize</b>
         )}
       </section>
-      <section className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
+      <section className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (showOverview ? " viewingTable" : "")}>
+        {showOverview ? <TableOverview snap={snap} id={id} back={() => setOverview(false)}/> : <>
         <div className="row between">
           <b>
             Game {b.game} / {b.settings.games}
@@ -555,11 +616,14 @@ export function Table(props: Props) {
           <span className="badge">
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
           </span>
+          <div className="gameMetaActions">
+          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => {setOpponent(undefined);setOverview(true);}}><LayoutGrid size={16}/> View Table</button>}
           {b.host === id && (
             <button className="ghost" aria-label="Close party" title="Close party" disabled={pending} onClick={() => confirm("End this unfinished game and close the party for everyone?") && send({ kind: "close" })}>
               <LogOut size={18} />
             </button>
           )}
+          </div>
         </div>
         <div className="rivalStrip">
           <Paged label="Players" perPage={3} focusIndex={!mine && actor ? rivals.findIndex(p => p.id === actor.id) : undefined} items={rivals.map(p => (
@@ -743,6 +807,7 @@ export function Table(props: Props) {
             ))}/></div>
           </details>
         )}
+        </>}
       </section>
     </>
   );
