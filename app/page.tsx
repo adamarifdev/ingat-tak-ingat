@@ -21,11 +21,14 @@ import {
   Eye,
   EyeOff,
   Palette,
+  Users,
 } from "lucide-react";
 import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import { Customize } from "./customize";
+import { Friends } from "./friends";
+import { emptySocial, type Social } from "../lib/social";
 import { defaultCosmetics, validCosmetics, playerTitles, type Cosmetics, type Progress } from "../lib/cosmetics";
 import { FitStage, Paged } from "./viewport";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
@@ -72,6 +75,7 @@ type Past = {
 };
 type Payload = Partial<Snapshot> & {
   me?: Me;
+  social?: Social;
   active?: string;
   stats?: Stat[];
   history?: Past[];
@@ -214,10 +218,12 @@ export default function Page() {
   const wantedRevision = useRef<{ room: string; version: number } | undefined>(undefined);
   const lastRoomActivity = useRef(0);
   const user = session?.user.id;
+  const [social,setSocial]=useState<Social>(emptySocial);
   const [cosmetics,setCosmetics] = useState<Cosmetics>(defaultCosmetics);
   const [progress,setProgress] = useState<Progress>({games:0,wins:0});
   const [progressLoaded,setProgressLoaded] = useState(false);
   useEffect(()=>{
+    setSocial(emptySocial);
     setProgressLoaded(false);
     setProgress({games:0,wins:0});
     setCosmetics(defaultCosmetics);
@@ -470,6 +476,11 @@ export default function Page() {
         );
         if (d.active) queued.current = true;
       }
+      if (d.social) {
+        setSocial(d.social);
+        if(a.kind==="social" && "op" in a && a.op==="invite")setMsg("Invitation sent.");
+        if(a.kind==="social" && "op" in a && a.op==="request")setMsg("Friend request sent or already pending.");
+      }
       if (d.stats) {
         setStats(d.stats);
         const p=d.stats.find(x=>x.id===user);
@@ -634,6 +645,7 @@ export default function Page() {
     if (p === "Global leaderboard" || p === "My profile" || p === "Customize")
       void send({ kind: "stats" });
     if (p === "Game history") void send({ kind: "history" });
+    if (p === "Friends") void send({kind:"social",op:"list"});
   }
   const logout = async () => {
     await db?.auth.signOut({ scope: "local" });
@@ -678,6 +690,7 @@ export default function Page() {
               <Avatar p={me} />@{me.handle}
             </button>
           )}
+          {snap?.board.phase==="lobby" && <button className="round" aria-label="Invite friends" onClick={()=>open("Friends")}><Users/></button>}
           <button
             className="round"
             aria-label="How to play"
@@ -702,6 +715,8 @@ export default function Page() {
           </Suspense>
         ) : page === "How to play" ? (
           panel(<Guide />)
+        ) : page === "Friends" && me ? (
+          panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send}/>)
         ) : page === "Customize" ? (
           panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} change={saveCosmetics}/>)
         ) : page === "Settings" ? (
@@ -1036,8 +1051,9 @@ export default function Page() {
                 ["My profile", UserRound],
                 ["How to play", BookOpen],
                 ["Customize", Palette],
+                [social.invites.length+social.friends.filter(f=>f.status==="incoming").length ? "Friends • "+(social.invites.length+social.friends.filter(f=>f.status==="incoming").length) : "Friends", Users],
               ].map(([label, Icon]) => (
-                <button key={String(label)} onClick={() => open(String(label))}>
+                <button key={String(label)} onClick={() => open(String(label).startsWith("Friends") ? "Friends" : String(label))}>
                   <Icon />
                   {String(label)}
                 </button>

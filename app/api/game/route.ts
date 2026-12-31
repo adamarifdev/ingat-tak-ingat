@@ -67,7 +67,24 @@ export async function POST(req: Request) {
       if (data?.error) throw new Rule(data.error);
       return data;
     };
-    if (a.kind === "home") return respond(withPracticeAccess(await rpc("home")));
+    const social = async (op:string,args:Record<string,unknown>={}) => {
+      const {data,error}=await sb.rpc("iti_social",{cap,op,args});
+      if(error)throw new Rule("Friends are temporarily unavailable.");
+      if(data?.error)throw new Rule(data.error);
+      return data;
+    };
+    if (a.kind === "social") {
+      check(["list","request","accept","remove","invite","dismiss"].includes(a.op),"Unknown friend action.");
+      if(["request","accept","remove","invite"].includes(a.op)) check(typeof a.handle==="string" && /^[a-z0-9_]{3,20}$/.test(a.handle),"Enter a valid username.");
+      if(a.op==="dismiss") check(typeof a.room==="string" && /^[0-9a-f-]{36}$/.test(a.room),"Invalid invitation.");
+      return respond({social:await social(a.op,{handle:a.handle,room:a.room})});
+    }
+    if (a.kind === "home") {
+      const data=withPracticeAccess(await rpc("home"));
+      // Home-only presence and inbox refresh. Do not add social queries to gameplay.
+      try {return respond({...data,social:await social("list")});}
+      catch {return respond(data);}
+    }
     if (a.kind === "stats") return respond(await rpc("stats"));
     if (a.kind === "history")
       return respond(
@@ -160,6 +177,7 @@ export async function POST(req: Request) {
           ? await rpc("join", { code: a.code, network })
           : await rpc("read");
       if (d.left) return respond({ left: true });
+      if (a.kind === "join" && a.invitedRoom) check(a.invitedRoom === d.room,"This invitation has expired.");
       const r: Room = d.body,
         now = Date.now();
       // Closing is intentional even if a memory/peek timer expired meanwhile.

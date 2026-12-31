@@ -17,6 +17,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
  create publication supabase_realtime;`);
   await db.exec(readFileSync("supabase/001_game.sql", "utf8"));
   await db.exec(readFileSync("supabase/002_password.sql", "utf8"));
+  await db.exec(readFileSync("supabase/003_social.sql", "utf8"));
   await db.query(
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
@@ -49,6 +50,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     await rpc("home");
     return (await rpc("profile", { handle: name, name })).me;
   }
+  const social = async (op:string,args:object={},key=cap)=>(await db.query<{data:any}>("select public.iti_social($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   const A = await register(a, "amy");
   const r = lobby({ ...A, ready: false });
   const code = "0042",
@@ -65,6 +67,15 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     /permanent/,
   );
   assert.equal(B.handle, "bob");
+  await assert.rejects(social("list",{},"wrong"),/access denied/);
+  await assert.rejects(db.exec("select * from iti.friendships"),/permission denied/);
+  assert.equal((await social("request",{handle:"amy"})).friends[0].status,"sent");
+  await as(a);
+  assert.equal((await social("list")).friends[0].status,"incoming");
+  assert.equal((await social("accept",{handle:"bob"})).friends[0].status,"friend");
+  await social("invite",{handle:"bob"});
+  await as(b);
+  assert.equal((await social("list")).invites[0].code,code);
   assert.equal(
     (await db.query("select * from public.iti_changes")).rows.length,
     0,
