@@ -1133,3 +1133,10 @@ main > header { margin: 0 auto; }
   .game .opponents .card { font-size: min(5vw, 10dvh, 48px); }
 }
 @media (prefers-reduced-motion: reduce) { .flyingCard { display: none; } }
+
+.game .myhand .wideHand .pagedItems { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.game .myhand .wideHand .card { font-size: min(7vw, 15dvh, 76px); }
+.game .myhand .wideHand .slot { min-width: 0; width: 100%; }
+@media (orientation: landscape) and (max-height: 750px), (orientation: landscape) and (pointer: coarse) {
+  .game .myhand .wideHand .card { font-size: min(6.6vw, 15dvh, 76px); }
+}

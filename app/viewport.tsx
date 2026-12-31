@@ -3,11 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 // Long lists have explicit pages; no page needs an overflowing scroll container.
-export function Paged({items, perPage = 1, label}: {items: ReactNode[]; perPage?: number; label: string}) {
+export function Paged({items, perPage = 1, label, focusIndex}: {items: ReactNode[]; perPage?: number; label: string; focusIndex?: number}) {
   const [page, setPage] = useState(0);
   const count = Math.max(1, Math.ceil(items.length / perPage));
   const current = Math.min(page, count - 1);
   useEffect(() => { if (page !== current) setPage(current); }, [page, current]);
+  useEffect(() => { if (focusIndex !== undefined && focusIndex >= 0) setPage(Math.floor(focusIndex / perPage)); }, [focusIndex, perPage]);
   return <div className="paged">
     <div className="pagedItems">{items.slice(current * perPage, (current + 1) * perPage)}</div>
     {count > 1 && <div className="pager" aria-label={label}>

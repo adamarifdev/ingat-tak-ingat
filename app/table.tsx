@@ -391,7 +391,7 @@ export function Table(props: Props) {
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
   useTableMotion(b, id);
-  const event = b.last;
+  const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   const actionLabel = event ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
     const base = snap.received;
@@ -440,8 +440,8 @@ export function Table(props: Props) {
       can = self ? chooseSelf : held && using && v !== "7";
     const action = b.last;
     return (
-      <div className="hand pagedHand">
-        <Paged label="Card slots" perPage={4} items={p.cards.map((c, i) => {
+      <div className={"hand pagedHand" + (self && p.cards.length > 4 ? " wideHand" : "")}>
+        <Paged label="Card slots" perPage={self && p.cards.length > 4 ? 6 : 4} items={p.cards.map((c, i) => {
           const chosen = self
             ? own.includes(i)
             : target?.other === p.id && target.slot === i;
@@ -531,7 +531,7 @@ export function Table(props: Props) {
           </span>
         </div>
         <div className="opponents">
-          <Paged label="Opponents" perPage={1} items={b.players
+          <Paged label="Opponents" perPage={1} focusIndex={!mine && actor ? b.players.filter(p => p.id !== id).findIndex(p => p.id === actor.id) : undefined} items={b.players
             .filter((p) => p.id !== id)
             .map((p) => (
               <article key={p.id} data-card-anchor={"player:" + p.id} className={b.actor === p.id ? "active" : ""}>

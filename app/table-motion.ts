@@ -43,7 +43,8 @@ function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duratio
   document.body.appendChild(node);
   const scale = Math.max(.55, Math.min(1.5, to.width / w));
   const animation = node.animate([
-    {transform:"translate(0,0) scale(1)", opacity:1},
+    {transform:"translate(0,0) scale(1)", opacity:0},
+    {transform:"translate(0,0) scale(1)", opacity:1, offset:.04},
     {transform:"translate("+dx*.5+"px,"+(dy*.5-18)+"px) rotate(-8deg) scale(1.08)", opacity:1, offset:.5},
     {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:1,offset:.92},
     {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:0},
@@ -113,7 +114,7 @@ export function useTableMotion(b: Board, id: string) {
           const at=slot(e.target,e.index);
           play(at,at,"?",160,300);
         }
-        if(e.kind==="king") play(stock,hand,"?",210,300);
+        // A King grants a new draw; animate the actual next draw only when it occurs.
         offset+=400;
       }
     }
