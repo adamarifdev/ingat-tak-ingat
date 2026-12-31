@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   CircleHelp,
+  FlaskConical,
   Settings2,
   LogOut,
   History,
@@ -39,7 +40,8 @@ const db =
         },
       })
     : null;
-type Me = Profile;
+const Practice = lazy(() => import("./practice"));
+type Me = Profile & { practiceBots?: string[] };
 export type Snapshot = {
   board: Board;
   room: string;
@@ -250,7 +252,9 @@ export default function Page() {
       document.removeEventListener("visibilitychange", checkVersion);
     };
   }, []);
-  const deferredUpdate = matchInProgress(snap?.board.phase) || (!!session && (!membershipKnown || (activeRoom && !snap)));
+  const bots = me && me.id === user && !snap && !activeRoom && membershipKnown ? me.practiceBots : undefined;
+  const testing = !!bots && page === "Private test";
+  const deferredUpdate = testing || matchInProgress(snap?.board.phase) || (!!session && (!membershipKnown || (activeRoom && !snap)));
   async function restartGame() {
     if (deferredUpdate || busy.current || syncing.current || working || restarting) return;
     setRestarting(true);
@@ -606,7 +610,7 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      <header>
+      {!testing && <header>
         <div className="brand">
           <img src="/icon.svg" alt="" width="44" height="44" />
           {me?.handle ? "Ingat Tak Ingat" : ""}
@@ -632,9 +636,14 @@ export default function Page() {
             <Settings2 />
           </button>
         </div>
-      </header>
+      </header>}
       <FitStage screenKey={page || (snap ? `party:${snap.room}:${snap.board.phase === "lobby" || snap.board.phase === "results" ? snap.board.phase : "playing"}` : session ? me?.handle ? "home" : "profile" : "login")}>
-        {page === "How to play" ? (
+        {testing && me && bots ? (
+          <Suspense fallback={<p>Preparing your table…</p>}>
+            <Practice key={me.id} me={{ ...me, practiceBots: bots }} exit={() => setPage("")}
+              notify={setMsg} feedback={() => feedback(sound, buzz)} />
+          </Suspense>
+        ) : page === "How to play" ? (
           panel(<Guide />)
         ) : page === "Settings" ? (
           panel(
@@ -956,6 +965,8 @@ export default function Page() {
                 Join party
               </button>
             </div>
+            {bots && <button className="badge practiceLink" disabled={pending || restarting}
+              onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
             <div className="links">
               {[
                 ["Global leaderboard", Trophy],

@@ -37,6 +37,7 @@ import {
 import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
+  testTools?: (overview: boolean) => void;
   snap: Snapshot;
   id: string;
   send: (move: Play) => Promise<void>;
@@ -300,7 +301,7 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
     </section>
   );
 }
-function Results({ snap, id, send, pending }: Props) {
+function Results({ snap, id, send, pending, testTools }: Props) {
   const b = snap.board,
     last = b.game === b.settings.games;
   const player = (id: string) => b.players.find((p) => p.id === id)!;
@@ -372,15 +373,15 @@ function Results({ snap, id, send, pending }: Props) {
           disabled={pending}
           onClick={() => send({ kind: "next" })}
         >
-          {last ? "Back to lobby" : "Next game"}
+          {testTools ? "New test" : last ? "Back to lobby" : "Next game"}
           <ArrowRight />
         </button>
       ) : (
         <p>Waiting for the host…</p>
       )}
       {b.host === id && (
-        <button className="ghost" disabled={pending} onClick={() => confirm("Close this party for everyone?") && send({ kind: "close" })}>
-          <LogOut /> Close party
+        <button className="ghost" disabled={pending} onClick={() => (testTools || confirm("Close this party for everyone?")) && send({ kind: "close" })}>
+          <LogOut /> {testTools ? "Exit test" : "Close party"}
         </button>
       )}
     </section>
@@ -457,7 +458,8 @@ function PowerHand({ player, select, disabled }: {
   </div>;
 }
 
-const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending}: {
+const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools}: {
+  testTools?: Props["testTools"];
   select?: TargetAction; pending: boolean;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
 }) {
@@ -495,7 +497,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
             Your draw
           </span>
         : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
-      <span>Party {snap.code}</span>
+      <span>{testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : "Party " + snap.code}</span>
     </div>
     <div className="overviewBoard">
       <div className="seatRing" style={{ "--seat-height": height / 10 + "cqh" } as CSSProperties}>
@@ -533,7 +535,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
 });
 
 export function Table(props: Props) {
-  const { snap, id, send, pending } = props,
+  const { snap, id, send, pending, testTools } = props,
     b = snap.board;
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
@@ -689,6 +691,7 @@ export function Table(props: Props) {
       <section className="rotateNotice" role="status">
         <RotateCw size={48} />
         <h2>Turn your device sideways</h2>
+        {testTools && <button className="ghost" onClick={() => send({ kind: "close" })}>Exit test</button>}
         <p>
           Play in landscape to see all four cards in a row. If the screen stays
           upright, turn off rotation lock.
@@ -703,15 +706,15 @@ export function Table(props: Props) {
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
           <b>
-            Game {b.game} / {b.settings.games}
+            {testTools && b.knocker ? "Final turns · " + b.finalTurns : `Game ${b.game} / ${b.settings.games}`}
           </b>
-          <span className="badge">
+          {testTools ? <button className="badge testTools" onClick={() => testTools(false)}>Test tools</button> : <span className="badge">
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
-          </span>
+          </span>}
           <div className="gameMetaActions">
           {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => camera.open()}><LayoutGrid size={16}/> View Table</button>}
           {b.host === id && (
-            <button className="ghost" aria-label="Close party" title="Close party" disabled={pending} onClick={() => confirm("End this unfinished game and close the party for everyone?") && send({ kind: "close" })}>
+            <button className="ghost" aria-label={testTools ? "Exit test" : "Close party"} title={testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
               <LogOut size={18} />
             </button>
           )}
@@ -892,7 +895,7 @@ export function Table(props: Props) {
         )}
       </section>
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
-        pending={pending} select={camera.targeting ? chooseTarget : undefined} />}
+        pending={pending} testTools={testTools} select={camera.targeting ? chooseTarget : undefined} />}
       </div>
     </>
   );

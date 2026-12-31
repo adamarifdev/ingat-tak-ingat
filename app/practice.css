@@ -1,0 +1,49 @@
+.testSetup { max-width: 460px; }
+.testSetup .heading { margin: 0; }
+.testSetup h3 { margin: 0; font-size: 1.15em; }
+.testSetup small, .testDialog small { color: var(--mint); }
+.testSetup .testOption { display: flex; align-items: center; gap: .7em; margin: .55em 0; }
+.testSetup input[type="checkbox"] { width: 1.25em; height: 1.25em; margin: 0; accent-color: var(--gold); }
+.testSizes { display: grid; grid-template-columns: repeat(6,1fr); gap: .4em; margin: .7em 0 1.2em; }
+.testSizes button, .testDialog button, .testDialog select {
+  color: var(--cream); background: #062e27; border: 1px solid #b4decf44;
+  border-radius: .7em; padding: .55em .65em; font-size: inherit;
+  gap: .35em; margin: 0; line-height: 1.3;
+}
+.testSizes button[aria-pressed=true], .testDialog .toolLine button:enabled {
+  background: var(--gold); color: var(--deep);
+}
+.testSetup .btn { width: 100%; margin: 1em auto .2em; }
+.testDialog {
+  width: min(460px, 93vw); background: #094438; color: var(--cream);
+  margin: auto; padding: 1.05em; border-radius: 1.25em; border: 1px solid #ffcb5677;
+  box-shadow: 0 .8em 3em #001b17a8; font-size: clamp(11px,4.5dvh,16px);
+}
+.testDialog::backdrop { background: #001914bb; }
+.testDialog h2 { font-size: 1.5em; }
+.testDialog .round { width: 2.25em; height: 2.25em; }
+.toolLine, .toolButtons { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: .55em; align-items: center; margin-top: .75em; }
+.testDialog .toolLine label { margin: 0; color: var(--cream); font-size: inherit; }
+.toolLine select { min-width: 0; width: 100%; }
+.toolButtons { grid-template-columns: repeat(2,1fr); }
+.testNavigation { grid-template-columns: repeat(3,1fr); border-top: 1px solid var(--line); padding-top: .8em; }
+.testNavigation button { padding-inline: .2em; }
+.testNavigation button:last-child { color: #ffb39e; }
+@media (orientation:landscape) and (max-height:500px) {
+  .testSetup { max-width: 540px; padding: .9em 1.25em; font-size: 14px; }
+  .testSetup h2 { font-size: 24px; }
+  .testSetup .round { height: 30px; width: 30px; }
+  .testSetup p { margin: .3em 0; }
+  .testSizes { grid-template-columns: repeat(12,1fr); margin: .3em 0; }
+  .testSetup .testOption { display: inline-flex; margin-right: 1.2em; }
+  .testSetup small { display: block; }
+  .testSetup .btn { padding: .5em; margin-top: .4em; font-size: 16px; }
+}
+.testDialog button:disabled { opacity: .47; }
+.game.fanGame > .row:has(.testTools) { margin-right: 0; }
+.game.fanGame > .row .testTools { left: 50%; }
+.overviewHeader > span:has(.testTools) { padding-right: 0; }
+.testTools:hover { filter: brightness(1.18); }
+.game.fanGame > .row .testTools:is(:hover, :active) { transform: translateX(-50%); }
+.rotateNotice .ghost { margin: .7em auto; }
+.testSizes button { white-space: nowrap; padding-inline: .15em; }

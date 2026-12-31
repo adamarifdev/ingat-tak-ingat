@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "#game-random";
 import {
   defaults,
   face,
@@ -27,7 +27,7 @@ export function deck() {
     "X2",
   ];
 }
-function shuffle(cards: Card[]) {
+export function shuffle(cards: Card[]) {
   for (let i = cards.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [cards[i], cards[j]] = [cards[j], cards[i]];

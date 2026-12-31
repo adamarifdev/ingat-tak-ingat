@@ -12,6 +12,7 @@ import {
 } from "../../../lib/engine";
 import type { Profile } from "../../../lib/cards";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild, outdatedPlayers, recordBuild } from "../../../lib/game-version";
+import { withPracticeAccess } from "../../../lib/practice-access";
 import { unchangedSync } from "../../../lib/sync-policy";
 export const runtime = "nodejs";
 // The game database is in AWS ap-southeast-1 (Singapore).
@@ -66,8 +67,8 @@ export async function POST(req: Request) {
       if (data?.error) throw new Rule(data.error);
       return data;
     };
-    if (a.kind === "home" || a.kind === "stats")
-      return respond(await rpc(a.kind));
+    if (a.kind === "home") return respond(withPracticeAccess(await rpc("home")));
+    if (a.kind === "stats") return respond(await rpc("stats"));
     if (a.kind === "history")
       return respond(
         await rpc("history", {
@@ -85,10 +86,10 @@ export async function POST(req: Request) {
         "Use 3–20 letters, digits or underscores for your username and enter a display name.",
       );
       return respond(
-        await rpc("profile", {
+        withPracticeAccess(await rpc("profile", {
           handle: a.handle.toLowerCase(),
           name: a.name.trim(),
-        }),
+        })),
       );
     }
     const network = createHash("sha256")

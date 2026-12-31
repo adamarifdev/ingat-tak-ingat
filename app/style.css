@@ -1469,3 +1469,29 @@ main > header { margin: 0 auto; }
   }
   .powerSlots .vacant { outline-width: .018em; outline-offset: -.02em; }
 }
+.menu .practiceLink, .testTools {
+  border: 1px solid #ffcb5666; gap: .38em; white-space: nowrap;
+}
+.menu .practiceLink { margin: 0 auto .8em; padding: .5em 1em; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .menu:has(.practiceLink) { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 3vw; }
+  .menu:has(.practiceLink) > * { grid-column: 1; }
+  .menu:has(.practiceLink) .cat { width: min(21dvh, 100px); margin: auto; }
+  .menu:has(.practiceLink) .actions { margin: 12px auto 18px; gap: 9px; }
+  .menu:has(.practiceLink) .actions .btn { font-size: 15px; padding: 13px; }
+  .menu:has(.practiceLink) .links { grid-column: 2; grid-row: 1 / 5; max-width: 330px; }
+  .menu:has(.practiceLink) .links button { min-height: 80px; gap: 5px; font-size: 14px; }
+  .menu:has(.practiceLink) .ghost { grid-column: 2; grid-row: 5; }
+  .menu .practiceLink { margin: 0 auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .menu:has(.practiceLink) { grid-template-columns: 48% 48%; column-gap: 3%; }
+  .menu:has(.practiceLink) .actions { display: grid; margin: 9px 0; gap: 9px; }
+  .menu:has(.practiceLink) .actions .btn { padding: 7px 11px; font-size: 14px; }
+  .menu:has(.practiceLink) .links { gap: 5px; }
+  .menu:has(.practiceLink) .links button { padding: 5px 2px; font-size: clamp(10px, 2.25vw, 14px); min-height: 64px; }
+  .menu:has(.practiceLink) h1 { font-size: 5vw; }
+  .menu:has(.practiceLink) .cat { width: 13dvh; }
+  .menu:has(.practiceLink) .ghost { padding: 4px; }
+  .menu .practiceLink { font-size: 14px; }
+}

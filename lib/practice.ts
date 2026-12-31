@@ -1,0 +1,112 @@
+import { act, check, deck, join, lobby, shuffle, tick, view, type Room } from "./engine";
+import { rank, value, type Play, type Profile } from "./cards";
+
+export type PracticeOptions = { bots: number; memory: boolean; extraDeck: boolean };
+export type Tester = Profile & { practiceBots: string[] };
+
+export function newPractice(me: Tester, options: PracticeOptions, now: number) {
+  const { practiceBots, ...player } = me;
+  check(
+    Number.isInteger(options.bots) &&
+      options.bots >= 1 &&
+      options.bots <= Math.min(12, practiceBots.length),
+  );
+  const r = lobby(player);
+  r.settings.max = options.bots + 1;
+  r.settings.games = 1;
+  practiceBots.slice(0, options.bots).forEach((name, i) => {
+    const id = "bot-" + (i + 1);
+    join(r, { id, name, handle: id, avatar: "", ready: true });
+  });
+  act(r, me.id, { kind: "start" }, now);
+  if (options.extraDeck) r.stock = shuffle([...r.stock, ...deck()]);
+  for (const bot of r.players.slice(1)) {
+    act(r, bot.id, { kind: "remember", slots: [0, 1] }, now);
+  }
+  if (!options.memory) skipMemory(r);
+  return r;
+}
+
+// Quick starts deliberately give the tester the first turn.
+function skipMemory(r: Room) {
+  check(r.phase === "memory");
+  for (const p of r.players) p.until = 0;
+  r.phase = "draw";
+  r.turn = 0;
+  r.deadline = 0;
+}
+
+export function nextDelay(r: Room, now: number): number | undefined {
+  if (r.phase === "memory") {
+    if (!r.players[0].until) return;
+    return Math.max(0, r.players[0].until - now);
+  }
+  if (r.phase === "peek") return Math.max(0, r.deadline - now);
+  if (!r.turn) return;
+  if (r.phase === "draw") return 750;
+  if (r.phase === "held") return 850;
+}
+
+// Bots only use their visible draw, occupied slot indices and public game state.
+export function advancePractice(r: Room, now: number) {
+  if (r.phase === "memory" || r.phase === "peek") {
+    const memory = r.phase === "memory";
+    if (tick(r, now) && memory) {
+      r.turn = 0;
+      r.log[0] = r.players[0].name + " starts.";
+    }
+    return;
+  }
+  check(r.turn > 0);
+  const bot = r.players[r.turn];
+  const board = view(r, bot.id, now);
+  const move = (a: Play) => act(r, bot.id, a, now);
+  if (board.phase === "draw") {
+    if (board.canKnock && bot.turns >= 6) return move({ kind: "knock" });
+    return move({ kind: "draw", source: "stock" });
+  }
+  check(board.phase === "held" && board.held);
+  const card = board.held;
+  const slots = board.players[r.turn].cards.flatMap((c, i) => (c ? [i] : []));
+  const own = slots[bot.turns % slots.length];
+  if (rank(card) === "K") return move({ kind: "power" });
+  if (rank(card) === "J") {
+    const rival = board.players[(r.turn + 1) % r.players.length];
+    const slot = rival.cards.findIndex(Boolean);
+    if (slot >= 0 && own !== undefined) return move({ kind: "power", slots: [own], other: rival.id, slot });
+  }
+  if (value(card) <= 4 && own !== undefined) return move({ kind: "replace", slots: [own] });
+  move({ kind: "discard" });
+}
+
+export type PracticeTool =
+  | { kind: "force"; card: string }
+  | { kind: "penalty"; player: string }
+  | { kind: "unlock" | "skip" | "skipMemory" };
+
+// These commands are local only. They never enter the multiplayer move API.
+export function usePracticeTool(r: Room, tool: PracticeTool, now: number) {
+  switch (tool.kind) {
+    case "skipMemory":
+      return skipMemory(r);
+    case "force":
+      check(r.phase === "draw" && r.turn === 0 && deck().includes(tool.card));
+      // Inject a test card so any suit can be tried even if already dealt.
+      r.stock.push(tool.card);
+      return act(r, r.host, { kind: "draw", source: "stock" }, now);
+    case "penalty": {
+      const p = r.players.find((player) => player.id === tool.player);
+      check(p && p.cards.length <= 52 && ["draw", "held"].includes(r.phase));
+      p.cards.push(...shuffle(deck()).slice(0, 2));
+      return;
+    }
+    case "unlock":
+      check(!r.knocker);
+      r.settings.minimum = 0;
+      return;
+    case "skip":
+      check(r.turn > 0 && (r.phase === "draw" || r.phase === "held"));
+      // Finish legal bot moves, including bonus King draws, without delays.
+      while (r.turn && (r.phase === "draw" || r.phase === "held")) advancePractice(r, now);
+  }
+}

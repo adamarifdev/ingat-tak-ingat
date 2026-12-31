@@ -2,6 +2,12 @@
   "name": "ingat-tak-ingat",
   "version": "1.0.0",
   "description": "",
+  "imports": {
+    "#game-random": {
+      "browser": "./lib/practice-random.ts",
+      "default": "./lib/server-random.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

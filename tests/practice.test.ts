@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomInt as secureInt } from "node:crypto";
+import { randomInt } from "#game-random";
+import { withPracticeAccess } from "../lib/practice-access";
+import { advancePractice, newPractice, nextDelay, usePracticeTool, type Tester } from "../lib/practice";
+import { act, view } from "../lib/engine";
+
+const me = { id: "local", name: "Player", handle: "mada", ready: true, avatar: "" };
+const tester = withPracticeAccess({ me }).me as Tester;
+const options = { bots: 4, memory: false, extraDeck: false };
+
+test("practice roster is returned only to the verified permanent handle", () => {
+  assert.equal(tester.practiceBots.length, 12);
+  for (const handle of ["other", "", "madam", "Mada"]) {
+    const friend = { ...me, handle, name: "mada" };
+    assert.deepEqual(withPracticeAccess({ me: friend }), { me: friend });
+  }
+  assert.deepEqual(withPracticeAccess({}), {});
+  assert.equal(randomInt, secureInt);
+});
+
+test("all 2–13 player tables support normal and extended deals, penalties and bot turns", () => {
+  for (let bots = 1; bots <= 12; bots++) {
+    for (const extraDeck of [false, true]) {
+      const r = newPractice(tester, { ...options, bots, extraDeck }, 100);
+      assert.equal(r.stock.length, (extraDeck ? 108 : 54) - (bots + 1) * 4);
+      assert.equal(r.players.length, bots + 1);
+      assert.equal(view(r, me.id, 100).actor, me.id);
+      assert.equal(nextDelay(r, 100), undefined);
+      const bot = r.players[bots];
+      usePracticeTool(r, { kind: "penalty", player: bot.id }, 100);
+      assert.deepEqual(view(r, me.id, 100).players[bots].cards, Array(6).fill("?"));
+      act(r, me.id, { kind: "draw", source: "stock" }, 101);
+      act(r, me.id, { kind: "discard" }, 102);
+      assert.ok(nextDelay(r, 102));
+      advancePractice(r, 103);
+      assert.equal(view(r, me.id, 103).held, "?");
+      usePracticeTool(r, { kind: "skip" }, 104);
+      assert.ok(r.phase === "results" || (r.turn === 0 && r.phase === "draw"));
+      assert.equal(r.phase, r.stock.length ? "draw" : "results");
+    }
+  }
+});
+
+test("test powers use normal engine rules, timed reveals and scoring", () => {
+  const r = newPractice(tester, { ...options, memory: true }, 1);
+  assert.equal(nextDelay(r, 2), undefined);
+  act(r, me.id, { kind: "remember", slots: [0, 1] }, 5);
+  assert.equal(nextDelay(r, 5), 5000);
+  advancePractice(r, 5005);
+  assert.equal(r.turn, 0);
+  usePracticeTool(r, { kind: "force", card: "8D" }, 5006);
+  assert.equal(view(r, me.id, 5006).held, "8D");
+  const target = r.players[1];
+  act(r, me.id, { kind: "power", other: target.id, slot: 0 }, 5007);
+  assert.equal(view(r, me.id, 5007).players[1].cards[0], target.cards[0]);
+  assert.equal(nextDelay(r, 5007), 3000);
+  advancePractice(r, 8007);
+  usePracticeTool(r, { kind: "skip" }, 8010);
+  const before = target.cards[1];
+  usePracticeTool(r, { kind: "force", card: "JH" }, 8020);
+  act(r, me.id, { kind: "power", other: target.id, slot: 1, slots: [2] }, 8021);
+  assert.equal(r.players[0].cards[2], before);
+  usePracticeTool(r, { kind: "skip" }, 8030);
+  usePracticeTool(r, { kind: "force", card: "KS" }, 8031);
+  act(r, me.id, { kind: "power" }, 8032);
+  assert.equal(r.turn, 0);
+  usePracticeTool(r, { kind: "unlock" }, 8033);
+  assert.equal(view(r, me.id, 8033).canKnock, false);
+  act(r, me.id, { kind: "draw", source: "stock" }, 8040);
+  act(r, me.id, { kind: "discard" }, 8041);
+  usePracticeTool(r, { kind: "skip" }, 8050);
+  act(r, me.id, { kind: "knock" }, 8060);
+  usePracticeTool(r, { kind: "skip" }, 8070);
+  assert.equal(r.phase, "results");
+  assert.equal(r.outcome.length, 5);
+});
