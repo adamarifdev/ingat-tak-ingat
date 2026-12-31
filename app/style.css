@@ -1053,3 +1053,55 @@ main > header { margin: 0 auto; }
   .game .myhand .card { font-size: min(10vw, 18dvh, 105px); }
   .game.memorizing .myhand .card { font-size: min(10vw, 22dvh, 115px); }
 }
+
+/* Keep editable fields at native size while the mobile keyboard is visible.
+   Only the active form may scroll as a fallback on exceptionally short viewports. */
+@media (pointer: coarse) {
+  .account input, .panel input, .panel textarea { font-size: 16px; }
+  html.keyboardEditing main {
+    position: fixed;
+    inset: var(--visible-top, 0px) 0 auto;
+    height: var(--visible-height, 100dvh);
+    padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+  }
+  html.keyboardEditing main > header,
+  html.keyboardEditing main > footer { display: none; }
+  html.keyboardEditing .stage.fitStage {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  html.keyboardEditing .fitContent {
+    position: relative;
+    inset: auto;
+    transform: none;
+    min-height: 100%;
+    justify-content: center;
+    padding: 4px 0;
+  }
+  html.keyboardEditing .welcome:has(.account) {
+    width: 100%;
+    padding: 0;
+    margin: auto;
+  }
+  html.keyboardEditing .welcome:has(.account) .cat,
+  html.keyboardEditing .welcome:has(.account) > p,
+  html.keyboardEditing .welcome:has(.account) > .learn { display: none; }
+  html.keyboardEditing .welcome:has(.account) h1 {
+    font-size: 26px;
+    line-height: 1.15;
+    transform: none;
+    margin: 0 0 4px;
+  }
+  html.keyboardEditing .account { width: min(100%, 350px); }
+  html.keyboardEditing .account label { margin: 6px 0; }
+  html.keyboardEditing .account input { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+  html.keyboardEditing .account .btn { margin: 10px 0 4px; min-height: 44px; padding: 9px 12px; }
+  html.keyboardEditing .account .ghost { min-height: 36px; padding: 4px 10px; }
+  html.keyboardEditing .panel { padding: 14px; }
+  html.keyboardEditing .panel .heading { margin-bottom: 10px; }
+  html.keyboardEditing .panel label { margin: 6px 0; }
+  html.keyboardEditing .panel .btn { margin: 10px auto; }
+  html.keyboardEditing .toast { bottom: 8px; }
+}

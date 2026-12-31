@@ -24,27 +24,86 @@ export function FitStage({children}: {children: ReactNode}) {
   useLayoutEffect(() => {
     const a = stage.current, b = content.current;
     if (!a || !b) return;
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const touch = window.matchMedia("(pointer: coarse)");
+    let frame = 0;
+    let baseline = viewport?.height || window.innerHeight;
+    let wasKeyboard = false;
+    let focusPending = false;
+    let lastWidth = window.innerWidth;
+    const editable = () => {
+      const target = document.activeElement;
+      return target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLInputElement &&
+          !target.readOnly && !target.disabled &&
+          !["checkbox", "radio", "button", "submit", "range", "file", "color"].includes(target.type));
+    };
     const fit = () => {
+      if (root.classList.contains("keyboardEditing")) {
+        b.style.setProperty("--screen-fit", "1");
+        return;
+      }
       const w = a.clientWidth, h = a.clientHeight;
       if (!w || !h || !b.offsetHeight) return;
       const scale = Math.min(1, Math.max(1, h - 8) / b.offsetHeight, w / Math.max(w, b.scrollWidth));
       b.style.setProperty("--screen-fit", String(scale));
     };
-    const observer = new ResizeObserver(fit);
-    observer.observe(a); observer.observe(b);
-    const viewport = window.visualViewport;
     const resize = () => {
-      document.documentElement.style.setProperty("--visible-height", (viewport?.height || window.innerHeight) + "px");
+      const height = viewport?.height || window.innerHeight;
+      if (Math.abs(window.innerWidth - lastWidth) > 80) {
+        baseline = height;
+        lastWidth = window.innerWidth;
+        wasKeyboard = false;
+      }
+      const focused = editable();
+      if (!focused) {
+        baseline = Math.max(height, window.innerHeight);
+        wasKeyboard = false;
+        focusPending = false;
+      }
+      const keyboard = Math.max(baseline, window.innerHeight) - height > 110;
+      if (keyboard && focused) {
+        wasKeyboard = true;
+        focusPending = false;
+      }
+      const editing = touch.matches && focused && (keyboard || focusPending || !wasKeyboard);
+      root.classList.toggle("keyboardEditing", editing);
+      root.style.setProperty("--visible-height", height + "px");
+      root.style.setProperty("--visible-top", (viewport?.offsetTop || 0) + "px");
       fit();
     };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resize);
+    };
+    const onFocus = () => {
+      if (editable()) {
+        focusPending = true;
+        wasKeyboard = false;
+      }
+      resize();
+      schedule();
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(a); observer.observe(b);
     resize();
-    viewport?.addEventListener("resize", resize);
-    window.addEventListener("resize", resize);
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule);
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("focusout", schedule);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
-      viewport?.removeEventListener("resize", resize);
-      window.removeEventListener("resize", resize);
-      document.documentElement.style.removeProperty("--visible-height");
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("focusout", schedule);
+      root.classList.remove("keyboardEditing");
+      root.style.removeProperty("--visible-height");
+      root.style.removeProperty("--visible-top");
     };
   }, []);
   return <div className="stage fitStage" ref={stage}><div className="fitContent" ref={content}>{children}</div></div>;
