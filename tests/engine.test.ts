@@ -1,0 +1,306 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { act, deck, join, lobby, tick, view, type Room } from "../lib/engine";
+import { value, type Play } from "../lib/cards";
+import { POST } from "../app/api/game/route";
+const player = (id: string) => ({
+  id,
+  name: id,
+  handle: id,
+  avatar: "",
+  ready: true,
+});
+const move = (r: Room, a: Play, id = r.players[r.turn].id) =>
+  act(r, id, a, 1000);
+function game(n = 3, ready = true) {
+  const r = lobby(player("a"));
+  for (const id of "bcdef".slice(0, n - 1)) join(r, player(id));
+  move(r, { kind: "start" });
+  if (ready) {
+    for (const p of r.players)
+      move(r, { kind: "remember", slots: [0, 2] }, p.id);
+    tick(r, 6000);
+    r.turn = 0;
+  }
+  return r;
+}
+function draw(r: Room, c: string, open = false) {
+  if (open) r.pile.push(c);
+  else r.stock.push(c);
+  move(r, { kind: "draw", source: open ? "pile" : "stock" });
+}
+test("All 54 cards, values, unique deal and no initial discard", () => {
+  const r = game();
+  assert.deepEqual(
+    [...r.stock, ...r.players.flatMap((p) => p.cards)].sort(),
+    deck().sort(),
+  );
+  assert.equal(new Set(deck()).size, 54);
+  assert.equal(r.pile.length, 0);
+  assert.deepEqual(
+    ["AS", "QH", "QD", "QS", "QC", "JC", "KH", "10D", "X1", "X2", "7H"].map(
+      value,
+    ),
+    [1, 0, 0, 10, 10, 10, 10, 10, -1, -1, 7],
+  );
+});
+test("Only two initial cards once, with independent expiry even after reconnect", () => {
+  const r = game(2, false);
+  assert.throws(() => move(r, { kind: "remember", slots: [0, 0] }));
+  move(r, { kind: "remember", slots: [2, 3] });
+  const m = view(r, "a", 1001);
+  assert.deepEqual(m.players[0].cards, [
+    "?",
+    "?",
+    ...r.players[0].cards.slice(2),
+  ]);
+  assert.deepEqual(view(r, "b", 1002).players[0].cards, Array(4).fill("?"));
+  assert.throws(() => move(r, { kind: "remember", slots: [0, 1] }));
+  const restored = JSON.parse(JSON.stringify(r));
+  assert.deepEqual(
+    view(restored, "a", 6000).players[0].cards,
+    Array(4).fill("?"),
+  );
+  assert.equal(tick(restored, 9000000), false);
+  act(restored, "b", { kind: "remember", slots: [0, 1] }, 9000001);
+  assert.equal(tick(restored, 9005000), false);
+  assert.equal(tick(restored, 9005001), true);
+  assert.equal(tick(restored, 9999999), false);
+});
+test("Hidden draw is private and cannot be repeated or made out of turn", () => {
+  const r = game();
+  assert.throws(() => move(r, { kind: "draw", source: "stock" }, "b"));
+  assert.throws(() => view(r, "intruder", 1));
+  draw(r, "4S");
+  const other = view(r, "b", 1001);
+  assert.equal(other.held, "?");
+  assert.equal(view(r, "a", 1).held, "4S");
+  assert.equal(typeof other.stock, "number");
+  assert.ok(!JSON.stringify(other).includes("4S"));
+  assert.throws(() => move(r, { kind: "draw", source: "pile" }));
+  assert.throws(() => move(r, { kind: "knock" }));
+  assert.throws(() => move(structuredClone(r), { kind: "match", slots: [30] }));
+  assert.throws(() => move(structuredClone(r), { kind: "power" }));
+});
+test("Open pile draws are public and never give powers", () => {
+  for (const c of ["7H", "8D", "JS", "KS"]) {
+    const r = game();
+    draw(r, c, true);
+    assert.equal(view(r, "b", 1001).held, c);
+    assert.throws(() =>
+      move(structuredClone(r), {
+        kind: "power",
+        slots: [1],
+        other: "b",
+        slot: 1,
+      }),
+    );
+    move(r, { kind: "discard" });
+    assert.equal(r.turn, 1);
+  }
+});
+test("Replaced King has no power. Fixed slots never compact", () => {
+  const r = game();
+  r.players[0].cards = ["3D", "KH", null, "9D"];
+  draw(r, "4S");
+  move(r, { kind: "replace", slots: [1] });
+  assert.deepEqual(r.players[0].cards, ["3D", "4S", null, "9D"]);
+  assert.equal(r.pile.at(-1), "KH");
+  assert.equal(r.turn, 1);
+});
+test("All ranks match including Joker and mixed Queens, without powers", () => {
+  for (const v of [
+    "A",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "J",
+    "Q",
+    "K",
+    "X",
+  ]) {
+    const r = game();
+    r.players[0].cards = [v + "S", "3D", v + "C", "5H"];
+    if (v === "X") r.players[0].cards = ["X1", "3D", "8S", "5H"];
+    draw(r, v === "X" ? "X2" : v + "H");
+    move(r, { kind: "match", slots: v === "X" ? [0] : [2, 0] });
+    assert.equal(r.players[0].cards[0], null);
+    assert.equal(r.turn, 1);
+    assert.equal(r.players[0].hits, 1);
+    assert.equal(r.pile.at(-1), v === "X" ? "X1" : v + "S");
+  }
+});
+test("Mixed multi-card mistake discards all selected cards in order and appends exactly two hidden cards", () => {
+  const r = game();
+  r.players[0].cards = ["4S", "9S", "4D", "2H"];
+  r.stock.push("7D", "KC");
+  draw(r, "4H");
+  move(r, { kind: "match", slots: [1, 2, 0] });
+  assert.deepEqual(r.players[0].cards, [null, null, null, "2H", "KC", "7D"]);
+  assert.deepEqual(view(r, "a", 2000).players[0].cards, [
+    null,
+    null,
+    null,
+    "?",
+    "?",
+    "?",
+  ]);
+  assert.deepEqual(r.pile, ["4H", "9S", "4D", "4S"]);
+  assert.equal(r.turn, 1);
+  assert.equal(r.players[0].misses, 1);
+});
+test("7 and 8 reveal one correct target to the actor only and expire", () => {
+  for (const v of ["7D", "8D"]) {
+    const r = game(),
+      idx = v === "7D" ? 0 : 1;
+    draw(r, v);
+    move(r, { kind: "power", other: r.players[idx].id, slot: 2 });
+    assert.equal(
+      view(r, "a", 2000).players[idx].cards[2],
+      r.players[idx].cards[2],
+    );
+    for (const id of ["b", "c"])
+      assert.equal(view(r, id, 2000).players[idx].cards[2], "?");
+    assert.equal(view(r, "a", 4000).players[idx].cards[2], "?");
+    assert.equal(tick(r, 3999), false);
+    assert.equal(tick(r, 4000), true);
+    assert.equal(r.turn, 1);
+  }
+});
+test("Jack swaps in place, both sides blind", () => {
+  const r = game();
+  const x = r.players[0].cards[2],
+    y = r.players[1].cards[0];
+  draw(r, "JS");
+  move(r, { kind: "power", slots: [2], other: "b", slot: 0 });
+  assert.equal(r.players[0].cards[2], y);
+  assert.equal(r.players[1].cards[0], x);
+  for (const id of ["a", "b", "c"])
+    assert.ok(
+      view(r, id, 2).players.every((q) => q.cards.every((c) => c === "?")),
+    );
+});
+test("Chained Kings count as one turn. No knock after using a King", () => {
+  const r = game();
+  r.players.forEach((p) => (p.turns = 5));
+  for (const c of ["KH", "KS"]) {
+    draw(r, c);
+    move(r, { kind: "power" });
+    assert.equal(r.turn, 0);
+    assert.throws(() => move(r, { kind: "knock" }));
+  }
+  draw(r, "4C");
+  move(r, { kind: "discard" });
+  assert.equal(r.players[0].turns, 6);
+  assert.equal(r.turn, 1);
+});
+test("Every seat must qualify. One final turn per rival and dense places, tied highest punished together", () => {
+  const r = game(5);
+  r.players.forEach((p, i) => {
+    p.turns = i === 4 ? 4 : 5;
+    p.cards = [["5C", "2H", "2D", "9H", "9D"][i]];
+  });
+  assert.throws(() => move(r, { kind: "knock" }));
+  r.players[4].turns++;
+  move(r, { kind: "knock" });
+  assert.throws(() => move(r, { kind: "knock" }));
+  for (let i = 1; i < 5; i++) {
+    assert.equal(r.turn, i);
+    assert.equal(view(r, "a", 1).finalTurns, 5 - i);
+    draw(r, "6D");
+    move(r, { kind: "discard" });
+  }
+  assert.equal(r.phase, "results");
+  assert.deepEqual(
+    r.outcome.map((p) => p.place),
+    [1, 1, 2, 3, 3],
+  );
+  assert.equal(r.outcome[2].knock, "safe");
+  assert.deepEqual(
+    r.outcome.filter((p) => p.punished).map((p) => p.id),
+    ["d", "e"],
+  );
+});
+test("Failed knocker receives punishment once even when highest", () => {
+  for (const score of ["5H", "9H"]) {
+    const r = game(4);
+    r.players.forEach((p, i) => {
+      p.turns = 5;
+      p.cards = [[score, "2H", "3D", "8S"][i]];
+    });
+    move(r, { kind: "knock" });
+    for (let i = 0; i < 3; i++) {
+      draw(r, "AC");
+      move(r, { kind: "discard" });
+    }
+    assert.equal(r.outcome.find((p) => p.id === "a")?.knock, "failed");
+    assert.equal(
+      r.outcome.filter((q) => q.punished).length,
+      score === "5H" ? 2 : 1,
+    );
+  }
+});
+test("Zero ends final rotation immediately. Next game resets everything except totals", () => {
+  const r = game();
+  r.players.forEach((p) => (p.turns = 5));
+  move(r, { kind: "knock" });
+  r.players[1].cards = [null, "QH"];
+  draw(r, "QS");
+  move(r, { kind: "match", slots: [1] });
+  assert.equal(r.phase, "results");
+  assert.equal(r.outcome[0].score, -2);
+  assert.equal(r.outcome[0].zero, true);
+  const old = r.gameId;
+  move(r, { kind: "next" }, "a");
+  assert.notEqual(r.gameId, old);
+  assert.equal(r.game, 2);
+  assert.equal(r.players[1].total, -2);
+  assert.ok(
+    r.players.every((p) => !p.until && !p.turns && p.cards.length === 4),
+  );
+  assert.equal(r.knocker, null);
+});
+test("Final hidden draw finishes its action. Insufficient penalties consume exactly what remains", () => {
+  for (const left of [0, 1, 2]) {
+    const r = game();
+    r.stock = ["3H", "2C"].slice(0, left);
+    r.players[0].cards = ["9D"];
+    draw(r, "7S");
+    assert.equal(r.phase, "held");
+    move(r, { kind: "match", slots: [0] });
+    assert.equal(r.phase, "results");
+    assert.equal(r.players[0].cards.length, left + 1);
+    assert.ok(!r.outcome.some((q) => q.zero));
+  }
+  const r = game();
+  r.stock = [];
+  draw(r, "KS");
+  move(r, { kind: "power" });
+  assert.equal(r.phase, "results");
+});
+test("Lobby ownership, settings, removal and closure", () => {
+  const r = lobby(player("a"));
+  join(r, player("b"));
+  join(r, player("c"));
+  assert.throws(() => move(r, { kind: "close" }, "c"));
+  move(r, { kind: "settings", settings: { ...r.settings, seconds: 10 } });
+  assert.ok(r.players.every((p) => !p.ready));
+  move(r, { kind: "transfer", other: "b" });
+  move(r, { kind: "remove", other: "c" }, "b");
+  move(r, { kind: "leave" }, "a");
+  move(r, { kind: "close" }, "b");
+  assert.throws(() => join(r, player("d")));
+});
+test("API rejects unauthenticated requests", async () => {
+  const res = await POST(
+    new Request("https://example.org/api/game", { method: "POST" }),
+  );
+  assert.equal(res.status, 401);
+  assert.match(res.headers.get("cache-control")!, /no-store/);
+});

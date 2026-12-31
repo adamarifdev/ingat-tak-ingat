@@ -1,0 +1,702 @@
+import { useEffect, useState } from "react";
+import {
+  RotateCw,
+  Copy,
+  Share2,
+  Crown,
+  UserMinus,
+  Check,
+  Settings2,
+  LogOut,
+  Hand,
+  ArrowRight,
+  Shuffle,
+  Eye,
+  Repeat2,
+  Layers,
+  Trophy,
+} from "lucide-react";
+import type { Snapshot } from "./page";
+import {
+  rank,
+  face,
+  red,
+  value,
+  power,
+  suits,
+  type Play,
+  type Profile,
+} from "../lib/cards";
+import type { Board } from "../lib/engine";
+type Seat = Board["players"][number];
+type Props = {
+  snap: Snapshot;
+  id: string;
+  send: (move: Play) => Promise<void>;
+  pending: boolean;
+  notify: (s: string) => void;
+};
+export function Avatar({ p }: { p: Pick<Profile, "name" | "avatar"> }) {
+  return p.avatar ? (
+    <img
+      className="avatar"
+      src={p.avatar}
+      referrerPolicy="no-referrer"
+      alt=""
+    />
+  ) : (
+    <span className="avatar">{p.name.slice(0, 2).toUpperCase()}</span>
+  );
+}
+function Card({ c, show = false }: { c: string | null; show?: boolean }) {
+  if (!c) return <span className="card empty" aria-label="Empty slot" />;
+  if (c === "?")
+    return (
+      <span className="card hiddenCard" aria-label="Hidden card">
+        <b>♥</b>
+      </span>
+    );
+  return (
+    <span className={"card shown " + (red(c) ? "red" : "")}>
+      <small>{rank(c) === "X" ? "★" : rank(c)}</small>
+      <b>{rank(c) === "X" ? "★" : suits[c.at(-1)!]}</b>
+      <small>{rank(c) === "X" ? "Joker" : rank(c)}</small>
+      {show && <i>{value(c)} pts</i>}
+    </span>
+  );
+}
+function Lobby({ snap, id, send, pending, notify }: Props) {
+  const b = snap.board,
+    s = b.settings,
+    host = b.host === id,
+    me = b.players.find((p) => p.id === id)!;
+  const [edit, setEdit] = useState(false);
+  async function share(link = false) {
+    const text = link ? location.origin + "/?join=" + snap.code : snap.code;
+    try {
+      if (link && navigator.share)
+        await navigator.share({ title: "Ingat Tak Ingat", url: text });
+      else {
+        await navigator.clipboard.writeText(text);
+        notify(link ? "Invite link copied" : "Code copied");
+      }
+    } catch {
+      notify("Share code " + snap.code);
+    }
+  }
+  return (
+    <section className="panel lobby">
+      <div className="row heading">
+        <h2>Party lobby</h2>
+        <span className="badge">
+          {b.players.length} / {s.max}
+        </span>
+      </div>
+      <div className="partycode">
+        <small>PARTY CODE</small>
+        <strong>{snap.code}</strong>
+        <div className="row">
+          <button className="ghost" onClick={() => share()}>
+            <Copy />
+            Copy
+          </button>
+          <button className="ghost" onClick={() => share(true)}>
+            <Share2 />
+            Invite
+          </button>
+        </div>
+      </div>
+      {b.players.map((p) => (
+        <div className="line" key={p.id}>
+          <Avatar p={p} />
+          <span>
+            {p.name} {p.id === id ? "(you)" : ""}
+            <small>
+              @{p.handle} ·{" "}
+              {snap.live.includes(p.id) ? "Connected" : "Disconnected"}
+            </small>
+          </span>
+          {p.id === b.host ? (
+            <b>
+              <Crown />
+              Host
+            </b>
+          ) : (
+            <>
+              <b>{p.ready ? "Ready" : "Waiting"}</b>
+              {host && (
+                <>
+                  <button
+                    className="round"
+                    title="Transfer host"
+                    aria-label={"Make " + p.name + " host"}
+                    onClick={() =>
+                      confirm("Make " + p.name + " host?") &&
+                      send({ kind: "transfer", other: p.id })
+                    }
+                  >
+                    <Crown />
+                  </button>
+                  <button
+                    className="round"
+                    title="Remove player"
+                    aria-label={"Remove " + p.name}
+                    onClick={() =>
+                      confirm("Remove " + p.name + "?") &&
+                      send({ kind: "remove", other: p.id })
+                    }
+                  >
+                    <UserMinus />
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      ))}
+      <div className="row between">
+        <h3>Party settings</h3>
+        {host && (
+          <button className="ghost" onClick={() => setEdit(!edit)}>
+            <Settings2 />
+            {edit ? "Cancel" : "Edit"}
+          </button>
+        )}
+      </div>
+      {host && edit ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            await send({
+              kind: "settings",
+              settings: {
+                max: Number(f.get("max")),
+                games: Number(f.get("games")),
+                minimum: Number(f.get("minimum")),
+                seconds: Number(f.get("seconds")),
+                limit: 0,
+                dares: String(f.get("dares"))
+                  .split("\n")
+                  .map((x) => x.trim())
+                  .filter(Boolean),
+              },
+            });
+            setEdit(false);
+          }}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <label>
+              Max players
+              <input
+                type="number"
+                name="max"
+                min={Math.max(2, b.players.length)}
+                max="13"
+                defaultValue={s.max}
+                required
+              />
+            </label>
+            <label>
+              Memorize
+              <select name="seconds" defaultValue={s.seconds}>
+                <option value="5">5 seconds</option>
+                <option value="10">10 seconds</option>
+              </select>
+            </label>
+            <label>
+              Games per set
+              <input
+                name="games"
+                type="number"
+                min="1"
+                max="100"
+                defaultValue={s.games}
+                required
+              />
+            </label>
+            <label>
+              Turns to knock
+              <input
+                name="minimum"
+                type="number"
+                min="0"
+                max="100"
+                defaultValue={s.minimum}
+                required
+              />
+            </label>
+          </div>
+          <label>
+            Safe punishments · one per line
+            <textarea
+              name="dares"
+              required
+              rows={5}
+              defaultValue={s.dares.join("\n")}
+            />
+          </label>
+          <button className="btn" disabled={pending}>
+            Save and reset readiness
+          </button>
+        </form>
+      ) : (
+        <>
+          <p>
+            {s.seconds}s to memorize · {s.games} games · Knock after {s.minimum}{" "}
+            turns each · No timer
+          </p>
+          <details>
+            <summary>{s.dares.length} punishments</summary>
+            {s.dares.map((d, i) => (
+              <p key={i}>{d}</p>
+            ))}
+          </details>
+          <button
+            disabled={
+              pending ||
+              (host &&
+                (b.players.length < 2 ||
+                  b.players.some((p) => p.id !== id && !p.ready)))
+            }
+            className="btn"
+            onClick={() => send({ kind: host ? "start" : "ready" })}
+          >
+            {host ? (
+              <>
+                <ArrowRight />
+                Start game
+              </>
+            ) : me.ready ? (
+              "Cancel ready"
+            ) : (
+              <>
+                <Check />
+                I’m ready
+              </>
+            )}
+          </button>
+        </>
+      )}
+      <button
+        className="ghost"
+        onClick={() =>
+          confirm(
+            host ? "Close this party for everyone?" : "Leave this party?",
+          ) && send({ kind: host ? "close" : "leave" })
+        }
+      >
+        <LogOut />
+        {host ? "Close party" : "Leave party"}
+      </button>
+    </section>
+  );
+}
+function Results({ snap, id, send, pending }: Props) {
+  const b = snap.board,
+    last = b.game === b.settings.games;
+  const player = (id: string) => b.players.find((p) => p.id === id)!;
+  const names = (k: "place" | "setPlace") =>
+    b.outcome
+      .filter((q) => q[k] === 1)
+      .map((q) => player(q.id).name)
+      .join(" & ");
+  const punished = b.outcome
+    .filter((q) => q.punished)
+    .map((q) => player(q.id).name);
+  return (
+    <section className="panel results">
+      <div className="center">
+        <Trophy className="gold" size={40} />
+        <small>
+          GAME {b.game} OF {b.settings.games} ·{" "}
+          {b.outcome.some((q) => q.zero)
+            ? "ZERO CARDS"
+            : b.stock === 0
+              ? "DECK EMPTY"
+              : "FINAL TURN"}
+        </small>
+        <h2>
+          {names("place")}{" "}
+          {b.outcome.filter((x) => x.place === 1).length > 1
+            ? "tie for first"
+            : "wins!"}
+        </h2>
+      </div>
+      {b.outcome.map((q) => (
+        <article className="score" key={q.id}>
+          <div className="row">
+            <strong>#{q.place}</strong>
+            <Avatar p={player(q.id)} />
+            {player(q.id).name}
+            <b className="ml-auto">{q.score} pts</b>
+          </div>
+          <div className="hand">
+            {player(q.id).cards.map((c, i) => (
+              <Card key={i} c={c} show />
+            ))}
+          </div>
+          {q.zero && <small>All cards cleared · −2 points</small>}
+          {q.knock && (
+            <small>Knock {q.knock === "safe" ? "succeeded" : "failed"}</small>
+          )}
+          {q.score === Math.max(...b.outcome.map((x) => x.score)) && (
+            <small>Highest score</small>
+          )}
+        </article>
+      ))}
+      <div className="dare">
+        <small>PUNISHMENT · {punished.join(", ")}</small>
+        <h3>{b.dare}</h3>Keep it fun and voluntary.
+      </div>
+      <h3>{last ? "Final set standings" : "Set standings"}</h3>
+      {last && <p className="gold">Set winner · {names("setPlace")}</p>}
+      {[...b.outcome]
+        .sort((a, b) => a.setPlace - b.setPlace)
+        .map((q) => (
+          <div key={q.id} className="line">
+            #{q.setPlace} {player(q.id).name}
+            <b>{q.total} pts</b>
+          </div>
+        ))}
+      {b.host === id ? (
+        <button
+          className="btn"
+          disabled={pending}
+          onClick={() => send({ kind: "next" })}
+        >
+          {last ? "Back to lobby" : "Next game"}
+          <ArrowRight />
+        </button>
+      ) : (
+        <p>Waiting for the host…</p>
+      )}
+    </section>
+  );
+}
+export function Table(props: Props) {
+  const { snap, id, send, pending } = props,
+    b = snap.board;
+  const [own, setOwn] = useState<number[]>([]),
+    [target, setTarget] = useState<{ other: string; slot: number }>(),
+    [using, setUsing] = useState(false);
+  const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
+  const me = b.players.find((p) => p.id === id)!,
+    mine = b.actor === id,
+    remember = b.phase === "memory",
+    held = b.phase === "held" && mine,
+    draw = b.phase === "draw" && mine;
+  const v = held && b.held ? rank(b.held) : "",
+    powerName = b.fromStock ? power[v] : undefined;
+  const actor = b.players.find((q) => q.id === b.actor);
+  useEffect(() => {
+    const base = snap.received;
+    setNow(snap.now + Date.now() - base);
+    if (!remember && b.phase !== "peek") return;
+    const n = setInterval(() => setNow(snap.now + Date.now() - base), 100);
+    return () => clearInterval(n);
+  }, [snap]);
+  useEffect(() => {
+    setOwn([]);
+    setTarget(undefined);
+    setUsing(false);
+  }, [b.phase, b.actor, b.game, me.chosen]);
+  const playing = !["results", "lobby"].includes(b.phase);
+  useEffect(() => {
+    if (!playing) return;
+    const o = screen.orientation as ScreenOrientation & {
+      lock?: (v: string) => Promise<void>;
+    };
+    if (!o?.lock) return;
+    let gone = false,
+      locked = false;
+    o.lock("landscape")
+      .then(() => {
+        locked = true;
+        if (gone) o.unlock();
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      if (locked) o.unlock();
+    };
+  }, [playing]);
+  if (b.phase === "lobby") return <Lobby {...props} />;
+  if (b.phase === "results") return <Results {...props} />;
+  const countdown = (t: number) => Math.max(0, Math.ceil((t - now) / 1000));
+  const chooseSelf =
+    (remember && !me.chosen) || (held && (!using || v !== "8"));
+  function select(i: number) {
+    if (own.includes(i)) setOwn(own.filter((x) => x !== i));
+    else if (using) setOwn([i]);
+    else if (!remember || own.length < 2) setOwn([...own, i]);
+  }
+  function hand(p: Seat) {
+    const self = p.id === id,
+      can = self ? chooseSelf : held && using && v !== "7";
+    const action = b.last;
+    return (
+      <div className="hand">
+        {p.cards.map((c, i) => {
+          const chosen = self
+            ? own.includes(i)
+            : target?.other === p.id && target.slot === i;
+          const shown =
+            (remember && now >= me.until) ||
+            (b.phase === "peek" && now >= b.deadline)
+              ? c && "?"
+              : c;
+          const changed =
+            action &&
+            ((p.id === action.actor && action.slots?.includes(i)) ||
+              (p.id === action.target && action.index === i));
+          return (
+            <button
+              key={i}
+              className={
+                "slot " +
+                (chosen ? "selected " : "") +
+                (changed ? action.kind : "")
+              }
+              disabled={!can || !c || pending}
+              aria-label={
+                p.name +
+                " slot " +
+                (i + 1) +
+                " " +
+                (!shown ? "empty" : shown === "?" ? "hidden" : face(shown))
+              }
+              aria-pressed={chosen}
+              onClick={() =>
+                self ? select(i) : setTarget({ other: p.id, slot: i })
+              }
+            >
+              <span className="flipSlot" key={shown || "empty"}>
+                <Card c={shown} />
+              </span>
+              <small>{i + 1}</small>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  const instruction = remember
+    ? !me.chosen
+      ? "Choose two cards"
+      : countdown(me.until)
+        ? "Memorize · " + countdown(me.until) + "s"
+        : "Waiting for the table…"
+    : b.phase === "peek"
+      ? (mine ? "Private peek" : "Private peek in progress") +
+        " · " +
+        countdown(b.deadline) +
+        "s"
+      : draw
+        ? "Your turn · Draw a card"
+        : held
+          ? using
+            ? v === "7"
+              ? "Pick one of your cards"
+              : v === "8"
+                ? "Pick an opponent’s card"
+                : "Pick one card on each side"
+            : "Your turn · Play your draw"
+          : actor?.name + "’s turn";
+  return (
+    <>
+      <section className="rotateNotice" role="status">
+        <RotateCw size={48} />
+        <h2>Turn your device sideways</h2>
+        <p>
+          Play in landscape to see all four cards in a row. If the screen stays
+          upright, turn off rotation lock.
+        </p>
+        {remember && me.chosen && countdown(me.until) > 0 && (
+          <b>{countdown(me.until)}s left to memorize</b>
+        )}
+      </section>
+      <section className={"game " + (remember ? "memorizing" : "")}>
+        <div className="row between">
+          <b>
+            Game {b.game} / {b.settings.games}
+          </b>
+          <span className="badge">
+            {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
+          </span>
+        </div>
+        <div className="opponents">
+          {b.players
+            .filter((p) => p.id !== id)
+            .map((p) => (
+              <article key={p.id} className={b.actor === p.id ? "active" : ""}>
+                <div className="row">
+                  <Avatar p={p} />
+                  {p.name} · {p.cards.filter(Boolean).length}
+                  {remember && p.chosen && <Check />}
+                </div>
+                {hand(p)}
+                <small>
+                  {snap.live.includes(p.id)
+                    ? p.turns + " turns"
+                    : "Disconnected"}
+                  {b.knocker === p.id ? " · Knocked" : ""}
+                </small>
+              </article>
+            ))}
+        </div>
+        <h2 aria-live="polite">{instruction}</h2>
+        {!remember && (
+          <div className="piles">
+            <button
+              disabled={!draw || pending || !b.stock}
+              onClick={() => send({ kind: "draw", source: "stock" })}
+            >
+              <Card c={b.stock ? "?" : null} />
+              Draw · {b.stock}
+            </button>
+            <button
+              disabled={!draw || pending || !b.top}
+              onClick={() => send({ kind: "draw", source: "pile" })}
+            >
+              <Card c={b.top} />
+              Discard
+            </button>
+            {b.held && (
+              <div className="drawn">
+                <Card c={b.held} />
+                {mine ? "Your draw" : "Drawn"}
+              </div>
+            )}
+          </div>
+        )}
+        <article className={"myhand " + (mine ? "active" : "")}>
+          <div className="row between">
+            <b>You · {me.cards.filter(Boolean).length} cards</b>
+            <small>
+              {me.turns} turns · {me.total} pts
+            </small>
+          </div>
+          {hand(me)}
+        </article>
+        <div className="controls">
+          {remember && !me.chosen && (
+            <button
+              disabled={own.length !== 2 || pending}
+              className="btn"
+              onClick={() => send({ kind: "remember", slots: own })}
+            >
+              <Eye />
+              Reveal for {b.settings.seconds}s
+            </button>
+          )}
+          {draw && !b.knocker && (
+            <button
+              className="btn"
+              disabled={pending || !b.canKnock}
+              onClick={() => send({ kind: "knock" })}
+            >
+              <Hand />
+              {b.canKnock
+                ? "Knock"
+                : "Knock · " +
+                  Math.min(...b.players.map((p) => p.turns)) +
+                  "/" +
+                  b.settings.minimum +
+                  " turns each"}
+            </button>
+          )}
+          {held &&
+            (!using ? (
+              <>
+                <button
+                  className="btn light"
+                  disabled={pending || own.length !== 1}
+                  onClick={() => send({ kind: "replace", slots: own })}
+                >
+                  <Repeat2 />
+                  Replace
+                </button>
+                <button
+                  className="btn light"
+                  disabled={pending || !own.length}
+                  onClick={() => send({ kind: "match", slots: own })}
+                >
+                  <Layers />
+                  Match {own.length || ""}
+                </button>
+                <button
+                  className="btn light"
+                  disabled={pending}
+                  onClick={() => send({ kind: "discard" })}
+                >
+                  Discard
+                </button>
+                {powerName && (
+                  <button
+                    className="btn"
+                    disabled={pending}
+                    onClick={() => {
+                      if (v === "K") void send({ kind: "power" });
+                      else {
+                        setOwn([]);
+                        setUsing(true);
+                      }
+                    }}
+                  >
+                    {v === "J" ? (
+                      <Shuffle />
+                    ) : v === "K" ? (
+                      <Repeat2 />
+                    ) : (
+                      <Eye />
+                    )}
+                    {powerName}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  className="btn"
+                  disabled={
+                    pending ||
+                    (v !== "8" && !own.length) ||
+                    (v !== "7" && !target)
+                  }
+                  onClick={() =>
+                    send({
+                      kind: "power",
+                      slots: own,
+                      ...(v === "7" ? { slot: own[0] } : target),
+                    })
+                  }
+                >
+                  Discard &amp; {powerName?.toLowerCase()}
+                </button>
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    setUsing(false);
+                    setOwn([]);
+                    setTarget(undefined);
+                  }}
+                >
+                  Cancel
+                </button>
+              </>
+            ))}
+        </div>
+        {b.log.length > 0 && (
+          <details>
+            <summary>{b.log[0]}</summary>
+            <h3>Table history</h3>
+            {b.log.map((x, i) => (
+              <p key={i}>{x}</p>
+            ))}
+          </details>
+        )}
+      </section>
+    </>
+  );
+}

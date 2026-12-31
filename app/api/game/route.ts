@@ -1,0 +1,209 @@
+import { createHash, randomInt } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import {
+  act,
+  check,
+  join,
+  lobby,
+  Rule,
+  tick,
+  view,
+  type Room,
+} from "../../../lib/engine";
+import type { Profile } from "../../../lib/cards";
+export const runtime = "nodejs";
+const respond = (body: unknown, status = 200) =>
+  Response.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store, max-age=0",
+      Vary: "Authorization",
+    },
+  });
+export async function POST(req: Request) {
+  try {
+    const auth = req.headers.get("authorization");
+    if (!auth?.startsWith("Bearer "))
+      return respond({ error: "Please sign in with Google." }, 401);
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
+      key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      cap = process.env.GAME_CAPABILITY;
+    if (!url || !key || !cap)
+      return respond({ error: "Server setup is still in progress." }, 503);
+    if (Number(req.headers.get("content-length")) > 16000)
+      return respond({ error: "Request too large." }, 413);
+    const a = await req.json();
+    check(a && typeof a.kind === "string" && JSON.stringify(a).length < 16000);
+    const sb = createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+      global: { headers: { Authorization: auth } },
+    });
+    const rpc = async (op: string, args: Record<string, unknown> = {}) => {
+      const { data, error } = await sb.rpc("iti_api", { cap, op, args });
+      if (error) {
+        if (error.code === "23505")
+          throw new Rule(
+            op === "profile"
+              ? "That username is taken."
+              : "Please try again or refresh your current party.",
+          );
+        if (error.code === "42501" || error.code === "PGRST301")
+          throw new Rule("A valid Google session is required.");
+        throw new Error("Database unavailable");
+      }
+      if (data?.error) throw new Rule(data.error);
+      return data;
+    };
+    if (a.kind === "home" || a.kind === "stats")
+      return respond(await rpc(a.kind));
+    if (a.kind === "history")
+      return respond(
+        await rpc("history", {
+          offset:
+            Number.isSafeInteger(a.offset) && a.offset >= 0 ? a.offset : 0,
+        }),
+      );
+    if (a.kind === "profile") {
+      check(
+        typeof a.name === "string" &&
+          typeof a.handle === "string" &&
+          /^[a-zA-Z0-9_]{3,20}$/.test(a.handle) &&
+          a.name.trim().length > 0 &&
+          a.name.length <= 30,
+        "Use 3–20 letters, digits or underscores for your username and enter a display name.",
+      );
+      return respond(
+        await rpc("profile", {
+          handle: a.handle.toLowerCase(),
+          name: a.name.trim(),
+          avatar: a.avatar === "google" ? "google" : "",
+        }),
+      );
+    }
+    const network = createHash("sha256")
+      .update(
+        cap +
+          (req.headers.get("x-vercel-forwarded-for") ||
+            req.headers.get("x-real-ip") ||
+            "local"),
+      )
+      .digest("hex");
+    const profile = (p: Profile) => ({
+      id: p.id,
+      handle: p.handle,
+      name: p.name,
+      avatar: p.avatar,
+      ready: false,
+    });
+    const send = (d: {
+      body: Room;
+      actor: string;
+      version: number;
+      room: string;
+      code: string;
+      live: string[];
+      left?: boolean;
+    }) => {
+      if (d.left) return respond({ left: true });
+      const now = Date.now();
+      return respond({
+        board: view(d.body, d.actor, now),
+        version: d.version,
+        room: d.room,
+        code: d.code,
+        live: d.live || [],
+        now,
+      });
+    };
+    if (a.kind === "create") {
+      const { me } = await rpc("home");
+      check(me?.handle);
+      for (let i = 0; i < 5; i++) {
+        try {
+          return send(
+            await rpc("create", {
+              body: lobby(profile(me)),
+              network,
+              code: String(randomInt(10000)).padStart(4, "0"),
+            }),
+          );
+        } catch (e) {
+          if (
+            i === 4 ||
+            !(e instanceof Rule) ||
+            !e.message.startsWith("Please try")
+          )
+            throw e;
+        }
+      }
+    }
+    if (a.kind === "join")
+      check(
+        typeof a.code === "string" && /^\d{4}$/.test(a.code),
+        "Enter four digits.",
+      );
+    for (let i = 0; i < 4; i++) {
+      const d =
+        a.kind === "join"
+          ? await rpc("join", { code: a.code, network })
+          : await rpc("read");
+      if (d.left) return respond({ left: true });
+      const r: Room = d.body,
+        now = Date.now();
+      const progressed = tick(r, now);
+      if (a.kind === "join") join(r, profile(d.profile));
+      else if (!progressed) {
+        if (a.kind === "sync") return send(d);
+        // Different players may choose their two cards simultaneously. Never rebase a normal turn.
+        const concurrentMemory =
+          a.kind === "remember" &&
+          r.phase === "memory" &&
+          r.gameId === a.gameId;
+        check(
+          (a.version === d.version || concurrentMemory) && a.room === d.room,
+          "The table changed. Try again.",
+        );
+        act(r, d.actor, a, now);
+      }
+      const next = await rpc("commit", {
+        room: d.room,
+        version: d.version,
+        action: a.kind,
+        code: d.code,
+        body: r,
+      });
+      if (!next.retry) return send(next);
+    }
+    return respond({ error: "The table is busy. Please retry." }, 409);
+  } catch (e) {
+    if (e instanceof Rule) return respond({ error: e.message }, 400);
+    return respond(
+      { error: "Could not reach the game. Reconnect and try again." },
+      503,
+    );
+  }
+}
+
+// This checks public provider availability only. Never return project keys or session data.
+export async function GET() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || !process.env.GAME_CAPABILITY)
+    return respond({ google: false, connected: false });
+  try {
+    const res = await fetch(url + "/auth/v1/settings", {
+      headers: { apikey: key },
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 30 },
+    });
+    if (!res.ok) return respond({ google: false, connected: false }, 503);
+    const { external } = await res.json();
+    return respond({ google: external?.google === true, connected: true });
+  } catch {
+    return respond({ google: false, connected: false }, 503);
+  }
+}

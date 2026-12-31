@@ -1,0 +1,522 @@
+import { randomInt, randomUUID } from "node:crypto";
+import {
+  defaults,
+  face,
+  power,
+  rank,
+  value,
+  type Card,
+  type Play,
+  type Profile,
+  type Settings,
+} from "./cards";
+
+export class Rule extends Error {}
+export function check(
+  ok: unknown,
+  message = "That move is unavailable.",
+): asserts ok {
+  if (!ok) throw new Rule(message);
+}
+export function deck() {
+  return [
+    ...["H", "D", "C", "S"].flatMap((s) =>
+      "A 2 3 4 5 6 7 8 9 10 J Q K".split(" ").map((r) => r + s),
+    ),
+    "X1",
+    "X2",
+  ];
+}
+function shuffle(cards: Card[]) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+type Player = Profile & {
+  cards: (Card | null)[];
+  memory: number[];
+  until: number;
+  turns: number;
+  total: number;
+  hits: number;
+  misses: number;
+};
+function seat(p: Profile): Player {
+  return {
+    ...p,
+    cards: [],
+    memory: [],
+    until: 0,
+    turns: 0,
+    total: 0,
+    hits: 0,
+    misses: 0,
+  };
+}
+type Result = {
+  id: string;
+  score: number;
+  total: number;
+  place: number;
+  setPlace: number;
+  zero: boolean;
+  knock: "failed" | "safe" | null;
+  punished: boolean;
+  hits: number;
+  misses: number;
+};
+export type Room = {
+  host: string;
+  players: Player[];
+  settings: Settings;
+  phase: "lobby" | "memory" | "draw" | "held" | "peek" | "results" | "closed";
+  stock: Card[];
+  pile: Card[];
+  turn: number;
+  held: Card | null;
+  open: boolean;
+  knocker: string | null;
+  deadline: number;
+  peek: { owner: string; index: number } | null;
+  game: number;
+  gameId: string;
+  setId: string;
+  log: string[];
+  outcome: Result[];
+  dare: string;
+  last: {
+    kind: string;
+    actor: string;
+    target?: string;
+    index?: number;
+    slots?: number[];
+  } | null;
+};
+export function lobby(me: Profile): Room {
+  return {
+    host: me.id,
+    players: [seat(me)],
+    settings: structuredClone(defaults),
+    phase: "lobby",
+    stock: [],
+    pile: [],
+    turn: 0,
+    held: null,
+    open: false,
+    knocker: null,
+    deadline: 0,
+    peek: null,
+    game: 0,
+    gameId: "",
+    setId: randomUUID(),
+    log: [],
+    outcome: [],
+    dare: "",
+    last: null,
+  };
+}
+function note(r: Room, msg: string) {
+  r.log = [msg, ...r.log].slice(0, 80);
+}
+function member(r: Room, id?: string) {
+  const p = r.players.find((p) => p.id === id);
+  check(p, "Player is not seated.");
+  return p;
+}
+export function join(r: Room, p: Profile) {
+  check(
+    r.phase === "lobby" &&
+      r.players.length < r.settings.max &&
+      !r.players.some((x) => x.id === p.id),
+    "Party unavailable.",
+  );
+  r.players.push(seat(p));
+}
+function start(r: Room) {
+  r.stock = shuffle(deck());
+  r.game++;
+  r.gameId = randomUUID();
+  r.pile = [];
+  r.phase = "memory";
+  r.deadline = 0;
+  r.last = null;
+  r.knocker = null;
+  r.log = [];
+  r.held = null;
+  r.peek = null;
+  r.dare = "";
+  r.outcome = [];
+  r.open = false;
+  for (const p of r.players)
+    Object.assign(p, {
+      cards: r.stock.splice(-4),
+      turns: 0,
+      memory: [],
+      until: 0,
+      hits: 0,
+      misses: 0,
+    });
+}
+function begin(r: Room, t: number) {
+  r.phase = "draw";
+  r.deadline = 0;
+}
+function finish(r: Room, zero?: string) {
+  const raw = r.players.map((p) => ({
+    id: p.id,
+    score:
+      p.id === zero ? -2 : p.cards.reduce((s, c) => s + (c ? value(c) : 0), 0),
+    hits: p.hits,
+    misses: p.misses,
+    zero: p.id === zero,
+  }));
+  const high = Math.max(...raw.map((p) => p.score));
+  for (const p of r.players) p.total += raw.find((x) => x.id === p.id)!.score;
+  r.outcome = raw
+    .map<Result>((p) => {
+      const total = member(r, p.id).total;
+      const place = p.zero
+        ? 1
+        : 1 +
+          Number(!!zero) +
+          new Set(
+            raw.filter((q) => !q.zero && q.score < p.score).map((q) => q.score),
+          ).size;
+      const setPlace =
+        1 +
+        new Set(r.players.filter((q) => q.total < total).map((q) => q.total))
+          .size;
+      const knock = r.knocker === p.id ? (place > 2 ? "failed" : "safe") : null;
+      return {
+        ...p,
+        total,
+        place,
+        setPlace,
+        knock,
+        punished: p.score === high || knock === "failed",
+      };
+    })
+    .sort((a, b) => a.place - b.place);
+  r.dare = r.settings.dares[randomInt(r.settings.dares.length)];
+  r.phase = "results";
+  r.deadline = 0;
+}
+function end(r: Room, t: number) {
+  const p = r.players[r.turn];
+  p.turns++;
+  r.held = null;
+  r.peek = null;
+  r.open = false;
+  if (r.last?.kind === "match" && p.cards.every((c) => !c))
+    return finish(r, p.id);
+  if (!r.stock.length) return finish(r);
+  r.turn = (r.turn + 1) % r.players.length;
+  if (r.players[r.turn].id === r.knocker) return finish(r);
+  begin(r, t);
+}
+export function tick(r: Room, t: number) {
+  if (
+    r.phase === "memory" &&
+    r.players.every((p) => p.until > 0 && p.until <= t)
+  ) {
+    r.turn = randomInt(r.players.length);
+    begin(r, t);
+    note(r, r.players[r.turn].name + " starts.");
+    return true;
+  }
+  if (r.phase === "peek" && t >= r.deadline) {
+    end(r, t);
+    return true;
+  }
+  return false;
+}
+function cardAt(p: Player, i?: number) {
+  check(
+    Number.isInteger(i) && i !== undefined && i >= 0 && p.cards[i],
+    "Pick an occupied slot.",
+  );
+  return p.cards[i]!;
+}
+function canKnock(r: Room) {
+  return (
+    r.phase === "draw" &&
+    !r.knocker &&
+    r.players.every((p) => p.turns >= r.settings.minimum) &&
+    r.last?.kind !== "king"
+  );
+}
+function settings(s?: Settings): Settings {
+  check(
+    s &&
+      Number.isInteger(s.max) &&
+      s.max >= 2 &&
+      s.max <= 13 &&
+      [5, 10].includes(s.seconds) &&
+      Number.isInteger(s.games) &&
+      s.games >= 1 &&
+      s.games <= 100 &&
+      Number.isInteger(s.minimum) &&
+      s.minimum >= 0 &&
+      s.minimum <= 100 &&
+      s.limit === 0,
+    "Check party settings.",
+  );
+  check(
+    Array.isArray(s.dares) &&
+      s.dares.length &&
+      s.dares.length <= 30 &&
+      s.dares.every(
+        (x) =>
+          typeof x === "string" &&
+          x.trim() &&
+          x.length <= 100 &&
+          !/\b(choke|kill|hurt|alcohol|drink|cut|punch|slap|nude|drugs|burn|hit|jump|weapon|daredevil)\b/i.test(
+            x,
+          ),
+      ),
+    "Choose 1–30 safe, lighthearted punishments.",
+  );
+  return {
+    max: s.max,
+    seconds: s.seconds,
+    games: s.games,
+    minimum: s.minimum,
+    limit: s.limit,
+    dares: s.dares.map((x) => x.trim()),
+  };
+}
+// Mutate only the server's uncommitted working copy. An exception aborts the entire action.
+export function act(r: Room, id: string, a: Play, t: number) {
+  const p = member(r, id),
+    host = id === r.host,
+    k = a.kind;
+  if (r.phase === "lobby") {
+    if (k === "ready") {
+      p.ready = !p.ready;
+      return;
+    }
+    if ((k === "leave" && !host) || (k === "remove" && host)) {
+      const exit = k === "leave" ? id : member(r, a.other).id;
+      check(exit !== r.host);
+      r.players = r.players.filter((p) => p.id !== exit);
+      return;
+    }
+    check(host, "Only the host can do that.");
+    if (k === "transfer") {
+      r.host = member(r, a.other).id;
+      return;
+    }
+    if (k === "close") {
+      r.phase = "closed";
+      return;
+    }
+    if (k === "settings") {
+      const s = settings(a.settings);
+      check(s.max >= r.players.length);
+      r.settings = s;
+      for (const q of r.players) q.ready = false;
+      return;
+    }
+    check(
+      k === "start" &&
+        r.players.length >= 2 &&
+        r.players.every((q) => q.id === id || q.ready),
+      "Wait for at least one friend and everyone to be ready.",
+    );
+    return start(r);
+  }
+  if (r.phase === "results") {
+    check(host && k === "next");
+    if (r.game < r.settings.games) return start(r);
+    const fresh = lobby(p);
+    fresh.settings = r.settings;
+    fresh.players = r.players.map((q) =>
+      seat({
+        id: q.id,
+        name: q.name,
+        avatar: q.avatar,
+        handle: q.handle,
+        ready: false,
+      }),
+    );
+    Object.assign(r, fresh);
+    return;
+  }
+  const slots = a.slots ?? [];
+  check(Array.isArray(slots) && new Set(slots).size === slots.length);
+  if (r.phase === "memory") {
+    check(
+      k === "remember" && !p.until && slots.length === 2,
+      "Select two cards once.",
+    );
+    slots.forEach((i) => cardAt(p, i));
+    p.memory = slots;
+    p.until = t + r.settings.seconds * 1000;
+    return;
+  }
+  check(r.players[r.turn]?.id === id, "Wait for your turn.");
+  const msg = (s: string) => note(r, p.name + " " + s);
+  if (r.phase === "draw") {
+    if (k === "knock") {
+      check(canKnock(r), "Knocking is locked.");
+      r.knocker = id;
+      r.last = { actor: id, kind: k };
+      msg("knocked.");
+      return end(r, t);
+    }
+    check(k === "draw" && (a.source === "stock" || a.source === "pile"));
+    const open = a.source === "pile",
+      cards = open ? r.pile : r.stock;
+    check(cards.length, "That pile is empty.");
+    r.held = cards.pop()!;
+    r.open = open;
+    r.phase = "held";
+    r.last = { actor: id, kind: k };
+    msg(open ? "picked up " + face(r.held) + "." : "drew a hidden card.");
+    return;
+  }
+  check(r.phase === "held" && r.held);
+  const c = r.held,
+    v = rank(c),
+    fromStock = !r.open;
+  r.last = { actor: id, kind: k };
+  r.held = null;
+  r.open = false;
+  if (k === "replace") {
+    check(slots.length === 1);
+    const old = cardAt(p, slots[0]);
+    p.cards[slots[0]] = c;
+    r.pile.push(old);
+    r.last.slots = slots;
+    msg("replaced a card and discarded " + face(old) + ".");
+  } else if (k === "match") {
+    check(slots.length >= 1, "Select at least one card.");
+    const picked = slots.map((i) => cardAt(p, i));
+
+    const hit = picked.every((x) => rank(x) === v);
+    for (const i of slots) p.cards[i] = null;
+    r.pile.push(c, ...picked);
+    r.last.slots = slots;
+    if (hit) {
+      p.hits++;
+      msg("matched " + [c, ...picked].map(face).join(" · ") + ".");
+    } else {
+      p.misses++;
+      const count = Math.min(2, r.stock.length);
+      for (let i = 0; i < count; i++) p.cards.push(r.stock.pop()!);
+      msg(
+        "missed with " +
+          [c, ...picked].map(face).join(" · ") +
+          " · " +
+          count +
+          " penalty cards.",
+      );
+    }
+    r.last.kind = hit ? "match" : "miss";
+  } else if (k === "discard" || k === "power") {
+    r.pile.push(c);
+    msg("discarded " + face(c) + ".");
+    if (k === "power") {
+      check(
+        fromStock && Object.hasOwn(power, v),
+        "Powers require a hidden draw.",
+      );
+      if (v === "K") {
+        if (!r.stock.length) return end(r, t);
+        r.phase = "draw";
+        r.last.kind = "king";
+        msg("draws again.");
+        return;
+      }
+      const target = v === "7" ? p : member(r, a.other);
+      check((v === "7") === (target.id === id));
+      const their = cardAt(target, a.slot);
+      if (v === "J") {
+        check(slots.length === 1);
+        const own = cardAt(p, slots[0]);
+        target.cards[a.slot!] = own;
+        p.cards[slots[0]] = their;
+        r.last = {
+          actor: id,
+          kind: "swap",
+          target: target.id,
+          index: a.slot,
+          slots,
+        };
+        msg("swapped blindly with " + target.name + ".");
+      } else {
+        r.phase = "peek";
+        r.peek = { owner: target.id, index: a.slot! };
+        r.deadline = t + 3000;
+        msg("took a private peek.");
+        return;
+      }
+    }
+  } else throw new Rule("Unknown action.");
+  end(r, t);
+}
+export function view(r: Room, id: string, t: number) {
+  member(r, id);
+  const actor = r.players[r.turn]?.id,
+    active = ["draw", "held", "peek"].includes(r.phase);
+  return {
+    gameId: r.gameId,
+    phase: r.phase,
+    players: r.players.map((p) => ({
+      id: p.id,
+      handle: p.handle,
+      name: p.name,
+      avatar: p.avatar,
+      ready: p.ready,
+      turns: p.turns,
+      total: p.total,
+      chosen: !!p.until,
+      until: id === p.id ? p.until : 0,
+      cards: p.cards.map((c, i) => {
+        if (!c) return null;
+        if (
+          r.phase === "results" ||
+          (r.phase === "memory" &&
+            p.id === id &&
+            t < p.until &&
+            p.memory.includes(i)) ||
+          (r.phase === "peek" &&
+            actor === id &&
+            r.peek?.owner === p.id &&
+            r.peek.index === i &&
+            t < r.deadline)
+        )
+          return c;
+        return "?";
+      }),
+    })),
+    host: r.host,
+    stock: r.stock.length,
+    top: r.pile.at(-1) ?? null,
+    held: r.held ? (r.open || actor === id ? r.held : "?") : null,
+    fromStock: !!r.held && !r.open,
+    settings: r.settings,
+    actor: active ? actor : null,
+    game: r.game,
+    knocker: r.knocker,
+    canKnock: actor === id && canKnock(r),
+    finalTurns:
+      r.knocker && active
+        ? (r.players.findIndex((p) => p.id === r.knocker) -
+            r.turn +
+            r.players.length) %
+          r.players.length
+        : 0,
+    deadline:
+      r.phase === "memory" && r.players.every((p) => p.until)
+        ? Math.max(...r.players.map((p) => p.until))
+        : r.deadline,
+    dare: r.dare,
+    outcome: r.outcome,
+    log: r.log,
+    last: r.last,
+  };
+}
+export type Board = ReturnType<typeof view>;
