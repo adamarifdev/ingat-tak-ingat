@@ -54,3 +54,31 @@ test("personal stats are separate from the labeled draw piles", () => {
   assert.match(html, /data-card-anchor="stock"[^>]*><span>Deck · 46<\/span>.*class="card hiddenCard"/);
   assert.match(html, /data-card-anchor="pile"[^>]*><span>Main pile<\/span><span class="card empty"/);
 });
+
+for (const card of ["JH", "8S"]) {
+  test(`${card} stays private until a confirmed power produces a notice`, () => {
+    const room = start();
+    room.stock.push(card);
+    act(room, "a", { kind: "draw", source: "stock" }, 6001);
+    const mine = render(room);
+    assert.match(mine, /Your turn/);
+    assert.match(mine, /powerDraw"[^>]*>.*class="card shown/);
+    assert.doesNotMatch(mine, /You drew|actionNotice|Blind swap with another player|Peek at another player/);
+    assert.doesNotMatch(render(room, "b"), /powerDraw|You drew|actionNotice|class="card shown/);
+
+    for (const move of [{ kind: "discard" }, { kind: "replace", slots: [0] }]) {
+      const unused = structuredClone(room);
+      act(unused, "a", move, 6002);
+      for (const id of ["a", "b"]) assert.doesNotMatch(render(unused, id), /You drew|used a Jack|used an 8/);
+    }
+
+    const jack = card === "JH";
+    act(room, "a", { kind: "power", slots: jack ? [0] : [], other: "b", slot: 1 }, 6002);
+    for (const id of ["a", "b"]) {
+      assert.match(render(room, id), jack ? /class="actionNotice[^"]*">[^<]*used a Jack/ : /class="actionNotice[^"]*">[^<]*used an 8/);
+    }
+    if (!jack) tick(room, 9003);
+    act(room, "b", { kind: "draw", source: "stock" }, 9004);
+    assert.doesNotMatch(render(room, "b"), /class="actionNotice/);
+  });
+}

@@ -15,7 +15,7 @@ export function eventLabel(e: TableEvent, players: Board["players"], id: string)
     case "match": return who + " matched " + ((e.slots?.length || 0) + 1) + " cards!";
     case "miss": return who + " failed the match · +" + (e.penaltySlots?.length ?? 2) + " penalty cards";
     case "swap": return who + " used a Jack · swapped with " + (e.target === id ? "you" : target);
-    case "peek": return who + " used a " + (e.powerRank || "power") + " · private peek";
+    case "peek": return who + " used " + (e.powerRank === "8" ? "an 8" : "a " + (e.powerRank || "power")) + " · private peek";
     case "king": return who + " used a King · " + (self ? "draw again" : "another draw");
     case "knock": return who + " knocked · final turns";
     default: return "";

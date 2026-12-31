@@ -483,17 +483,16 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
   const index = select ? players.findIndex(p => p.id === focusedId) : -1;
   const focused = index > 0 ? players[index] : undefined;
   const busy = transitioning || returning || pending;
-  const power = select && b.held ? rank(b.held) : "";
   return <div className="tableOverview">
     <div className="overviewHeader">
       <button className="overviewBack ghost" disabled={transitioning || returning}
         onClick={focused ? () => setReturning(true) : back}>
         <ArrowLeft/> {focused ? "Back to Table" : "Back to My Cards"}
       </button>
-      <b aria-live="polite">{power && b.held
+      <b>{select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
-            {power === "J" ? "Blind swap" : "Private peek"}
+            Your draw
           </span>
         : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
       <span>Party {snap.code}</span>
@@ -552,11 +551,12 @@ export function Table(props: Props) {
   const actor = b.players.find((q) => q.id === b.actor);
   const overviewAllowed = b.phase === "draw" || b.phase === "held";
   const powerDraw = rivalPowerDraw(b, id);
-  const showPowerDraw = !!powerDraw && !using && !own.length;
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
   useTableMotion(b, id, !camera.visible);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
-  const actionLabel = event ? eventLabel(event, b.players, id) : "";
+  // A previous power notice must not carry over to a new, undecided draw.
+  const actionLabel = event && !(event.powerRank && b.phase === "held")
+    ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
     const base = snap.received;
     const serverNow = () => snap.now + Date.now() - base;
@@ -680,7 +680,6 @@ export function Table(props: Props) {
     if (b.phase === "peek") return mine ? "Private peek · " + countdown(b.deadline) + "s" : "Using a power…";
     if (draw) return guideDraw ? "Tap the deck to draw" : "Draw a card";
     if (!held) return b.phase === "held" ? "Choosing a move…" : "Waiting for their move";
-    if (showPowerDraw) return v === "J" ? "Blind swap with another player" : "Peek at another player’s card";
     if (!using) return "Replace, match or discard your card";
     if (v === "7") return "Pick one of your cards";
     return v === "8" ? "Confirm your peek" : "Choose your card to swap";
@@ -724,8 +723,7 @@ export function Table(props: Props) {
         </div>
         <div className="turnPanel" aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
           <h2 className={mine && !remember ? "turnMine" : ""}>
-            {showPowerDraw ? (v === "J" ? "You drew a Jack" : "You drew an 8")
-              : remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
+            {remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
           </h2>
           <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
