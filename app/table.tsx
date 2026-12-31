@@ -23,6 +23,7 @@ import {
 import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
+import { turnCueKey } from "../lib/turn-feedback";
 import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
   rank,
@@ -38,6 +39,7 @@ import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
   testTools?: (overview: boolean) => void;
+  turnFeedback?: () => void;
   snap: Snapshot;
   id: string;
   send: (move: Play) => Promise<void>;
@@ -535,7 +537,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
 });
 
 export function Table(props: Props) {
-  const { snap, id, send, pending, testTools } = props,
+  const { snap, id, send, pending, testTools, turnFeedback } = props,
     b = snap.board;
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
@@ -551,6 +553,23 @@ export function Table(props: Props) {
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
+  const cue = turnCueKey(b, id);
+  const lastCue = useRef<string | undefined>(undefined);
+  const cueCallback = useRef(turnFeedback);
+  cueCallback.current = turnFeedback;
+  const [turnPulse, setTurnPulse] = useState<string>();
+  useEffect(() => {
+    if (!cue) return;
+    const announce = () => {
+      if (document.hidden || lastCue.current === cue) return;
+      lastCue.current = cue;
+      setTurnPulse(cue);
+      cueCallback.current?.();
+    };
+    announce();
+    document.addEventListener("visibilitychange", announce);
+    return () => document.removeEventListener("visibilitychange", announce);
+  }, [cue]);
   const overviewAllowed = b.phase === "draw" || b.phase === "held";
   const powerDraw = rivalPowerDraw(b, id);
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
@@ -724,7 +743,7 @@ export function Table(props: Props) {
           <b>You · {me.cards.filter(Boolean).length} cards</b>
           <span>{me.turns} {me.turns === 1 ? "turn" : "turns"} · {me.total} pts</span>
         </div>
-        <div className="turnPanel" aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
+        <div className={"turnPanel" + (cue && turnPulse === cue ? " turnArrival" : "")} aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
           <h2 className={mine && !remember ? "turnMine" : ""}>
             {remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
           </h2>

@@ -14,7 +14,7 @@ import {
 import { Table } from "./table";
 import "./practice.css";
 
-type Props = { me: Tester; exit: () => void; notify: (s: string) => void; feedback: () => void };
+type Props = { me: Tester; exit: () => void; notify: (s: string) => void; feedback: () => void; turnFeedback: () => void };
 
 function Setup({
   options,
@@ -167,7 +167,7 @@ function Tools({
 }
 
 // Keep this state separate from the online snapshot, room ID and send queue.
-export default function Practice({ me, exit, notify, feedback }: Props) {
+export default function Practice({ me, exit, notify, feedback, turnFeedback }: Props) {
   const [options, change] = useState<PracticeOptions>({ bots: 4, memory: false, extraDeck: false });
   const [room, setRoom] = useState<Room>();
   const [tools, setTools] = useState<"hand" | "table">();
@@ -235,6 +235,7 @@ export default function Practice({ me, exit, notify, feedback }: Props) {
         send={send}
         pending={false}
         notify={notify}
+        turnFeedback={turnFeedback}
         testTools={(overview) => setTools(overview ? "table" : "hand")}
       />
       {tools && (

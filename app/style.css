@@ -1495,3 +1495,37 @@ main > header { margin: 0 auto; }
   .menu:has(.practiceLink) .ghost { padding: 4px; }
   .menu .practiceLink { font-size: 14px; }
 }
+
+/* Keep the two draw piles in the lower-right of the personal hand view.
+   Table overview and the drawn-card slot keep their existing sizes. */
+@media (orientation: landscape) {
+  .game.fanGame:not(.memorizing) {
+    --fan-card: min(13.2cqw, 35dvh, 190px);
+    grid-template-columns: minmax(0, 17%) minmax(0, 1fr) minmax(0, 23%);
+    grid-template-areas: "meta meta meta" "stats title ." "held cards piles" ". actions piles" "history history history";
+  }
+  .game.fanGame:not(.memorizing) .piles {
+    align-self: end; justify-self: end; max-width: 270px;
+    padding: 7px 5px; gap: 5px; margin: 0 0 2px;
+    --pile-card: min(9.6cqw, 21dvh, 116px);
+  }
+  .game.fanGame:not(.memorizing) .piles .card { font-size: var(--pile-card); }
+  .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card: min(9.3cqw, 31dvh, 145px); }
+  .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card: min(9.3cqw, calc(38dvh - 67px), 135px); }
+  .game.fanGame:not(.memorizing) .controls { min-width: 0; flex-wrap: wrap; }
+  .game.fanGame .turnPanel.turnArrival { animation: turnArrival .85s ease-out; }
+  @keyframes turnArrival {
+    0%,100% { box-shadow: 0 -3px 16px #ffcf5033; }
+    24%,58% { box-shadow: 0 0 20px #ffcf50a0, inset 0 0 12px #ffcf5033; }
+    42% { box-shadow: 0 0 7px #ffcf5055; }
+  }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .game.fanGame:not(.memorizing) { --fan-card: min(13.2cqw, 32dvh, 185px); }
+  .game.fanGame:not(.memorizing) .piles { --pile-card: min(9.6cqw, 20dvh, 110px); padding: 5px 4px; }
+  .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card: min(9.3cqw, 27dvh, 140px); }
+  .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card: min(9.3cqw, calc(38dvh - 67px), 135px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game.fanGame .turnPanel.turnArrival { animation: none; }
+}

@@ -27,6 +27,7 @@ import { Table, Avatar } from "./table";
 import { FitStage, Paged } from "./viewport";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 import { newerRevision, sameMembers } from "../lib/sync-policy";
+import { TURN_VIBRATION } from "../lib/turn-feedback";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db =
@@ -176,8 +177,8 @@ function Guide() {
     ]}/></div>
   );
 }
-function feedback(sound: boolean, buzz: boolean) {
-  if (buzz) navigator.vibrate?.(28);
+function feedback(sound: boolean, buzz: boolean, turn = false) {
+  if (buzz) navigator.vibrate?.(turn ? TURN_VIBRATION : 28);
   if (sound)
     try {
       const ctx = new AudioContext(),
@@ -279,7 +280,7 @@ export default function Page() {
     if ("serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     setSound(localStorage.sound === "yes");
-    setBuzz(localStorage.buzz === "yes");
+    setBuzz(localStorage.buzz !== "no");
     const q = new URLSearchParams(location.search),
       invite = q.get("join") || sessionStorage.invite;
     if (invite && /^\d{4}$/.test(invite)) {
@@ -641,7 +642,7 @@ export default function Page() {
         {testing && me && bots ? (
           <Suspense fallback={<p>Preparing your table…</p>}>
             <Practice key={me.id} me={{ ...me, practiceBots: bots }} exit={() => setPage("")}
-              notify={setMsg} feedback={() => feedback(sound, buzz)} />
+              notify={setMsg} feedback={() => feedback(sound, buzz)} turnFeedback={() => feedback(sound, buzz, true)} />
           </Suspense>
         ) : page === "How to play" ? (
           panel(<Guide />)
@@ -944,6 +945,7 @@ export default function Page() {
             send={send}
             pending={pending}
             notify={setMsg}
+            turnFeedback={() => feedback(sound, buzz, true)}
           />
         ) : (
           <section className="welcome menu">
