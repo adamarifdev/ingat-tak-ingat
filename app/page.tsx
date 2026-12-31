@@ -382,7 +382,7 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           username: fields.get("username"),
-          password: fields.get("password"),
+          password: register ? fields.get("password") : undefined,
           action: register ? "register" : "login",
         }),
       });
@@ -391,11 +391,18 @@ export default function Page() {
         setMsg(data.error || "Please try again.");
         return;
       }
-      const { error } = await db.auth.setSession({
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
+      const { error } = await db.auth.signInWithPassword({
+        email: data.identifier,
+        password: String(fields.get("password")),
       });
-      if (error) setMsg("Session expired. Please sign in again.");
+      if (error)
+        setMsg(
+          error.status === 429
+            ? "Please wait a minute before trying again."
+            : register
+              ? "Account created. Please sign in."
+              : "Incorrect username or password.",
+        );
       else {
         setRegister(false);
         setPage("");

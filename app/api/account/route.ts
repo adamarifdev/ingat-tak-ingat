@@ -22,9 +22,10 @@ export async function POST(req: Request) {
     )
       return fail("Use 3–20 letters, numbers or underscores.");
     if (
-      typeof password !== "string" ||
-      password.length < 8 ||
-      Buffer.byteLength(password) > 72
+      action === "register" &&
+      (typeof password !== "string" ||
+        password.length < 8 ||
+        Buffer.byteLength(password) > 72)
     )
       return fail("Use at least 8 characters and at most 72 bytes.");
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -79,22 +80,9 @@ export async function POST(req: Request) {
       if (error) return fail("Account service unavailable.", 503);
       if (data !== true) return limited();
     }
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error?.status === 429) return limited();
-    if (error || !data.session || data.user?.app_metadata.iti_handle !== login)
-      return fail(
-        action === "register"
-          ? "Account created. Please sign in."
-          : "Incorrect username or password.",
-        401,
-      );
-    return reply({
-      access_token: data.session.access_token,
-      refresh_token: data.session.refresh_token,
-    });
+    // Always return the same opaque alias for a given username, registered or not.
+    // Devices sign in directly via Supabase, which rate limits by client IP.
+    return reply({ identifier: email });
   } catch {
     return fail("Please try again.", 400);
   }
