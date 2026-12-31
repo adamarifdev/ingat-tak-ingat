@@ -712,7 +712,7 @@ export function Table(props: Props) {
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
           </span>}
           <div className="gameMetaActions">
-          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => camera.open()}><LayoutGrid size={16}/> View Table</button>}
+          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={camera.open}><LayoutGrid size={16}/> View Table</button>}
           {b.host === id && (
             <button className="ghost" aria-label={testTools ? "Exit test" : "Close party"} title={testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
               <LogOut size={18} />
@@ -832,7 +832,7 @@ export function Table(props: Props) {
                     disabled={pending}
                     onClick={() => {
                       if (v === "K") void send({ kind: "power" });
-                      else if (powerDraw) camera.open(true);
+                      else if (powerDraw) camera.open();
                       else {
                         setOwn([]);
                         setUsing(true);
@@ -870,7 +870,7 @@ export function Table(props: Props) {
                   Discard &amp; {v === "8" ? "peek" : powerName?.toLowerCase()}
                   {target && <> · <span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span>#{target.slot + 1}</>}
                 </button>
-                {target && <button className="ghost" disabled={pending} onClick={() => camera.open(true)}>Change target</button>}
+                {target && <button className="ghost" disabled={pending} onClick={camera.open}>Change target</button>}
                 <button
                   className="ghost"
                   onClick={() => {

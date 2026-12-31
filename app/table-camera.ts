@@ -10,9 +10,10 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
   const targeting = !!targetDraw && targetDraw === powerDraw;
   const visible = allowed && view !== "hand" && (!targetDraw || targeting);
 
-  function open(selectPlayer = false) {
+  function open() {
     cancelAuto.current?.();
-    setTargetDraw(selectPlayer ? powerDraw : undefined);
+    // Reopening the table resumes the same unspent Jack or 8.
+    setTargetDraw(powerDraw);
     setView(current => current === "hand" ? "opening" : current);
   }
 
@@ -30,7 +31,7 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
     function preview() {
       clearTimeout(timer);
       if (!document.hidden && landscape.matches) {
-        timer = setTimeout(() => open(true), flightMs + 2000);
+        timer = setTimeout(open, flightMs + 2000);
       }
     }
     document.addEventListener("visibilitychange", preview);
