@@ -20,10 +20,13 @@ import {
   Spade,
   Eye,
   EyeOff,
+  Palette,
 } from "lucide-react";
 import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
+import { Customize } from "./customize";
+import { defaultCosmetics, validCosmetics, playerTitles, type Cosmetics, type Progress } from "../lib/cosmetics";
 import { FitStage, Paged } from "./viewport";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 import { newerRevision, sameMembers } from "../lib/sync-policy";
@@ -211,6 +214,31 @@ export default function Page() {
   const wantedRevision = useRef<{ room: string; version: number } | undefined>(undefined);
   const lastRoomActivity = useRef(0);
   const user = session?.user.id;
+  const [cosmetics,setCosmetics] = useState<Cosmetics>(defaultCosmetics);
+  const [progress,setProgress] = useState<Progress>({games:0,wins:0});
+  const [progressLoaded,setProgressLoaded] = useState(false);
+  useEffect(()=>{
+    setProgressLoaded(false);
+    setProgress({games:0,wins:0});
+    setCosmetics(defaultCosmetics);
+    if(!user)return;
+    try {
+      const saved=JSON.parse(localStorage.getItem("iti.cosmetics."+user)||"null");
+      if(saved?.progress && saved?.selected){
+        setProgress(saved.progress);
+        setCosmetics(validCosmetics(saved.selected,saved.progress));
+      }
+    } catch {}
+  },[user]);
+  function saveCosmetics(selected:Cosmetics, stats=progress){
+    const safe=validCosmetics(selected,stats);
+    setCosmetics(safe);
+    if(user)try{localStorage.setItem("iti.cosmetics."+user,JSON.stringify({selected:safe,progress:stats}));}catch{}
+  }
+  useEffect(()=>{
+    document.documentElement.dataset.back=cosmetics.back;
+    document.documentElement.dataset.theme=cosmetics.theme;
+  },[cosmetics.back,cosmetics.theme]);
   useEffect(() => {
     if (!sound) return;
     const unlock = () => unlockAudio();
@@ -442,7 +470,12 @@ export default function Page() {
         );
         if (d.active) queued.current = true;
       }
-      if (d.stats) setStats(d.stats);
+      if (d.stats) {
+        setStats(d.stats);
+        const p=d.stats.find(x=>x.id===user);
+        const next={games:Number(p?.games)||0,wins:Number(p?.wins)||0};
+        setProgress(next);setProgressLoaded(true);saveCosmetics(cosmetics,next);
+      }
       if (d.history)
         setPast((old) =>
           "offset" in a && a.offset ? [...old, ...d.history!] : d.history!,
@@ -598,7 +631,7 @@ export default function Page() {
   }
   function open(p: string) {
     setPage(p);
-    if (p === "Global leaderboard" || p === "My profile")
+    if (p === "Global leaderboard" || p === "My profile" || p === "Customize")
       void send({ kind: "stats" });
     if (p === "Game history") void send({ kind: "history" });
   }
@@ -669,6 +702,8 @@ export default function Page() {
           </Suspense>
         ) : page === "How to play" ? (
           panel(<Guide />)
+        ) : page === "Customize" ? (
+          panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} change={saveCosmetics}/>)
         ) : page === "Settings" ? (
           panel(
             <>
@@ -993,12 +1028,14 @@ export default function Page() {
             </div>
             {bots && <button className="badge practiceLink" disabled={pending || restarting}
               onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
+            <div className="localTitle">{playerTitles.find(t=>t.id===cosmetics.title)?.name}</div>
             <div className="links">
               {[
                 ["Global leaderboard", Trophy],
                 ["Game history", History],
                 ["My profile", UserRound],
                 ["How to play", BookOpen],
+                ["Customize", Palette],
               ].map(([label, Icon]) => (
                 <button key={String(label)} onClick={() => open(String(label))}>
                   <Icon />

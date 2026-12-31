@@ -24,6 +24,7 @@ import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
 import { turnCueKey } from "../lib/turn-feedback";
+import { fanOverlap } from "../lib/cosmetics";
 import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
 import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
@@ -705,7 +706,7 @@ export function Table(props: Props) {
                 (chosen ? "selected " : "") +
                 (changed ? "lastAction" : "")
               }
-              style={self ? { "--fan-angle": `${offset * (count > 4 ? 10 : 15)}deg`, "--fan-drop": `${Math.abs(offset) ** 2 * (count > 4 ? 12 : 22)}px` } as CSSProperties : undefined}
+              style={self ? { "--fan-overlap": fanOverlap(count), "--fan-angle": `${offset * (count > 4 ? 10 : 15)}deg`, "--fan-drop": `${Math.abs(offset) ** 2 * (count > 4 ? 12 : 22)}px` } as CSSProperties : undefined}
               disabled={!can || !c || pending}
               aria-label={
                 p.name +

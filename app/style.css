@@ -1570,3 +1570,46 @@ main > header { margin: 0 auto; }
  .connectionDot,.cinematicResults .resultHero,.cinematicResults .resultHero > svg,.cinematicResults .resultDare,.cinematicResults .cinematicCard {animation:none;}
  .resultSparks {display:none;}
 }
+
+/* Penalty cards should overlap rather than shrink the hand. */
+@media (orientation:landscape) {
+ .game.fanGame .myhand .wideHand,
+ .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card: min(13.2cqw,35dvh,190px); }
+ .game.fanGame .myhand .wideHand:has(.pager),
+ .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card:min(13.2cqw,calc(38dvh - 67px),190px); }
+ .game.fanGame .myhand .hand .slot { flex:0 0 auto; }
+ .game.fanGame .myhand .slot + .slot { margin-left:calc(var(--fan-card) * -1 * var(--fan-overlap,.08)); }
+ .game.fanGame .myhand .slot:not(.selected):focus-visible { z-index:2; }
+}
+@media (orientation:landscape) and (max-height:420px) {
+ .game.fanGame .myhand .wideHand,
+ .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card:min(13.2cqw,32dvh,185px); }
+ .game.fanGame .myhand .wideHand:has(.pager),
+ .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card:min(13.2cqw,calc(38dvh - 67px),185px); }
+}
+/* Device-local CSS cosmetics; all assets are already in the game. */
+[data-back="classic"] { --back-base:#cc473e;--back-mark:#c53633;--back-line:#ffa79480; }
+[data-back="sapphire"] { --back-base:#235ca7;--back-mark:#183d7d;--back-line:#9bcafa80; }
+[data-back="midnight"] { --back-base:#303345;--back-mark:#1a1c2e;--back-line:#b8b7d180; }
+[data-back="royal"] { --back-base:#946521;--back-mark:#6d4716;--back-line:#fce29d9c; }
+.hiddenCard,.flyingCard.flyingBack { background-color:var(--back-base,#cc473e);background-image:linear-gradient(45deg,transparent 46%,var(--back-line,#ffa79480) 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,var(--back-line,#ffa79480) 46% 54%,transparent 54%); }
+.hiddenCard b,.flyingCard.flyingBack b { background:var(--back-mark,#c53633); }
+.overviewSlot:not(.vacant) { background:repeating-linear-gradient(45deg,var(--back-line,#ffca972b) 0 .055em,transparent .055em .16em),var(--back-base,#bb3934); }
+.overviewSlot:not(.vacant)>span {background:var(--back-mark,#952c29);}
+[data-theme="emerald"] {--felt-light:#259b68;--felt-mid:#0d704d;--felt-dark:#024331;}
+[data-theme="ocean"] {--felt-light:#347fa4;--felt-mid:#164f75;--felt-dark:#0a304e;}
+[data-theme="plum"] {--felt-light:#9b527c;--felt-mid:#663354;--felt-dark:#351c36;}
+[data-theme="noir"] {--felt-light:#5d626d;--felt-mid:#303640;--felt-dark:#181c25;}
+:root:not([data-theme="emerald"])[data-theme] .decor {background:radial-gradient(ellipse at 50% 37%,var(--felt-light),var(--felt-mid) 48%,var(--felt-dark) 92%);}
+.overviewSurface::before {background:repeating-linear-gradient(48deg,#002c1f0a 0 1px,transparent 1px 3px),repeating-linear-gradient(-48deg,#fffbe408 0 1px,transparent 1px 3px),radial-gradient(circle at 45% 35%,var(--felt-light,#259b68),var(--felt-mid,#0d704d) 52%,var(--felt-dark,#024331) 84%);}
+.cosmeticGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+.cosmeticGrid button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 5px;background:#063b30;border:1px solid var(--line);border-radius:12px;min-width:0;}
+.cosmeticGrid button[aria-pressed="true"] {border-color:var(--gold);}
+.cosmeticGrid button:disabled {opacity:.65;}
+.cosmeticGrid small {display:flex;align-items:center;gap:3px;font-size:11px;}
+.cosmeticPreview .card {font-size:44px;}
+.cosmeticPreview .hiddenCard b:after {font-size:13px;}
+.themePreview {width:85px;height:46px;border-radius:50%;border:3px solid #bc955a;background:radial-gradient(ellipse,var(--felt-light),var(--felt-dark));}
+.localTitle {font-size:12px;color:var(--gold);margin:0 0 4px;}
+.customize p {font-size:13px;margin:3px 0 8px;}
+@media (orientation:landscape) {.cosmeticGrid{grid-template-columns:repeat(4,minmax(0,1fr));}.menu .links{grid-template-columns:repeat(3,minmax(0,1fr));}.cosmeticGrid button{font-size:13px;}}
