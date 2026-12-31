@@ -1105,3 +1105,31 @@ main > header { margin: 0 auto; }
   html.keyboardEditing .panel .btn { margin: 10px auto; }
   html.keyboardEditing .toast { bottom: 8px; }
 }
+
+/* Public, lightweight card motion. No assets or extra network requests. */
+.flyingCard { position: fixed; z-index: 90; pointer-events: none; display: grid; place-items: center; border: 3px solid #fff5db; border-radius: 9px; background: #fff5db; color: #15352e; font-weight: 950; box-shadow: 0 8px 18px #001a1588; }
+.flyingRed { color: #d93a39; }
+.flyingBack { background: repeating-linear-gradient(45deg,#c33b36 0 5px,#dd675b 5px 8px); color: #fff5db; }
+.game .turnPanel { text-align: center; min-width: 0; }
+.turnPanel h2 { font-size: clamp(22px, 4vw, 38px); margin: 0; }
+.turnPanel h2.turnMine { color: var(--gold); text-shadow: 0 0 18px #ffd15b55; }
+.turnPanel p { font-size: 13px; margin: 3px 0 4px; }
+.actionNotice { display: inline-block; max-width: 100%; padding: 5px 10px; border: 1px solid var(--line); background: #002b23; border-radius: 9px; font-size: 13px; color: var(--cream); animation: actionPop .3s ease-out; }
+.actionMatch { background: #185f3e; border-color: #89edaa; color: #d8ffe5; }
+.actionMiss { background: #713a31; border-color: #f3a294; color: #ffe8de; }
+@keyframes actionPop { from { opacity: 0; transform: translateY(6px) scale(.94); } }
+.game .piles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; width: 100%; max-width: 440px; gap: 10px; }
+.game .piles > * { min-width: 0; font-size: 12px; }
+.game .piles .card { font-size: min(12vw, 20dvh, 105px); }
+.game .piles .drawn { animation: none; display: flex; align-items: center; }
+.game .myhand.active { border-color: #ffd566; }
+@media (orientation: landscape) and (max-height: 750px), (orientation: landscape) and (pointer: coarse) {
+  .game { grid-template-columns: 43% minmax(0, 1fr); grid-template-areas: "meta meta" "rivals title" "rivals cards" "piles actions" "piles history"; gap: 5px 10px; }
+  .game .turnPanel { grid-area: title; }
+  .game .turnPanel h2 { font-size: clamp(21px, 6dvh, 32px); }
+  .game .piles { gap: 8px; justify-items: center; align-self: center; }
+  .game .piles .card { font-size: min(11vw, 21dvh, 100px); }
+  .game .piles > * { font-size: 11px; gap: 4px; }
+  .game .opponents .card { font-size: min(5vw, 10dvh, 48px); }
+}
+@media (prefers-reduced-motion: reduce) { .flyingCard { display: none; } }

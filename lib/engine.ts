@@ -67,6 +67,18 @@ type Result = {
   hits: number;
   misses: number;
 };
+export type TableEvent = {
+  kind: string;
+  actor: string;
+  target?: string;
+  index?: number;
+  slots?: number[];
+  id?: string;
+  source?: "stock" | "pile";
+  publicCards?: Card[];
+  penaltySlots?: number[];
+  powerRank?: string;
+};
 export type Room = {
   host: string;
   players: Player[];
@@ -86,13 +98,8 @@ export type Room = {
   log: string[];
   outcome: Result[];
   dare: string;
-  last: {
-    kind: string;
-    actor: string;
-    target?: string;
-    index?: number;
-    slots?: number[];
-  } | null;
+  last: TableEvent | null;
+  events?: TableEvent[];
 };
 export function lobby(me: Profile): Room {
   return {
@@ -115,10 +122,17 @@ export function lobby(me: Profile): Room {
     outcome: [],
     dare: "",
     last: null,
+    events: [],
   };
 }
 function note(r: Room, msg: string) {
   r.log = [msg, ...r.log].slice(0, 80);
+}
+// Events contain public information only. Hidden draws and penalties never carry card identities.
+function record(r: Room) {
+  if (!r.last) return;
+  r.last.id = randomUUID();
+  r.events = [...(r.events || []), structuredClone(r.last)].slice(-8);
 }
 function member(r: Room, id?: string) {
   const p = r.players.find((p) => p.id === id);
@@ -142,6 +156,7 @@ function start(r: Room) {
   r.phase = "memory";
   r.deadline = 0;
   r.last = null;
+  r.events = [];
   r.knocker = null;
   r.log = [];
   r.held = null;
@@ -363,7 +378,8 @@ export function act(r: Room, id: string, a: Play, t: number) {
       check(canKnock(r), "Knocking is locked.");
       r.knocker = id;
       r.last = { actor: id, kind: k };
-      msg("knocked.");
+      msg("knocked — final turns.");
+      record(r);
       return end(r, t);
     }
     check(k === "draw" && (a.source === "stock" || a.source === "pile"));
@@ -373,8 +389,9 @@ export function act(r: Room, id: string, a: Play, t: number) {
     r.held = cards.pop()!;
     r.open = open;
     r.phase = "held";
-    r.last = { actor: id, kind: k };
-    msg(open ? "picked up " + face(r.held) + "." : "drew a hidden card.");
+    r.last = { actor: id, kind: k, source: open ? "pile" : "stock", ...(open ? {publicCards: [r.held]} : {}) };
+    if (open) msg("picked up " + face(r.held) + ".");
+    record(r);
     return;
   }
   check(r.phase === "held" && r.held);
@@ -390,7 +407,8 @@ export function act(r: Room, id: string, a: Play, t: number) {
     p.cards[slots[0]] = c;
     r.pile.push(old);
     r.last.slots = slots;
-    msg("replaced a card and discarded " + face(old) + ".");
+    r.last.publicCards = [old];
+    msg("replaced card " + (slots[0] + 1) + ".");
   } else if (k === "match") {
     check(slots.length >= 1, "Select at least one card.");
     const picked = slots.map((i) => cardAt(p, i));
@@ -399,35 +417,40 @@ export function act(r: Room, id: string, a: Play, t: number) {
     for (const i of slots) p.cards[i] = null;
     r.pile.push(c, ...picked);
     r.last.slots = slots;
+    r.last.publicCards = [c, ...picked];
     if (hit) {
       p.hits++;
-      msg("matched " + [c, ...picked].map(face).join(" · ") + ".");
+      msg("matched " + (picked.length + 1) + " cards (" + (v === "X" ? "Jokers" : v) + ").");
     } else {
       p.misses++;
       const count = Math.min(2, r.stock.length);
-      for (let i = 0; i < count; i++) p.cards.push(r.stock.pop()!);
-      msg(
-        "missed with " +
-          [c, ...picked].map(face).join(" · ") +
-          " · " +
-          count +
-          " penalty cards.",
-      );
+      const vacated = [...slots].sort((a,b) => a-b);
+      const penaltySlots: number[] = [];
+      for (let i = 0; i < count; i++) {
+        const slot = vacated[i] ?? p.cards.length;
+        p.cards[slot] = r.stock.pop()!;
+        penaltySlots.push(slot);
+      }
+      r.last.penaltySlots = penaltySlots;
+      msg("failed the match — " + count + " penalty " + (count === 1 ? "card" : "cards") + ".");
     }
     r.last.kind = hit ? "match" : "miss";
   } else if (k === "discard" || k === "power") {
     r.pile.push(c);
-    msg("discarded " + face(c) + ".");
+    r.last.publicCards = [c];
+    if (k === "discard") msg("discarded " + face(c) + ".");
     if (k === "power") {
       check(
         fromStock && Object.hasOwn(power, v),
         "Powers require a hidden draw.",
       );
+      r.last.powerRank = v;
       if (v === "K") {
+        r.last.kind = "king";
+        msg("used a King — draw again.");
+        record(r);
         if (!r.stock.length) return end(r, t);
         r.phase = "draw";
-        r.last.kind = "king";
-        msg("draws again.");
         return;
       }
       const target = v === "7" ? p : member(r, a.other);
@@ -444,17 +467,24 @@ export function act(r: Room, id: string, a: Play, t: number) {
           target: target.id,
           index: a.slot,
           slots,
+          publicCards: [c],
+          powerRank: v,
         };
-        msg("swapped blindly with " + target.name + ".");
+        msg("used a Jack — swapped with " + target.name + ".");
       } else {
         r.phase = "peek";
         r.peek = { owner: target.id, index: a.slot! };
         r.deadline = t + 3000;
-        msg("took a private peek.");
+        r.last.kind = "peek";
+        r.last.target = target.id;
+        r.last.index = a.slot;
+        msg(v === "7" ? "used a 7 — viewed own card." : "used an 8 — viewed a rival’s card.");
+        record(r);
         return;
       }
     }
   } else throw new Rule("Unknown action.");
+  record(r);
   end(r, t);
 }
 export function view(r: Room, id: string, t: number) {
@@ -517,6 +547,7 @@ export function view(r: Room, id: string, t: number) {
     outcome: r.outcome,
     log: r.log,
     last: r.last,
+    events: r.events || [],
   };
 }
 export type Board = ReturnType<typeof view>;

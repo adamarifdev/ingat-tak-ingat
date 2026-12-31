@@ -136,19 +136,17 @@ test("All ranks match including Joker and mixed Queens, without powers", () => {
     assert.equal(r.pile.at(-1), v === "X" ? "X1" : v + "S");
   }
 });
-test("Mixed multi-card mistake discards all selected cards in order and appends exactly two hidden cards", () => {
+test("Mixed multi-card mistake refills failed slots without moving untouched cards", () => {
   const r = game();
   r.players[0].cards = ["4S", "9S", "4D", "2H"];
   r.stock.push("7D", "KC");
   draw(r, "4H");
   move(r, { kind: "match", slots: [1, 2, 0] });
-  assert.deepEqual(r.players[0].cards, [null, null, null, "2H", "KC", "7D"]);
+  assert.deepEqual(r.players[0].cards, ["KC", "7D", null, "2H"]);
   assert.deepEqual(view(r, "a", 2000).players[0].cards, [
-    null,
-    null,
-    null,
     "?",
     "?",
+    null,
     "?",
   ]);
   assert.deepEqual(r.pile, ["4H", "9S", "4D", "4S"]);
@@ -275,7 +273,7 @@ test("Final hidden draw finishes its action. Insufficient penalties consume exac
     assert.equal(r.phase, "held");
     move(r, { kind: "match", slots: [0] });
     assert.equal(r.phase, "results");
-    assert.equal(r.players[0].cards.length, left + 1);
+    assert.equal(r.players[0].cards.length, Math.max(1, left));
     assert.ok(!r.outcome.some((q) => q.zero));
   }
   const r = game();
@@ -303,4 +301,28 @@ test("API rejects unauthenticated requests", async () => {
   );
   assert.equal(res.status, 401);
   assert.match(res.headers.get("cache-control")!, /no-store/);
+});
+
+test("Failed slot four refills slot four then adds slot five; penalty identities stay private", () => {
+  const r = game();
+  r.players[0].cards = ["AH", "2H", "3H", "9H"];
+  r.stock.push("QC", "JD");
+  draw(r, "4S");
+  assert.equal(view(r, "b", 1001).events.at(-1)?.publicCards, undefined);
+  move(r, {kind:"match", slots:[3]});
+  assert.deepEqual(r.players[0].cards, ["AH", "2H", "3H", "JD", "QC"]);
+  const b = view(r, "b", 1001);
+  assert.deepEqual(b.last?.penaltySlots, [3,4]);
+  assert.deepEqual(b.last?.publicCards, ["4S","9H"]);
+  assert.ok(!JSON.stringify(b.events).includes("JD"));
+  assert.ok(!JSON.stringify(b.events).includes("QC"));
+  assert.deepEqual(b.players[0].cards, Array(5).fill("?"));
+});
+test("Penalty refills selected slot, not an unrelated empty slot", () => {
+  const r = game();
+  r.players[0].cards = [null, "2H", "3H", "9H"];
+  draw(r, "4S");
+  move(r, {kind:"match", slots:[3]});
+  assert.equal(r.players[0].cards[0], null);
+  assert.deepEqual(r.last?.penaltySlots, [3,4]);
 });

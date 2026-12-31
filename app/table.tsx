@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
   Copy,
@@ -389,6 +390,9 @@ export function Table(props: Props) {
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
+  useTableMotion(b, id);
+  const event = b.last;
+  const actionLabel = event ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
     const base = snap.received;
     setNow(snap.now + Date.now() - base);
@@ -453,10 +457,11 @@ export function Table(props: Props) {
           return (
             <button
               key={i}
+              data-card-anchor={"slot:" + p.id + ":" + i}
               className={
                 "slot " +
                 (chosen ? "selected " : "") +
-                (changed ? action.kind : "")
+                (changed ? "lastAction" : "")
               }
               disabled={!can || !c || pending}
               aria-label={
@@ -516,7 +521,7 @@ export function Table(props: Props) {
           <b>{countdown(me.until)}s left to memorize</b>
         )}
       </section>
-      <section className={"game " + (remember ? "memorizing" : "")}>
+      <section className={"game " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
           <b>
             Game {b.game} / {b.settings.games}
@@ -529,7 +534,7 @@ export function Table(props: Props) {
           <Paged label="Opponents" perPage={1} items={b.players
             .filter((p) => p.id !== id)
             .map((p) => (
-              <article key={p.id} className={b.actor === p.id ? "active" : ""}>
+              <article key={p.id} data-card-anchor={"player:" + p.id} className={b.actor === p.id ? "active" : ""}>
                 <div className="row">
                   <Avatar p={p} />
                   {p.name} · {p.cards.filter(Boolean).length}
@@ -545,32 +550,36 @@ export function Table(props: Props) {
               </article>
             ))}/>
         </div>
-        <h2 aria-live="polite">{instruction}</h2>
+        <div className="turnPanel" aria-live="polite">
+          <h2 className={mine && !remember ? "turnMine" : ""}>{remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}</h2>
+          <p>{remember ? instruction : mine ? (draw ? "Draw a card" : held ? using ? instruction : "Replace, match or discard your card" : "Private peek") : b.phase === "held" ? "Choosing a move…" : b.phase === "peek" ? "Using a power…" : "Waiting for their move"}</p>
+          {!remember && actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}
+        </div>
         {!remember && (
           <div className="piles">
             <button
+              data-card-anchor="stock"
               disabled={!draw || pending || !b.stock}
               onClick={() => send({ kind: "draw", source: "stock" })}
             >
               <Card c={b.stock ? "?" : null} />
-              Draw · {b.stock}
+              Deck · {b.stock}
             </button>
             <button
+              data-card-anchor="pile"
               disabled={!draw || pending || !b.top}
               onClick={() => send({ kind: "draw", source: "pile" })}
             >
               <Card c={b.top} />
-              Discard
+              Main pile
             </button>
-            {b.held && (
-              <div className="drawn">
-                <Card c={b.held} />
-                {mine ? "Your draw" : "Drawn"}
-              </div>
-            )}
+            <div className="drawn" data-card-anchor="held">
+              <Card c={b.held} />
+              {mine ? "Your draw" : b.held ? (actor?.name || "Player") + "’s draw" : "Drawn card"}
+            </div>
           </div>
         )}
-        <article className={"myhand " + (mine ? "active" : "")}>
+        <article data-card-anchor={"player:" + id} className={"myhand " + (mine ? "active" : "")}>
           <div className="row between">
             <b>You · {me.cards.filter(Boolean).length} cards</b>
             <small>
@@ -689,7 +698,7 @@ export function Table(props: Props) {
         </div>
         {b.log.length > 0 && (
           <details>
-            <summary>{b.log[0]}</summary>
+            <summary>Activity history</summary>
             <h3>Table history</h3>
             <Paged label="Table history" perPage={2} items={b.log.map((x, i) => (
               <p key={i}>{x}</p>

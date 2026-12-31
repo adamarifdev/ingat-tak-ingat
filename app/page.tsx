@@ -129,7 +129,7 @@ function Guide() {
       <p>
         Select one or more slots with the same rank as your draw. Suits and
         colours don’t matter. If even one is wrong, discard the whole selection
-        and the drawn card, then take two hidden penalty cards in new slots.
+        and the drawn card, then take two hidden penalty cards. Refill the failed slots first, then add new slots.
         Your last selection goes on top of the pile.
       </p>
       </div>, <div key="powers"><h3>Use a power</h3>
