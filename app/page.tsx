@@ -28,6 +28,8 @@ import { FitStage, Paged } from "./viewport";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 import { newerRevision, sameMembers } from "../lib/sync-policy";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
+import { gameSound, unlockAudio } from "./game-audio";
+import type { GameSound } from "../lib/game-feedback";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db =
@@ -179,21 +181,7 @@ function Guide() {
 }
 function feedback(sound: boolean, buzz: boolean, turn = false) {
   if (buzz) navigator.vibrate?.(turn ? TURN_VIBRATION : 28);
-  if (sound)
-    try {
-      const ctx = new AudioContext(),
-        o = ctx.createOscillator(),
-        g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(560, ctx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(830, ctx.currentTime + 0.09);
-      g.gain.value = 0.07;
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-      o.connect(g).connect(ctx.destination);
-      o.start();
-      o.stop(ctx.currentTime + 0.17);
-      o.onended = () => void ctx.close();
-    } catch {}
+  if (sound) gameSound(turn ? "turn" : "tap");
 }
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null),
@@ -206,6 +194,13 @@ export default function Page() {
   const [sound, setSound] = useState(false),
     [buzz, setBuzz] = useState(false),
     [pending, setPending] = useState(false);
+  const [connection, setConnection] = useState<"online" | "offline" | "recovering">("online");
+  const connectionRef = useRef<"online" | "offline" | "recovering">("online");
+  function connectionState(value: "online" | "offline" | "recovering") {
+    connectionRef.current = value;
+    setConnection(value);
+  }
+  const soundEffect = (kind: GameSound) => { if (sound) gameSound(kind); };
   const [stats, setStats] = useState<Stat[]>([]),
     [sort, setSort] = useState("wins"),
     [past, setPast] = useState<Past[]>([]);
@@ -216,6 +211,13 @@ export default function Page() {
   const wantedRevision = useRef<{ room: string; version: number } | undefined>(undefined);
   const lastRoomActivity = useRef(0);
   const user = session?.user.id;
+  useEffect(() => {
+    if (!sound) return;
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, {passive:true});
+    window.addEventListener("keydown", unlock);
+    return () => {window.removeEventListener("pointerdown", unlock);window.removeEventListener("keydown", unlock);};
+  }, [sound]);
   const [register, setRegister] = useState(false);
   const [working, setWorking] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
@@ -313,9 +315,15 @@ export default function Page() {
   async function request(kind: string, extra: object = {}): Promise<Payload> {
     const token = (await db?.auth.getSession())?.data.session?.access_token;
     if (!token) throw Error("Sign in again to continue.");
-    const res = await fetch("/api/game", {
+    if (!navigator.onLine) { connectionState("offline"); throw Error("You’re offline. Your party is saved."); }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let res: Response, data: Payload;
+    try {
+    res = await fetch("/api/game", {
       method: "POST",
       cache: "no-store",
+      signal: controller.signal,
       headers: {
         Authorization: "Bearer " + token,
         "Content-Type": "application/json",
@@ -323,14 +331,20 @@ export default function Page() {
       },
       body: JSON.stringify({ ...extra, kind }),
     });
-    const data = await res.json();
+    data = await res.json();
+    } catch {
+      if (ref.current || kind === "sync") connectionState(navigator.onLine ? "recovering" : "offline");
+      throw Error("Connection interrupted. Reconnecting…");
+    } finally { clearTimeout(timeout); }
     const serverBuild = res.headers.get("X-Game-Build");
     if ((serverBuild && serverBuild !== GAME_BUILD) || data.updateRequired) setUpdateAvailable(true);
+    if (res.status >= 500 && ref.current) connectionState("recovering");
     if (!res.ok || data.error) throw Error(data.error || "Please try again.");
     if (data.board || data.unchanged) lastRoomActivity.current = Date.now();
     return data;
   }
   function accept(d: Payload) {
+    if (d.board || d.unchanged || d.left) connectionState("online");
     if (d.unchanged) {
       const current = ref.current;
       if (current && current.room === d.room && current.version === d.version && d.live && !sameMembers(current.live, d.live)) {
@@ -372,6 +386,7 @@ export default function Page() {
     if (needed) void sync();
   }
   async function sync() {
+    if (!navigator.onLine) { connectionState("offline"); return; }
     if (syncing.current || busy.current) {
       queued.current = true;
       return;
@@ -390,7 +405,7 @@ export default function Page() {
           wantedRevision.current = { room: d.room, version: d.version };
       }
     } catch {
-      setMsg("Connection interrupted. Retrying…");
+      connectionState(navigator.onLine ? "recovering" : "offline");
       // Do not create a tight retry loop if the connection is down.
       wantedRevision.current = undefined;
       queued.current = false;
@@ -401,6 +416,7 @@ export default function Page() {
   }
   async function send(a: Play | { kind: string; [k: string]: unknown }) {
     if (busy.current || restarting) return;
+    if (ref.current && connectionRef.current !== "online") { setMsg("Reconnecting to your table…"); return; }
     if (updateAvailable && needsCurrentBuild(a.kind)) { setMsg(UPDATE_MESSAGE); return; }
     setMsg("");
     busy.current = true;
@@ -435,7 +451,7 @@ export default function Page() {
         accept(d);
         setPage("");
         sessionStorage.removeItem("invite");
-        feedback(sound, buzz);
+        feedback(!d.board && sound, buzz);
       }
     } catch (e) {
       setMsg((e as Error).message);
@@ -484,24 +500,31 @@ export default function Page() {
         if (connected && !document.hidden) void sync();
       });
     const timer = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !navigator.onLine) return;
       const now = Date.now();
       if (now - Math.max(lastHeartbeat, lastRoomActivity.current) < (connected ? 20000 : 10000)) return;
       lastHeartbeat = now;
       void sync();
     }, 5000);
     const resume = () => {
-      if (!document.hidden) {
+      if (!document.hidden && navigator.onLine) {
+        // Check the current server revision before allowing another move.
+        connectionState("recovering");
         lastHeartbeat = Date.now();
-        void sync();
+        if (!syncing.current || busy.current) void sync();
       }
     };
+    const offline = () => connectionState("offline");
+    window.addEventListener("offline", offline);
     window.addEventListener("online", resume);
+    window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", resume);
     return () => {
       clearInterval(timer);
       void db?.removeChannel(channel);
+      window.removeEventListener("offline", offline);
       window.removeEventListener("online", resume);
+      window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", resume);
     };
   }, [room]);
@@ -642,7 +665,7 @@ export default function Page() {
         {testing && me && bots ? (
           <Suspense fallback={<p>Preparing your table…</p>}>
             <Practice key={me.id} me={{ ...me, practiceBots: bots }} exit={() => setPage("")}
-              notify={setMsg} feedback={() => feedback(sound, buzz)} turnFeedback={() => feedback(sound, buzz, true)} />
+              notify={setMsg} feedback={() => feedback(false, buzz)} turnFeedback={() => feedback(sound, buzz, true)} soundEffect={soundEffect} />
           </Suspense>
         ) : page === "How to play" ? (
           panel(<Guide />)
@@ -654,7 +677,7 @@ export default function Page() {
                 onClick={() => {
                   localStorage.sound = sound ? "no" : "yes";
                   setSound(!sound);
-                  feedback(!sound, false);
+                  if (!sound) { unlockAudio(); window.setTimeout(() => gameSound("tap"), 80); }
                 }}
               >
                 <Volume2 />
@@ -943,8 +966,9 @@ export default function Page() {
             snap={snap}
             id={me.id}
             send={send}
-            pending={pending}
+            pending={pending || connection !== "online"}
             notify={setMsg}
+            soundEffect={soundEffect}
             turnFeedback={() => feedback(sound, buzz, true)}
           />
         ) : (
@@ -995,6 +1019,7 @@ export default function Page() {
           <span />
         </footer>
       )}
+      {room && !testing && connection !== "online" && <div className="connectionNotice" role="status"><span className="connectionDot" />{connection === "offline" ? "Offline · your party is saved" : "Reconnecting · restoring your table…"}</div>}
       {updateAvailable && (
         <div className={"gameUpdate" + (deferredUpdate ? " updateDeferred" : "")} role="status">
           {deferredUpdate ? <span>Update available · Restart after this match</span> : <button className="btn" disabled={pending || working || restarting} onClick={() => void restartGame()}>{restarting ? "Restarting…" : UPDATE_MESSAGE}</button>}

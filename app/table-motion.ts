@@ -73,7 +73,7 @@ function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duratio
   const animation = node.animate([
     {transform:transform(0,0,1),opacity:0,offset:0},
     {transform:transform(0,0,1),opacity:1,offset:.025},
-    {transform:transform(dx*.52,dy*.52-8,(1+scale)/2),opacity:1,offset:.52},
+    {transform:transform(dx*.52,dy*.52-Math.min(28,Math.max(9,Math.hypot(dx,dy)*.12)),(1+scale)/2),opacity:1,offset:.52},
     {transform:transform(dx,dy,scale),opacity:1,offset:.96},
     {transform:transform(dx,dy,scale),opacity:0,offset:1},
   ], {duration: Math.round(duration * .65), delay: Math.round(delay * .5), easing:"cubic-bezier(.25,.65,.35,1)", fill:"both"});

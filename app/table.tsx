@@ -24,6 +24,7 @@ import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
 import { turnCueKey } from "../lib/turn-feedback";
+import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
 import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
   rank,
@@ -40,6 +41,7 @@ type Seat = Board["players"][number];
 type Props = {
   testTools?: (overview: boolean) => void;
   turnFeedback?: () => void;
+  soundEffect?: (kind: GameSound) => void;
   snap: Snapshot;
   id: string;
   send: (move: Play) => Promise<void>;
@@ -303,6 +305,23 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
     </section>
   );
 }
+function AnimatedPoints({score}: {score:number}) {
+  const [shown,setShown] = useState(score);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {setShown(score);return;}
+    let frame=0;
+    const start=performance.now();
+    setShown(0);
+    const run=(now:number)=>{
+      const progress=Math.min(1,(now-start)/650);
+      setShown(scoreAt(score,progress));
+      if(progress<1)frame=requestAnimationFrame(run);
+    };
+    frame=requestAnimationFrame(run);
+    return ()=>cancelAnimationFrame(frame);
+  },[score]);
+  return <b className="ml-auto countScore" aria-label={score+" points"}>{shown} pts</b>;
+}
 function Results({ snap, id, send, pending, testTools }: Props) {
   const b = snap.board,
     last = b.game === b.settings.games;
@@ -316,8 +335,9 @@ function Results({ snap, id, send, pending, testTools }: Props) {
     .filter((q) => q.punished)
     .map((q) => player(q.id).name);
   return (
-    <section className="panel results">
-      <div className="center">
+    <section className="panel results cinematicResults" key={b.gameId}>
+      <div className="center resultHero">
+        <div className="resultSparks" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{"--spark-angle":i*30+"deg","--spark-delay":(i%4)*35+"ms"} as CSSProperties}/>)}</div>
         <Trophy className="gold" size={40} />
         <small>
           GAME {b.game} OF {b.settings.games} ·{" "}
@@ -334,7 +354,8 @@ function Results({ snap, id, send, pending, testTools }: Props) {
             : "wins!"}
         </h2>
       </div>
-      <div className="dare">
+      <div className="resultDetails">
+      <div className="dare resultDare">
         <small>PUNISHMENT · {punished.join(", ")}</small>
         <h3>{b.dare}</h3>Keep it fun and voluntary.
       </div>
@@ -344,11 +365,11 @@ function Results({ snap, id, send, pending, testTools }: Props) {
             <strong>#{q.place}</strong>
             <Avatar p={player(q.id)} />
             {player(q.id).name}
-            <b className="ml-auto">{q.score} pts</b>
+            <AnimatedPoints key={b.gameId+q.id} score={q.score}/>
           </div>
           <div className="hand">
             <Paged label="Cards" perPage={4} items={player(q.id).cards.map((c, i) => (
-              <span key={i} className="resultCard"><Card c={c} show /></span>
+              <span key={i} className="resultCard cinematicCard" style={{"--reveal-delay":(i%4)*85+"ms"} as CSSProperties}><Card c={c} show /></span>
             ))}/>
           </div>
           {q.zero && <small>All cards cleared · −2 points</small>}
@@ -369,6 +390,8 @@ function Results({ snap, id, send, pending, testTools }: Props) {
             <b>{q.total} pts</b>
           </div>
         ))}/></div>]}/>
+      </div>
+      <div className="resultActions">
       {b.host === id ? (
         <button
           className="btn"
@@ -386,6 +409,7 @@ function Results({ snap, id, send, pending, testTools }: Props) {
           <LogOut /> {testTools ? "Exit test" : "Close party"}
         </button>
       )}
+      </div>
     </section>
   );
 }
@@ -539,6 +563,24 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
 export function Table(props: Props) {
   const { snap, id, send, pending, testTools, turnFeedback } = props,
     b = snap.board;
+  const soundRef = useRef(props.soundEffect);
+  soundRef.current = props.soundEffect;
+  const audioSeen = useRef<{game:string;event?:string;phase:string} | undefined>(undefined);
+  useEffect(() => {
+    const prior=audioSeen.current, events=b.events || [], newest=events.at(-1)?.id;
+    audioSeen.current={game:b.gameId,event:newest,phase:b.phase};
+    if (document.hidden || !prior || prior.game!==b.gameId) return;
+    if (b.phase==="results" && prior.phase!=="results") {
+      soundRef.current?.(b.outcome.some(q=>q.id===id && q.place===1)?"win":"finish");
+      return;
+    }
+    if (b.phase==="memory" && prior.phase==="memory") {
+      // Private reveals are already authorized in the local snapshot.
+      return;
+    }
+    const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
+    if(kind) soundRef.current?.(kind);
+  },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
     [using, setUsing] = useState(false);
@@ -627,6 +669,7 @@ export function Table(props: Props) {
   const chooseSelf =
     (remember && !me.chosen) || (held && (!using || v !== "8"));
   function select(i: number) {
+    soundRef.current?.("flip");
     if (own.includes(i)) setOwn(own.filter((x) => x !== i));
     else if (using) setOwn([i]);
     else if (!remember || own.length < 2) setOwn([...own, i]);

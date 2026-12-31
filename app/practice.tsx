@@ -12,9 +12,10 @@ import {
   type Tester,
 } from "../lib/practice";
 import { Table } from "./table";
+import type {GameSound} from "../lib/game-feedback";
 import "./practice.css";
 
-type Props = { me: Tester; exit: () => void; notify: (s: string) => void; feedback: () => void; turnFeedback: () => void };
+type Props = { me: Tester; exit: () => void; notify: (s: string) => void; feedback: () => void; turnFeedback: () => void; soundEffect: (kind: GameSound) => void };
 
 function Setup({
   options,
@@ -167,7 +168,7 @@ function Tools({
 }
 
 // Keep this state separate from the online snapshot, room ID and send queue.
-export default function Practice({ me, exit, notify, feedback, turnFeedback }: Props) {
+export default function Practice({ me, exit, notify, feedback, turnFeedback, soundEffect }: Props) {
   const [options, change] = useState<PracticeOptions>({ bots: 4, memory: false, extraDeck: false });
   const [room, setRoom] = useState<Room>();
   const [tools, setTools] = useState<"hand" | "table">();
@@ -236,6 +237,7 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback }: P
         pending={false}
         notify={notify}
         turnFeedback={turnFeedback}
+        soundEffect={soundEffect}
         testTools={(overview) => setTools(overview ? "table" : "hand")}
       />
       {tools && (
