@@ -1208,42 +1208,65 @@ main > header { margin: 0 auto; }
 /* Fanned hand: landscape-first, compact player HUD and no extra assets. */
 @media (orientation: landscape) {
   .game.fanGame, .game.fanGame:not(.memorizing) {
-    --fan-card: min(17.2vw, 35dvh, 190px);
-    --table-card: min(7vw, 15dvh, 86px);
+    --fan-card: min(13.7cqw, 35dvh, 190px);
+    --table-card: min(7.2cqw, 15dvh, 86px);
     position: relative; isolation: isolate; display: grid;
     width: 100%; max-width: 1440px; height: min(95dvh, 740px);
-    grid-template-columns: minmax(0, 19%) minmax(0, 1fr) minmax(0, 21%);
+    grid-template-columns: minmax(0, 17%) minmax(0, 1fr) minmax(0, 19%);
     grid-template-rows: 34px minmax(48px, 16dvh) minmax(0, 1fr) auto 25px;
-    grid-template-areas: "meta meta meta" "rivals title piles" "held cards cards" "actions actions actions" "history history history";
+    grid-template-areas: "meta meta meta" "stats title piles" "held cards piles" "actions actions actions" "history history history";
     align-items: center; gap: 4px 10px; padding: 0 8px;
     background: radial-gradient(ellipse at 52% 55%, #26825a44 0%, transparent 57%);
   }
   .game.fanGame > .row { grid-area: meta; margin-right: 78px; position: relative; min-height: 30px; font-size: clamp(12px, 1.65vw, 19px); }
   .game.fanGame > .row .badge { position: absolute; left: calc(50% + 39px); transform: translateX(-50%); white-space: nowrap; }
   .game.fanGame > .row .ghost { margin-left: auto; padding: 5px 10px; }
-  .game.fanGame .rivalStrip { grid-area: rivals; align-self: start; min-width: 0; }
-  .fanGame .rivalStrip .pagedItems { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
-  .fanGame .rivalChip { min-width: 0; gap: 4px; border: 1px solid var(--line); border-radius: 99px; padding: 3px 6px; background: #03372e99; justify-content: flex-start; font-size: clamp(9px, 1.4vw, 15px); line-height: 1.1; }
-  .fanGame .rivalChip .avatar { width: 21px; height: 21px; font-size: 10px; }
-  .fanGame .rivalChip span:not(.avatar) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fanGame .rivalChip.rivalActive, .fanGame .rivalChip.rivalSelected { border-color: var(--gold); color: var(--gold); }
-  .fanGame .rivalStrip .pager { margin: 2px 0; gap: 4px; }
-  .fanGame .rivalStrip .pager .round { width: 25px; height: 25px; padding: 3px; }
-  .fanGame .rivalStrip .pager small { font-size: 10px; }
+  .fanGame .handStats {
+    grid-area: stats; justify-self: start; align-self: start;
+    display: grid; gap: 2px; text-align: left; line-height: 1.25; white-space: nowrap;
+    font-size: clamp(10px, min(1.55vw, 3.6dvh), 17px); color: var(--cream);
+    border-left: 2px solid #ffcb5688; padding: .28em .65em;
+  }
+  .fanGame .handStats span { color: #d2f7ea; font-size: .92em; }
+  .fanGame .powerTargets {
+    width: 96%; display: grid; grid-template-columns: repeat(auto-fit, minmax(21%, 1fr));
+    gap: min(1.6dvh, 10px); justify-content: center;
+  }
+  .fanGame .powerTargets button {
+    min-width: 0; gap: .5em; padding: .5em; border: 1px solid var(--line);
+    border-radius: 12px; color: var(--cream); background: #104b3e;
+    font-size: clamp(11px, min(1.8vw, 4dvh), 18px);
+  }
+  .fanGame .powerTargets .avatar { width: 1.9em; height: 1.9em; font-size: .85em; }
+  .fanGame .powerTargets button span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .game.fanGame .turnPanel { grid-area: title; align-self: start; justify-self: center; width: min(100%, 360px); padding: 4px 10px 0; position: relative; border: 1px solid #f8cc6899; border-radius: 42% / 25%; background: #063e33c9; box-shadow: 0 -3px 16px #ffcf5033; z-index: 2; }
-  .game.fanGame .turnPanel h2 { font-size: clamp(20px, 5.8dvh, 42px); line-height: 1.04; }
+  .game.fanGame .turnPanel h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(20px, 5.8dvh, 42px); line-height: 1.04; }
   .game.fanGame .turnPanel p { font-size: clamp(10px, 2.8dvh, 17px); line-height: 1.1; margin: 3px 0 5px; }
   .game.fanGame .actionSpace { min-height: 0; position: absolute; top: 100%; left: 0; width: 100%; pointer-events: none; }
   .game.fanGame .actionNotice { font-size: clamp(9px, 2.3dvh, 13px); padding: 2px 7px; max-width: 100%; }
   .game.fanGame .piles { grid-area: piles; align-self: start; justify-self: end; width: 100%; max-width: 210px; margin: 0; padding: 6px 5px; gap: 7px; border: 1px solid var(--line); border-radius: 14px; }
-  .game.fanGame .piles button { gap: 3px; font-size: clamp(9px, 1.3vw, 14px); }
+  .game.fanGame .piles button { gap: 7px; font-size: clamp(9px, 1.48cqw, 15px); white-space: nowrap; line-height: 1.15; }
+  .fanGame .stockCard { position: relative; display: block; }
+  .fanGame .piles button[data-card-anchor="stock"]:enabled { color: var(--gold); }
+  .fanGame .piles button[data-card-anchor="stock"]:enabled .card {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+    box-shadow: 0 0 14px #ffcb56aa, 0 4px #ba453e, 0 6px #fde9c2;
+  }
+  .fanGame .tapDeck {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: .25em; padding: .4em .48em;
+    border-radius: 99px; background: var(--gold); color: #122f25;
+    box-shadow: 0 2px 8px #39150b99; font-size: min(1em, 2.9dvh); pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fanGame .tapDeck svg { animation: tapHint .9s ease-in-out 3; }
+    @keyframes tapHint { 50% { transform: translateY(-.2em) scale(1.14); } }
+  }
   .game.fanGame .piles .card, .game.fanGame .drawArea .card { font-size: var(--table-card); }
   .game.fanGame .drawArea { grid-area: held; width: min(100%, 125px); justify-self: start; align-self: center; padding: 7px; max-width: none; }
   .game.fanGame .drawLabel { font-size: clamp(10px, 1.5vw, 14px); }
-  .game.fanGame .myhand { grid-area: cards; position: relative; justify-self: stretch; align-self: stretch; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: none; margin: 0; padding: 8px 6% 0 0; min-height: 0; border: 0; background: none; box-shadow: none; }
+  .game.fanGame .myhand { grid-area: cards; position: relative; justify-self: stretch; align-self: stretch; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: none; margin: 0; padding: 8px 0 0; min-height: 0; border: 0; background: none; box-shadow: none; }
   .game.fanGame.memorizing .myhand { grid-column: 1 / -1; padding: 0 12%; }
-  .fanGame .fanHandMeta { position: absolute; top: 0; right: 0; width: 100%; justify-content: space-between; padding-right: 6%; font-size: clamp(9px, 1.35vw, 13px); color: var(--mint); opacity: .9; }
-  .fanGame .fanHandMeta small { font-size: inherit; }
   .game.fanGame .myhand .hand { margin: 10px 0 0; position: relative; }
   .game.fanGame .myhand .hand::before { content: ""; position: absolute; z-index: -1; width: 96%; height: 40%; left: 2%; bottom: -8%; border-radius: 50%; border-top: 3px solid #ffdc79; box-shadow: 0 -5px 18px #ffc74a99; opacity: .75; pointer-events: none; }
   .game.fanGame .myhand .hand .pagedItems { display: flex; align-items: center; justify-content: center; gap: 0; padding: 0 2%; }
@@ -1254,45 +1277,38 @@ main > header { margin: 0 auto; }
   .game.fanGame .myhand .hiddenCard b:after, .cameraCard.hiddenCard b:after { font-size: 1em; }
   .game.fanGame .myhand .hiddenCard b, .cameraCard.hiddenCard b { font-size: .27em; line-height: 0; }
   .cameraCard { position: absolute; top: 0; left: 0; z-index: 4; pointer-events: none; }
-  .game.fanGame .myhand .wideHand { --fan-card: min(11.2vw, 31dvh, 145px); }
+  .game.fanGame .myhand .wideHand { --fan-card: min(9.7cqw, 31dvh, 145px); }
   .game.fanGame .myhand .wideHand .card { font-size: var(--fan-card); }
   .game.fanGame .myhand .slot > small { font-size: clamp(10px, 2.5dvh, 15px); color: var(--cream); }
-  .game.fanGame .myhand .pager { position: relative; margin: 16px 0 0; }
+  .game.fanGame .myhand .pager { position: relative; margin: 12px 0 0; }
+  .game.fanGame .myhand .wideHand:has(.pager) { --fan-card: min(9.7cqw, calc(38dvh - 67px), 135px); }
   .game.fanGame .myhand .pager .round { width: 28px; height: 28px; }
   .game.fanGame .controls { grid-area: actions; min-height: 32px; margin: 0; gap: 5px; z-index: 3; }
   .game.fanGame .controls button { font-size: clamp(11px, 3dvh, 17px); border-radius: 99px; padding: 7px 12px; }
   .game.fanGame .fanHistory { grid-area: history; width: 100%; position: relative; z-index: 5; margin: 0; padding: 3px 10px; background: #032d25e8; border-radius: 99px; }
   .fanGame .fanHistoryBody { position: absolute; bottom: 100%; left: 10%; width: 80%; max-height: 65dvh; background: #063e33; border: 1px solid var(--line); box-shadow: 0 5px 20px #001a16aa; border-radius: 14px; padding: 8px 16px; font-size: 12px; }
-  .fanGame .rivalOverlay { position: absolute; inset: 20% 10% 13%; z-index: 4; display: grid; place-items: center; background: #001e19dd; border: 1px solid #f5cf77; border-radius: 18px; }
-  .fanGame .rivalDialog { width: 100%; padding: 8px 15px; min-width: 0; }
+  .fanGame .rivalOverlay { position: absolute; inset: 25% 10% 20%; z-index: 4; display: grid; place-items: center; background: #012b24fa; border: 1px solid #f5cf77; border-radius: 18px; }
+  .fanGame .targetName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12cqw; }
+  .fanGame .rivalDialog { width: 100%; padding: 3px 12px; min-width: 0; }
+  .fanGame .rivalDialog .row b { font-size: clamp(11px, 3.9dvh, 17px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fanGame .rivalDialog .ghost { font-size: 12px; padding: 5px 8px; }
-  .fanGame .rivalDialog p { font-size: 12px; }
-  .fanGame .rivalDialog .hand { margin: 5px 0; }
-  .fanGame .rivalDialog .card { font-size: min(12vw, 24dvh, 110px); }
+  .fanGame .rivalDialog .hand { margin: 3px 0 0; }
+  .fanGame .rivalDialog .card { font-size: min(12vw, 21dvh, 110px); }
+  .fanGame .rivalDialog .hand:has(.pager) .card { font-size: min(12vw, calc(27dvh - 46px), 110px); }
+  .fanGame .rivalDialog .slot small { font-size: clamp(10px, 3.2dvh, 14px); line-height: 1; }
   .fanGame .rivalDialog .slot { gap: 3px; }
+  .fanGame .rivalDialog .slot:not(:disabled):hover { transform: none; }
   .fanGame .rivalDialog .pager { margin-top: 4px; }
   .fanGame .rivalDialog .pager .round { width: 27px; height: 27px; }
   .fanGame .rivalDialog .pagedItems { display: flex; justify-content: center; gap: 10px; }
 }
-@media (orientation: landscape) and (min-width: 1100px) {
-  .fanGame .rivalStrip .pagedItems { flex-direction: row; flex-wrap: wrap; }
-}
 @media (orientation: landscape) and (max-height: 420px) {
-  .game.fanGame, .game.fanGame:not(.memorizing) { --fan-card: min(17.2vw, 32dvh, 185px); grid-template-rows: 29px minmax(44px, 15dvh) minmax(0, 1fr) auto 22px; }
-  .game.fanGame .myhand .wideHand { --fan-card: min(11.2vw, 27dvh, 140px); }
+  .game.fanGame, .game.fanGame:not(.memorizing) { --fan-card: min(13.7cqw, 32dvh, 185px); grid-template-rows: 29px minmax(44px, 15dvh) minmax(0, 1fr) auto 22px; }
+  .game.fanGame .myhand .wideHand { --fan-card: min(9.7cqw, 27dvh, 140px); }
   .game.fanGame .myhand .hand { margin-top: 5px; }
   .game.fanGame .myhand .slot { transform: translateY(calc(var(--fan-drop,0px) * .55)) rotate(var(--fan-angle,0deg)); }
   .game.fanGame .myhand .slot.selected { transform: translateY(calc(var(--fan-drop,0px) * .55 - 8px)) rotate(var(--fan-angle,0deg)); }
   .game.fanGame .controls button { padding: 5px 10px; }
-}
-
-@media (orientation: landscape) {
-  .game.fanGame .rivalStrip { width: 155%; position: relative; z-index: 3; }
-  .fanGame .rivalStrip .pagedItems { flex-direction: row; flex-wrap: nowrap; }
-  .fanGame .rivalChip { flex: 1 1 0; }
-  .fanGame .rivalChip:only-child { flex: 0 1 auto; }
-  .fanGame .rivalChip .avatar { width: 19px; height: 19px; }
-  .fanGame .rivalChip > span:not(.avatar) { min-width: 0; }
 }
 
 /* Update notice is part of the fixed layout, never covers the active cards. */
@@ -1306,7 +1322,7 @@ main > header { margin: 0 auto; }
   .gameMetaActions { display:flex; align-items:center; gap:5px; margin-left:auto; }
   .game.fanGame > .row .gameMetaActions .ghost { margin:0; padding:4px 6px; }
   .tableViewToggle { border:1px solid #ffcb5675; background:#0a4a3d; color:var(--gold); border-radius:99px; padding:4px 9px; gap:4px; white-space:nowrap; font-size:clamp(10px,1.4vw,14px); }
-  .matchScene { position: relative; width: 100%; max-width: 1440px; }
+  .matchScene { container-type: inline-size; position: relative; width: 100%; max-width: 1440px; }
   .matchScene:not([data-view="hand"]) { overflow: clip; }
   .matchScene[data-view="table"] .fanGame { visibility: hidden; }
   .matchScene:is([data-view="opening"], [data-view="closing"]) .myhand .slot { visibility: hidden; }

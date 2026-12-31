@@ -10,6 +10,7 @@ import {
   Settings2,
   LogOut,
   Hand,
+  Pointer,
   ArrowRight,
   Shuffle,
   Eye,
@@ -443,8 +444,8 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning}: 
           <div className="overviewCenter">
             <b aria-live="polite">{b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
             <div className="overviewPiles">
-              <div><Card c={b.stock ? "?" : null}/><small>Deck · {b.stock}</small></div>
-              <div><Card c={b.top}/><small>Main pile</small></div>
+              <div><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
+              <div><small>Main pile</small><Card c={b.top}/></div>
             </div>
             {b.knocker && <small>Final turns · {b.finalTurns}</small>}
           </div>
@@ -470,6 +471,8 @@ export function Table(props: Props) {
     remember = b.phase === "memory",
     held = b.phase === "held" && mine,
     draw = b.phase === "draw" && mine;
+  // A discarded King grants another draw without incrementing turns.
+  const guideDraw = draw && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !pending;
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
@@ -590,29 +593,23 @@ export function Table(props: Props) {
   }
   const rivals = b.players.filter(p => p.id !== id);
   const revealedRival = b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
-  const inspected = revealedRival || rivals.find(p => p.id === opponent);
-  const instruction = remember
-    ? !me.chosen
-      ? "Choose two cards"
-      : countdown(me.until)
-        ? "Memorize · " + countdown(me.until) + "s"
-        : "Waiting for the table…"
-    : b.phase === "peek"
-      ? (mine ? "Private peek" : "Private peek in progress") +
-        " · " +
-        countdown(b.deadline) +
-        "s"
-      : draw
-        ? "Your turn · Draw a card"
-        : held
-          ? using
-            ? v === "7"
-              ? "Pick one of your cards"
-              : v === "8"
-                ? "Tap a player to choose their card"
-                : "Choose your card and tap a player"
-            : "Your turn · Play your draw"
-          : actor?.name + "’s turn";
+  const pickingRival = held && using && (v === "8" || v === "J") && !target;
+  const inspected = revealedRival || (pickingRival
+    ? rivals.length === 1 ? rivals[0] : rivals.find(p => p.id === opponent)
+    : undefined);
+  function turnInstruction() {
+    if (remember) {
+      if (!me.chosen) return "Choose two cards";
+      return countdown(me.until) ? "Memorize · " + countdown(me.until) + "s" : "Waiting for the table…";
+    }
+    if (b.phase === "peek") return mine ? "Private peek · " + countdown(b.deadline) + "s" : "Using a power…";
+    if (draw) return guideDraw ? "Tap the deck to draw" : "Draw a card";
+    if (!held) return b.phase === "held" ? "Choosing a move…" : "Waiting for their move";
+    if (!using) return "Replace, match or discard your card";
+    if (v === "7") return "Pick one of your cards";
+    if (pickingRival) return inspected ? "Choose a card" : "Choose a player";
+    return v === "8" ? "Confirm your peek" : "Choose your card to swap";
+  }
   return (
     <>
       <section className="rotateNotice" role="status">
@@ -644,21 +641,13 @@ export function Table(props: Props) {
           )}
           </div>
         </div>
-        <div className="rivalStrip">
-          <Paged label="Players" perPage={3} focusIndex={!mine && actor ? rivals.findIndex(p => p.id === actor.id) : undefined} items={rivals.map(p => (
-            <button key={p.id} data-card-anchor={"player:" + p.id}
-              className={"rivalChip " + (b.actor === p.id ? "rivalActive " : "") + (target?.other === p.id ? "rivalSelected" : "")}
-              aria-label={p.name + ", " + p.cards.filter(Boolean).length + " cards, " + p.turns + " turns" + (snap.live.includes(p.id) ? "" : ", disconnected")}
-              title={p.name + " · " + (snap.live.includes(p.id) ? p.turns + " turns" : "Disconnected")}
-              disabled={pending || !!revealedRival} onClick={() => setOpponent(p.id)}>
-              <Avatar p={p} /><span>{p.name} · {p.cards.filter(Boolean).length}</span>
-              {((remember && p.chosen) || target?.other === p.id) && <Check size={12} />}
-            </button>
-          ))}/>
+        <div className="handStats">
+          <b>You · {me.cards.filter(Boolean).length} cards</b>
+          <span>{me.turns} {me.turns === 1 ? "turn" : "turns"} · {me.total} pts</span>
         </div>
-        <div className="turnPanel" aria-live="polite">
+        <div className="turnPanel" aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
           <h2 className={mine && !remember ? "turnMine" : ""}>{remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}</h2>
-          <p>{remember ? instruction : mine ? (draw ? "Draw a card" : held ? using ? instruction : "Replace, match or discard your card" : "Private peek") : b.phase === "held" ? "Choosing a move…" : b.phase === "peek" ? "Using a power…" : "Waiting for their move"}</p>
+          <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
         {!remember && (
@@ -668,16 +657,19 @@ export function Table(props: Props) {
               disabled={!draw || pending || !b.stock}
               onClick={() => send({ kind: "draw", source: "stock" })}
             >
-              <Card c={b.stock ? "?" : null} />
-              Deck · {b.stock}
+              <span>Deck · {b.stock}</span>
+              <span className="stockCard">
+                <Card c={b.stock ? "?" : null} />
+                {guideDraw && <span className="tapDeck" aria-hidden="true"><Pointer />Tap</span>}
+              </span>
             </button>
             <button
               data-card-anchor="pile"
               disabled={!draw || pending || !b.top}
               onClick={() => send({ kind: "draw", source: "pile" })}
             >
+              <span>Main pile</span>
               <Card c={b.top} />
-              Main pile
             </button>
           </div>
         )}
@@ -688,23 +680,29 @@ export function Table(props: Props) {
           </div>
         )}
         <article data-card-anchor={"player:" + id} className={"myhand " + (mine ? "active" : "")}>
-          <div className="row between fanHandMeta">
-            <b>You · {me.cards.filter(Boolean).length} cards</b>
-            <small>
-              {me.turns} turns · {me.total} pts
-            </small>
-          </div>
           {hand(me)}
         </article>
-        {inspected && (
-          <div className="rivalOverlay" role="dialog" aria-label={inspected.name + " cards"}>
-            <div className="rivalDialog">
-              <div className="row between"><b>{inspected.name} · {inspected.cards.filter(Boolean).length} cards</b>
-                {!revealedRival && <button className="ghost" onClick={() => setOpponent(undefined)}>Back to your cards</button>}
+        {(pickingRival || revealedRival) && (
+          <div className="rivalOverlay" role="dialog" aria-label={inspected ? inspected.name + " cards" : "Choose a player"}>
+            {inspected ? (
+              <div className="rivalDialog">
+                <div className="row between">
+                  <b>{inspected.name} · {inspected.cards.filter(Boolean).length} cards</b>
+                  {!revealedRival && rivals.length > 1 && (
+                    <button className="ghost" onClick={() => setOpponent(undefined)}><ArrowLeft /> Players</button>
+                  )}
+                </div>
+                {hand(inspected)}
               </div>
-              <p>{revealedRival ? "Private peek · " + countdown(b.deadline) + "s" : held && using && v !== "7" ? "Choose a card" : "Hidden cards"}</p>
-              {hand(inspected)}
-            </div>
+            ) : (
+              <div className="powerTargets">
+                {rivals.map(p => (
+                  <button key={p.id} disabled={pending} onClick={() => setOpponent(p.id)}>
+                    <Avatar p={p} localOnly /><span>{p.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <div className="controls">
@@ -769,7 +767,7 @@ export function Table(props: Props) {
                       else {
                         setOwn([]);
                         setUsing(true);
-                        if (v !== "7") setOpponent(rivals[0]?.id);
+                        setOpponent(undefined);
                       }
                     }}
                   >
@@ -801,8 +799,10 @@ export function Table(props: Props) {
                     })
                   }
                 >
-                  Discard &amp; {powerName?.toLowerCase()}{target ? ` · ${rivals.find(p => p.id === target.other)?.name || "Player"} #${target.slot + 1}` : ""}
+                  Discard &amp; {powerName?.toLowerCase()}
+                  {target && <><span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span>#{target.slot + 1}</>}
                 </button>
+                {target && <button className="ghost" disabled={pending} onClick={() => setTarget(undefined)}>Change target</button>}
                 <button
                   className="ghost"
                   onClick={() => {
