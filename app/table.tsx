@@ -449,7 +449,7 @@ export function Table(props: Props) {
     const pageSize = self && p.cards.length > 4 ? 6 : 4;
     return (
       <div className={"hand pagedHand" + (self && p.cards.length > 4 ? " wideHand" : "")}>
-        <Paged label="Card slots" perPage={pageSize} items={p.cards.map((c, i) => {
+        <Paged label="Card slots" perPage={pageSize} focusIndex={b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={p.cards.map((c, i) => {
           const count = Math.min(pageSize, p.cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
           const chosen = self
