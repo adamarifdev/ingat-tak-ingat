@@ -70,6 +70,9 @@ function Card({ c, show = false }: { c: string | null; show?: boolean }) {
         <b aria-hidden="true" />
       </span>
     );
+  if (rank(c) === "X") return <span className={"card shown jokerFace" + (Number(c.slice(1)) % 2 === 0 ? " redJoker" : "")} aria-label="Joker, minus one point">
+    <small className="jokerCorner first">JOKER</small><span className="jesterArt" aria-hidden="true"/><small className="jokerCorner last">JOKER</small>{show && <i>{value(c)} pts</i>}
+  </span>;
   return (
     <span className={"card shown " + (red(c) ? "red" : "")}>
       <small>{rank(c) === "X" ? "★" : rank(c)}</small>
@@ -186,6 +189,8 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
               kind: "settings",
               settings: {
                 max: Number(f.get("max")),
+                decks: Number(f.get("decks")),
+                jokers: Number(f.get("jokers")),
                 games: Number(f.get("games")),
                 minimum: Number(f.get("minimum")),
                 seconds: Number(f.get("seconds")),
@@ -216,6 +221,18 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
               <select name="seconds" defaultValue={s.seconds}>
                 <option value="5">5 seconds</option>
                 <option value="10">10 seconds</option>
+              </select>
+            </label>
+            <label>
+              Standard decks
+              <select name="decks" defaultValue={s.decks ?? 1}>
+                {[1,2,3,4].map(n=><option key={n} value={n}>{n} {n===1?"deck":"decks"} · {52*n} cards</option>)}
+              </select>
+            </label>
+            <label>
+              Total Jokers
+              <select name="jokers" defaultValue={s.jokers ?? 2}>
+                {Array.from({length:9},(_,n)=><option key={n} value={n}>{n} {n===1?"Joker":"Jokers"}</option>)}
               </select>
             </label>
             <label>
@@ -260,6 +277,7 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
             {s.seconds}s to memorize · {s.games} games · Knock after {s.minimum}{" "}
             turns each · No timer
           </p>
+          <p className="deckSummary">{s.decks ?? 1} {(s.decks ?? 1)===1?"deck":"decks"} · {s.jokers ?? 2} Jokers · {(s.decks ?? 1)*52+(s.jokers ?? 2)} cards total</p>
           <details>
             <summary>{s.dares.length} punishments</summary>
             <Paged label="Punishments" perPage={2} items={s.dares.map((d, i) => (
@@ -512,7 +530,9 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
   const index = select ? players.findIndex(p => p.id === focusedId) : -1;
   const focused = index > 0 ? players[index] : undefined;
   const busy = transitioning || returning || pending;
-  return <div className="tableOverview">
+  return <div className="tableOverview" onClick={e=>{
+    if (focused && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
+  }}>
     <div className="overviewHeader">
       <button className="overviewBack ghost" disabled={transitioning || returning}
         onClick={focused ? () => setReturning(true) : back}>
@@ -546,6 +566,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
             choose={select && i > 0 && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
         </div>
+        {focused && select && !returning && <button type="button" className="handBackdrop" aria-label="Return to table" onClick={()=>setReturning(true)}/>}
         {focused && select && (
           <div ref={zoom} className={"handZoom" + (returning ? " zoomBack" : "")}
             style={{

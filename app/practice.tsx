@@ -64,16 +64,16 @@ function Setup({
         />
         Start with memorization
       </label>
-      <label className="testOption">
-        <input
-          type="checkbox"
-          checked={options.extraDeck}
-          onChange={(e) => change({ ...options, extraDeck: e.target.checked })}
-        />
-        Add a second deck
-      </label>
-      <small>{(options.extraDeck ? 108 : 54) - total * 4} cards left after dealing · You go first</small>
-      <button className="btn" onClick={start}>
+      <div className="grid grid-cols-2 gap-3">
+        <label>Standard decks<select value={options.decks ?? 1} onChange={e=>change({...options,decks:Number(e.target.value)})}>
+          {[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
+        </select></label>
+        <label>Total Jokers<select value={options.jokers ?? 2} onChange={e=>change({...options,jokers:Number(e.target.value)})}>
+          {Array.from({length:9},(_,n)=><option key={n} value={n}>{n}</option>)}
+        </select></label>
+      </div>
+      <small>{Math.max(0,(options.decks ?? 1)*52+(options.jokers ?? 2)-total*4)} cards left after dealing · You go first</small>
+      <button className="btn" disabled={(options.decks ?? 1)*52+(options.jokers ?? 2)<=total*4} onClick={start}>
         Start test <ChevronsRight />
       </button>
     </section>
@@ -169,7 +169,7 @@ function Tools({
 
 // Keep this state separate from the online snapshot, room ID and send queue.
 export default function Practice({ me, exit, notify, feedback, turnFeedback, soundEffect }: Props) {
-  const [options, change] = useState<PracticeOptions>({ bots: 4, memory: false, extraDeck: false });
+  const [options, change] = useState<PracticeOptions>({ bots: 4, memory: false, extraDeck: false, decks:1, jokers:2 });
   const [room, setRoom] = useState<Room>();
   const [tools, setTools] = useState<"hand" | "table">();
   const [reset, setReset] = useState(0);

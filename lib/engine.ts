@@ -18,13 +18,15 @@ export function check(
 ): asserts ok {
   if (!ok) throw new Rule(message);
 }
-export function deck() {
+export function deck(decks = 1, jokers = 2) {
+  check(Number.isInteger(decks) && decks >= 1 && decks <= 4 &&
+    Number.isInteger(jokers) && jokers >= 0 && jokers <= 8,
+    "Choose 1–4 decks and 0–8 Jokers.");
+  const standard = ["H", "D", "C", "S"].flatMap(s =>
+    "A 2 3 4 5 6 7 8 9 10 J Q K".split(" ").map(r => r + s));
   return [
-    ...["H", "D", "C", "S"].flatMap((s) =>
-      "A 2 3 4 5 6 7 8 9 10 J Q K".split(" ").map((r) => r + s),
-    ),
-    "X1",
-    "X2",
+    ...Array.from({length:decks}, () => standard).flat(),
+    ...Array.from({length:jokers}, (_, i) => "X" + (i + 1)),
   ];
 }
 export function shuffle(cards: Card[]) {
@@ -150,7 +152,9 @@ export function join(r: Room, p: Profile) {
   r.players.push(seat(p));
 }
 function start(r: Room) {
-  r.stock = shuffle(deck());
+  const cards = deck(r.settings.decks ?? 1, r.settings.jokers ?? 2);
+  check(cards.length > r.players.length * 4, "Not enough cards for everyone and a draw pile. Add a deck or Jokers.");
+  r.stock = shuffle(cards);
   r.game++;
   r.gameId = randomUUID();
   r.pile = [];
@@ -279,6 +283,10 @@ function settings(s?: Settings): Settings {
       s.limit === 0,
     "Check party settings.",
   );
+  // Preserve defaults for older lobby snapshots and validate independently.
+  const decks = s.decks === undefined ? 1 : s.decks;
+  const jokers = s.jokers === undefined ? 2 : s.jokers;
+  deck(decks,jokers);
   check(
     Array.isArray(s.dares) &&
       s.dares.length &&
@@ -296,6 +304,8 @@ function settings(s?: Settings): Settings {
   );
   return {
     max: s.max,
+    decks,
+    jokers,
     seconds: s.seconds,
     games: s.games,
     minimum: s.minimum,

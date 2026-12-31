@@ -9,7 +9,7 @@ export function Friends({social,pending,lobby,inRoom,action}:{social:Social;pend
  const friends=social.friends.filter(f=>f.status==="friend"), requests=social.friends.filter(f=>f.status!=="friend");
  return <div className="friendsPanel">
   <form className="friendSearch" onSubmit={e=>{e.preventDefault();const h=handle.trim().toLowerCase().replace(/^@/,"");if(h)void action({kind:"social",op:"request",handle:h});}}>
-   <input aria-label="Friend username" placeholder="Add by username" value={handle} onChange={e=>setHandle(e.target.value)} required maxLength={21} autoCapitalize="none" autoCorrect="off"/>
+   <input aria-label="Friend username" placeholder="Friend username" value={handle} onChange={e=>setHandle(e.target.value)} required maxLength={21} autoCapitalize="none" autoCorrect="off"/>
    <button className="btn" disabled={pending} aria-label="Send friend request"><UserPlus size={18}/> Add</button>
    <button type="button" className="round" disabled={pending} aria-label="Refresh friends" onClick={()=>void action({kind:"social",op:"list"})}><RefreshCw/></button>
   </form>

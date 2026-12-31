@@ -20,6 +20,9 @@ export const power: Record<string, string> = {
 };
 export type Settings = {
   max: number;
+  /** Optional for rooms created before configurable decks. */
+  decks?: number;
+  jokers?: number;
   seconds: number;
   games: number;
   minimum: number;
@@ -28,6 +31,8 @@ export type Settings = {
 };
 export const defaults: Settings = {
   max: 6,
+  decks: 1,
+  jokers: 2,
   seconds: 5,
   games: 5,
   minimum: 5,

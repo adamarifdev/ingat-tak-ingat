@@ -49,16 +49,17 @@ function hideLanding(key?:string) {
 function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duration = 480, landing?:string) {
   const node = document.createElement("div");
   const back=card==="?", joker=rank(card)==="X";
-  node.className = "flyingCard " + (back ? "flyingBack" : red(card) ? "flyingRed" : "");
+  node.className = "flyingCard " + (back ? "flyingBack" : joker ? "jokerFace" + (Number(card.slice(1)) % 2 === 0 ? " redJoker" : "") : red(card) ? "flyingRed" : "");
   node.setAttribute("aria-hidden", "true");
-  const middle=document.createElement("b");
-  middle.textContent=back?"♥":joker?"★":suits[card.at(-1)!]||rank(card);
+  const middle=document.createElement(joker?"span":"b");
+  if(joker) middle.className="jesterArt";
+  else middle.textContent=back?"♥":suits[card.at(-1)!]||rank(card);
   node.appendChild(middle);
   if(!back){
     for (const pos of ["first","last"]) {
       const corner=document.createElement("small");
-      corner.className=pos;
-      corner.textContent=joker?"Joker":rank(card);
+      corner.className=pos+(joker?" jokerCorner":"");
+      corner.textContent=joker?"JOKER":rank(card);
       node.appendChild(corner);
     }
   }

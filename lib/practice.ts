@@ -1,7 +1,7 @@
 import { act, check, deck, join, lobby, shuffle, tick, view, type Room } from "./engine";
 import { rank, value, type Play, type Profile } from "./cards";
 
-export type PracticeOptions = { bots: number; memory: boolean; extraDeck: boolean };
+export type PracticeOptions = { bots: number; memory: boolean; extraDeck: boolean; decks?: number; jokers?: number };
 export type Tester = Profile & { practiceBots: string[] };
 
 export function newPractice(me: Tester, options: PracticeOptions, now: number) {
@@ -14,12 +14,13 @@ export function newPractice(me: Tester, options: PracticeOptions, now: number) {
   const r = lobby(player);
   r.settings.max = options.bots + 1;
   r.settings.games = 1;
+  r.settings.decks = options.decks ?? (options.extraDeck ? 2 : 1);
+  r.settings.jokers = options.jokers ?? (options.extraDeck ? 4 : 2);
   practiceBots.slice(0, options.bots).forEach((name, i) => {
     const id = "bot-" + (i + 1);
     join(r, { id, name, handle: id, avatar: "", ready: true });
   });
   act(r, me.id, { kind: "start" }, now);
-  if (options.extraDeck) r.stock = shuffle([...r.stock, ...deck()]);
   for (const bot of r.players.slice(1)) {
     act(r, bot.id, { kind: "remember", slots: [0, 1] }, now);
   }
