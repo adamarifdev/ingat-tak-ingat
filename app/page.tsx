@@ -510,6 +510,7 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
+  useEffect(()=>{if(page==="Friends" && matchInProgress(snap?.board.phase))setPage("");},[page,snap?.board.phase]);
   useEffect(() => {
     if (!room || !db) return;
     let connected = false;

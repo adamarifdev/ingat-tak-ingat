@@ -50,7 +50,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     await rpc("home");
     return (await rpc("profile", { handle: name, name })).me;
   }
-  const social = async (op:string,args:object={},key=cap)=>(await db.query<{data:any}>("select public.iti_social($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
+  const social = async (op:string,args:object={},key:string=cap)=>(await db.query<{data:any}>("select public.iti_social($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   const A = await register(a, "amy");
   const r = lobby({ ...A, ready: false });
   const code = "0042",
