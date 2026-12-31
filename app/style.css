@@ -959,3 +959,50 @@ details {
     font-size: 13px;
   }
 }
+.welcome:has(.account) {
+  padding: 0;
+}
+.welcome:has(.account) .cat {
+  width: min(65vw, 35svh, 335px);
+}
+.welcome:has(.account) h1 {
+  font-size: min(11vw, 8svh, 78px);
+}
+.welcome:has(.account) p {
+  margin: 14px 0 6px;
+  font-size: clamp(14px, 2vw, 18px);
+}
+.account {
+  width: min(86vw, 350px);
+  text-align: left;
+}
+.account label {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.account input {
+  background: #042e27a6;
+  padding: 11px 15px;
+}
+.account input::placeholder {
+  color: #a1c8bd;
+}
+.account .btn {
+  width: 100%;
+  margin: 18px 0 12px;
+  padding: 12px;
+}
+.account .ghost,
+.welcome:has(.account) .learn {
+  margin: 0 auto;
+  font-size: 15px;
+  padding: 8px 12px;
+}
+@media (max-height: 720px) {
+  .welcome:has(.account) .cat {
+    width: 145px;
+  }
+  .stage:has(.account) {
+    padding: 4px 0;
+  }
+}

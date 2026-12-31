@@ -7,7 +7,7 @@ import { act, join, lobby, tick } from "../lib/engine";
 test("PostgreSQL authorization, RLS, parties, conflict detection, results and rate limits", async () => {
   const db = new PGlite();
   const cap = randomUUID();
-  await db.exec(`create role anon;create role authenticated;
+  await db.exec(`create role service_role;create role anon;create role authenticated;
  create schema auth;
  create table auth.users(id uuid primary key,raw_app_meta_data jsonb,banned_until timestamptz,deleted_at timestamptz);
  create table auth.sessions(id uuid primary key,user_id uuid);
@@ -16,13 +16,14 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
  create function auth.jwt() returns jsonb language sql as $$select current_setting('test.jwt')::jsonb$$;
  create publication supabase_realtime;`);
   await db.exec(readFileSync("supabase/001_game.sql", "utf8"));
+  await db.exec(readFileSync("supabase/002_password.sql", "utf8"));
   await db.query(
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
   );
   const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
-  async function as(id: string, method = "oauth") {
-    await db.exec(`reset role;insert into auth.users values('${id}','{"provider":"google"}') on conflict do nothing;
+  async function as(id: string, method = "password") {
+    await db.exec(`reset role;insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : "carl"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
  set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -34,7 +35,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
         JSON.stringify(args),
       ])
     ).rows[0].data;
-  await as(a, "password");
+  await as(a, "oauth");
   await assert.rejects(rpc("home"), /access denied/);
   await as(a);
   await assert.rejects(rpc("home", {}, "wrong"), /access denied/);
@@ -59,10 +60,11 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     1,
   );
   const B = await register(b, "bob");
-  await assert.rejects(
-    rpc("profile", { name: "bob", handle: "amy" }),
-    /duplicate key/,
+  assert.match(
+    (await rpc("profile", { name: "bob", handle: "amy" })).error,
+    /permanent/,
   );
+  assert.equal(B.handle, "bob");
   assert.equal(
     (await db.query("select * from public.iti_changes")).rows.length,
     0,

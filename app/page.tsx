@@ -10,6 +10,7 @@ import {
   Plus,
   KeyRound,
   ArrowLeft,
+  ArrowRight,
   UserRound,
   Volume2,
   Smartphone,
@@ -33,7 +34,7 @@ const db =
         },
       })
     : null;
-type Me = Profile & { google: string };
+type Me = Profile;
 export type Snapshot = {
   board: Board;
   room: string;
@@ -93,28 +94,6 @@ function metric(p: Stat | undefined, k: string) {
       ? "—"
       : "0" + (k.endsWith("Rate") ? "%" : "")
     : p[k] + (k.endsWith("Rate") ? "%" : "");
-}
-function Google() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-      <path
-        fill="#4285F4"
-        d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.08 5.08 0 0 1-2.2 3.32v2.76h3.56C21.39 18.42 22.6 15.6 22.6 12.25Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.22 1.04-3.72 1.04-2.86 0-5.28-1.93-6.15-4.53H2.17v2.84A11 11 0 0 0 12 23Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.85 14.09A6.61 6.61 0 0 1 5.5 12c0-.73.13-1.43.35-2.09V7.07H2.17A11 11 0 0 0 1 12c0 1.77.42 3.45 1.17 4.93Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.83 6.07l3.68 2.84C6.72 7.31 9.14 5.38 12 5.38Z"
-      />
-    </svg>
-  );
 }
 function Guide() {
   return (
@@ -212,18 +191,8 @@ export default function Page() {
     syncing = useRef(false),
     queued = useRef(false);
   const user = session?.user.id;
-  const [provider, setProvider] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!db || user) return;
-    const refresh = () =>
-      fetch("/api/game", { cache: "no-store" })
-        .then((r) => r.json())
-        .then((d) => setProvider(d.google === true))
-        .catch(() => setProvider(false));
-    void refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [user]);
+  const [register, setRegister] = useState(false);
+  const [working, setWorking] = useState(false);
   useEffect(() => {
     if ("serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -235,8 +204,6 @@ export default function Page() {
       sessionStorage.invite = invite;
       setCode(invite);
     }
-    if (q.has("error") || location.hash.includes("error="))
-      setMsg("Google sign-in didn’t finish. Please try again.");
     if (!db) {
       setReady(true);
       return;
@@ -404,14 +371,56 @@ export default function Page() {
     const t = setTimeout(sync, Math.max(80, deadline - snap.now + 100));
     return () => clearTimeout(t);
   }, [snap]);
-  async function login() {
-    if (!db) return setMsg("Google sign-in is waiting for server setup.");
-    const { data, error: err } = await db.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: location.origin + "/", skipBrowserRedirect: true },
-    });
-    if (data.url && !err) location.assign(data.url);
-    else setMsg("Could not connect to Google.");
+  async function authenticate(form: HTMLFormElement) {
+    if (!db || working) return;
+    const fields = new FormData(form);
+    setWorking(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: fields.get("username"),
+          password: fields.get("password"),
+          action: register ? "register" : "login",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMsg(data.error || "Please try again.");
+        return;
+      }
+      const { error } = await db.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      });
+      if (error) setMsg("Session expired. Please sign in again.");
+      else {
+        setRegister(false);
+        setPage("");
+      }
+    } catch {
+      setMsg("Could not connect. Try again.");
+    } finally {
+      setWorking(false);
+    }
+  }
+  async function changePassword(form: HTMLFormElement) {
+    if (!db || working) return;
+    const password = String(new FormData(form).get("password"));
+    if (new TextEncoder().encode(password).length > 72)
+      return setMsg("Password is too long.");
+    setWorking(true);
+    try {
+      const { error } = await db.auth.updateUser({ password });
+      if (!error) form.reset();
+      setMsg(error ? error.message : "Password updated.");
+    } catch {
+      setMsg("Could not update password.");
+    } finally {
+      setWorking(false);
+    }
   }
   function open(p: string) {
     setPage(p);
@@ -530,19 +539,68 @@ export default function Page() {
               Ingat <em>Tak</em> Ingat
             </h1>
             <p>Remember your cards. Mess with your friends.</p>
-            <button
-              className="google"
-              disabled={!ready || !provider}
-              onClick={login}
+            <form
+              className="account"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void authenticate(e.currentTarget);
+              }}
             >
-              <Google />
-              Continue with Google
-            </button>
-            {(!url || !key || provider === false) && (
-              <small className="mt-4">
-                Preview · Google sign-in is awaiting setup
-              </small>
-            )}
+              <label>
+                Username
+                <input
+                  required
+                  name="username"
+                  autoComplete="username"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  minLength={3}
+                  maxLength={20}
+                  pattern="[A-Za-z0-9_]{3,20}"
+                  title="3–20 letters, numbers or underscores"
+                  placeholder="Your username"
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  required
+                  name="password"
+                  type="password"
+                  autoComplete={register ? "new-password" : "current-password"}
+                  minLength={8}
+                  maxLength={72}
+                  placeholder={
+                    register ? "At least 8 characters" : "Your password"
+                  }
+                />
+              </label>
+              {register && (
+                <small>Save your password. There’s no email reset.</small>
+              )}
+              <button className="btn" disabled={!ready || !db || working}>
+                {working
+                  ? "Please wait…"
+                  : register
+                    ? "Create account"
+                    : "Sign in"}
+                <ArrowRight />
+              </button>
+              <button
+                className="ghost"
+                type="button"
+                disabled={working}
+                onClick={() => {
+                  setRegister(!register);
+                  setMsg("");
+                }}
+              >
+                {register
+                  ? "Already playing? Sign in"
+                  : "New here? Create account"}
+              </button>
+            </form>
             <button className="ghost learn" onClick={() => open("How to play")}>
               <BookOpen />
               How to play
@@ -574,6 +632,7 @@ export default function Page() {
                   Username
                   <input
                     name="handle"
+                    readOnly
                     defaultValue={me.handle || ""}
                     placeholder="e.g. adamarif"
                     pattern="[A-Za-z0-9_]{3,20}"
@@ -592,21 +651,35 @@ export default function Page() {
                     maxLength={30}
                   />
                 </label>
-                <label>
-                  Profile picture
-                  <select
-                    name="avatar"
-                    defaultValue={me.avatar ? "google" : "initials"}
-                  >
-                    <option value="google">Google picture</option>
-                    <option value="initials">Initials</option>
-                  </select>
-                </label>
                 <button className="btn" disabled={pending}>
                   <Check />
                   Save profile
                 </button>
               </form>
+              <details>
+                <summary>Change password</summary>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void changePassword(e.currentTarget);
+                  }}
+                >
+                  <label>
+                    New password
+                    <input
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      maxLength={72}
+                    />
+                  </label>
+                  <button className="btn" disabled={working}>
+                    Update password
+                  </button>
+                </form>
+              </details>
               {me.handle && (
                 <div className="stats">
                   {Object.entries(labels).map(([k, v]) => (

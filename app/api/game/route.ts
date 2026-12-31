@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   try {
     const auth = req.headers.get("authorization");
     if (!auth?.startsWith("Bearer "))
-      return respond({ error: "Please sign in with Google." }, 401);
+      return respond({ error: "Please sign in." }, 401);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
       key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       cap = process.env.GAME_CAPABILITY;
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
               : "Please try again or refresh your current party.",
           );
         if (error.code === "42501" || error.code === "PGRST301")
-          throw new Rule("A valid Google session is required.");
+          throw new Rule("Please sign in again.");
         throw new Error("Database unavailable");
       }
       if (data?.error) throw new Rule(data.error);
@@ -80,7 +80,6 @@ export async function POST(req: Request) {
         await rpc("profile", {
           handle: a.handle.toLowerCase(),
           name: a.name.trim(),
-          avatar: a.avatar === "google" ? "google" : "",
         }),
       );
     }
@@ -185,25 +184,5 @@ export async function POST(req: Request) {
       { error: "Could not reach the game. Reconnect and try again." },
       503,
     );
-  }
-}
-
-// This checks public provider availability only. Never return project keys or session data.
-export async function GET() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key || !process.env.GAME_CAPABILITY)
-    return respond({ google: false, connected: false });
-  try {
-    const res = await fetch(url + "/auth/v1/settings", {
-      headers: { apikey: key },
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 30 },
-    });
-    if (!res.ok) return respond({ google: false, connected: false }, 503);
-    const { external } = await res.json();
-    return respond({ google: external?.google === true, connected: true });
-  } catch {
-    return respond({ google: false, connected: false }, 503);
   }
 }
