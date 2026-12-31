@@ -100,6 +100,7 @@ export type Room = {
   dare: string;
   last: TableEvent | null;
   events?: TableEvent[];
+  clientBuilds?: Record<string, string>;
 };
 export function lobby(me: Profile): Room {
   return {
@@ -349,6 +350,7 @@ export function act(r: Room, id: string, a: Play, t: number) {
     if (r.game < r.settings.games) return start(r);
     const fresh = lobby(p);
     fresh.settings = r.settings;
+    fresh.clientBuilds = r.clientBuilds;
     fresh.players = r.players.map((q) =>
       seat({
         id: q.id,

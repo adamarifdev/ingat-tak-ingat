@@ -24,6 +24,7 @@ import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import { FitStage, Paged } from "./viewport";
+import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db =
@@ -66,6 +67,7 @@ type Payload = Partial<Snapshot> & {
   stats?: Stat[];
   history?: Past[];
   error?: string;
+  updateRequired?: boolean;
   left?: boolean;
 };
 const categories: Record<string, string> = {
@@ -209,6 +211,62 @@ export default function Page() {
   const user = session?.user.id;
   const [register, setRegister] = useState(false);
   const [working, setWorking] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [membershipKnown, setMembershipKnown] = useState(false);
+  const [activeRoom, setActiveRoom] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const lastVersionCheck = useRef(0);
+  const checkingVersion = useRef(false);
+  useEffect(() => {
+    let disposed = false;
+    async function checkVersion() {
+      if (document.hidden || !navigator.onLine || checkingVersion.current) return;
+      if (Date.now() - lastVersionCheck.current < 15000) return;
+      lastVersionCheck.current = Date.now();
+      checkingVersion.current = true;
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!disposed && typeof data.build === "string" && data.build !== GAME_BUILD)
+          setUpdateAvailable(true);
+      } catch { /* Offline is not an update. */ }
+      finally { checkingVersion.current = false; }
+    }
+    void checkVersion();
+    const timer = setInterval(() => { if (!ref.current) void checkVersion(); }, 60000);
+    window.addEventListener("online", checkVersion);
+    window.addEventListener("pageshow", checkVersion);
+    document.addEventListener("visibilitychange", checkVersion);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+      window.removeEventListener("online", checkVersion);
+      window.removeEventListener("pageshow", checkVersion);
+      document.removeEventListener("visibilitychange", checkVersion);
+    };
+  }, []);
+  const deferredUpdate = matchInProgress(snap?.board.phase) || (!!session && (!membershipKnown || (activeRoom && !snap)));
+  async function restartGame() {
+    if (deferredUpdate || busy.current || syncing.current || working || restarting) return;
+    setRestarting(true);
+    try {
+      // Verify the latest server-side room state immediately before restarting.
+      if (session) {
+        const d = await request("sync");
+        if (d.board || d.left) accept(d);
+        if (matchInProgress(d.board?.phase)) {
+          setRestarting(false);
+          return;
+        }
+      }
+      // The service worker is network-first; reload retains Supabase login and seat.
+      location.reload();
+    } catch {
+      setRestarting(false);
+      setMsg("Reconnect before restarting the game.");
+    }
+  }
   useEffect(() => {
     if ("serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -230,6 +288,8 @@ export default function Page() {
       if (!s) {
         setPage("");
         setMe(undefined);
+        setMembershipKnown(false);
+        setActiveRoom(false);
         ref.current = undefined;
         setSnap(undefined);
       } else if (event === "SIGNED_IN") history.replaceState(null, "", "/");
@@ -250,15 +310,20 @@ export default function Page() {
       headers: {
         Authorization: "Bearer " + token,
         "Content-Type": "application/json",
+        "X-Game-Build": GAME_BUILD,
       },
       body: JSON.stringify({ ...extra, kind }),
     });
     const data = await res.json();
+    const serverBuild = res.headers.get("X-Game-Build");
+    if ((serverBuild && serverBuild !== GAME_BUILD) || data.updateRequired) setUpdateAvailable(true);
     if (!res.ok || data.error) throw Error(data.error || "Please try again.");
     return data;
   }
   function accept(d: Payload) {
     if (d.left) {
+      setMembershipKnown(true);
+      setActiveRoom(false);
       ref.current = undefined;
       setSnap(undefined);
       setPage("");
@@ -274,6 +339,8 @@ export default function Page() {
     const next = { ...d, received: Date.now() } as Snapshot;
     ref.current = next;
     setSnap(next);
+    setMembershipKnown(true);
+    setActiveRoom(true);
   }
   async function sync() {
     if (syncing.current || busy.current) {
@@ -296,7 +363,8 @@ export default function Page() {
     }
   }
   async function send(a: Play | { kind: string; [k: string]: unknown }) {
-    if (busy.current) return;
+    if (busy.current || restarting) return;
+    if (updateAvailable && needsCurrentBuild(a.kind)) { setMsg(UPDATE_MESSAGE); return; }
     setMsg("");
     busy.current = true;
     setPending(true);
@@ -310,6 +378,8 @@ export default function Page() {
       });
       if (d.me) {
         setMe(d.me);
+        setMembershipKnown(true);
+        setActiveRoom(!!d.active);
         setPage(
           !d.me.handle
             ? "My profile"
@@ -872,6 +942,11 @@ export default function Page() {
           <span />♣ <i>♥</i> <Spade fill="currentColor" /> <i>♦</i>
           <span />
         </footer>
+      )}
+      {updateAvailable && (
+        <div className={"gameUpdate" + (deferredUpdate ? " updateDeferred" : "")} role="status">
+          {deferredUpdate ? <span>Update available · Restart after this match</span> : <button className="btn" disabled={pending || working || restarting} onClick={() => void restartGame()}>{restarting ? "Restarting…" : UPDATE_MESSAGE}</button>}
+        </div>
       )}
       {msg && (
         <div role="status" className="toast" onClick={() => setMsg("")}>

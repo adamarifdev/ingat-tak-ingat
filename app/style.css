@@ -1293,3 +1293,9 @@ main > header { margin: 0 auto; }
   .fanGame .rivalChip .avatar { width: 19px; height: 19px; }
   .fanGame .rivalChip > span:not(.avatar) { min-width: 0; }
 }
+
+/* Update notice is part of the fixed layout, never covers the active cards. */
+.gameUpdate { flex: none; align-self: center; z-index: 10; max-width: 100%; text-align: center; color: var(--gold); font-size: 12px; padding: 3px 0; }
+.gameUpdate .btn { font-size: 13px; padding: 8px 16px; min-height: 36px; border-radius: 99px; margin: 0 auto; }
+.gameUpdate.updateDeferred { line-height: 1.25; padding: 2px 8px; border: 1px solid #ffcb5660; border-radius: 12px; background: #073d34; }
+@media (orientation: landscape) and (max-height: 520px) { .gameUpdate { font-size: 10px; padding: 1px 6px; } .gameUpdate .btn { min-height: 28px; padding: 4px 10px; font-size: 11px; } }

@@ -11,6 +11,7 @@ import {
   type Room,
 } from "../../../lib/engine";
 import type { Profile } from "../../../lib/cards";
+import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild, outdatedPlayers, recordBuild } from "../../../lib/game-version";
 export const runtime = "nodejs";
 const respond = (body: unknown, status = 200) =>
   Response.json(body, {
@@ -18,6 +19,7 @@ const respond = (body: unknown, status = 200) =>
     headers: {
       "Cache-Control": "private, no-store, max-age=0",
       Vary: "Authorization",
+      "X-Game-Build": GAME_BUILD,
     },
   });
 export async function POST(req: Request) {
@@ -34,6 +36,9 @@ export async function POST(req: Request) {
       return respond({ error: "Request too large." }, 413);
     const a = await req.json();
     check(a && typeof a.kind === "string" && JSON.stringify(a).length < 16000);
+    const clientBuild = req.headers.get("x-game-build");
+    if (needsCurrentBuild(a.kind) && clientBuild !== GAME_BUILD)
+      return respond({ error: UPDATE_MESSAGE, updateRequired: true }, 409);
     const sb = createClient(url, key, {
       auth: {
         persistSession: false,
@@ -125,7 +130,7 @@ export async function POST(req: Request) {
         try {
           return send(
             await rpc("create", {
-              body: lobby(profile(me)),
+              body: { ...lobby(profile(me)), clientBuilds: { [me.id]: GAME_BUILD } },
               network,
               code: String(randomInt(10000)).padStart(4, "0"),
             }),
@@ -155,9 +160,20 @@ export async function POST(req: Request) {
         now = Date.now();
       // Closing is intentional even if a memory/peek timer expired meanwhile.
       const progressed = a.kind === "close" ? false : tick(r, now);
+      // Existing live rounds keep accepting their old clients. At safe
+      // boundaries, every seated client reports its actual loaded release.
+      const buildChange = !matchInProgress(r.phase) || a.kind === "join"
+        ? recordBuild(r.clientBuilds, d.actor, clientBuild)
+        : undefined;
+      if (buildChange) r.clientBuilds = buildChange;
+      if (needsCurrentBuild(a.kind)) {
+        const old = outdatedPlayers(r.players, r.clientBuilds, GAME_BUILD);
+        if (old.length) return respond({ error: "Waiting for players to restart and update: " + old.join(", ") }, 409);
+      }
       if (a.kind === "join") join(r, profile(d.profile));
-      else if (!progressed) {
-        if (a.kind === "sync") return send(d);
+      else if (!progressed && a.kind === "sync") {
+        if (!buildChange) return send(d);
+      } else if (!progressed) {
         // Different players may choose their two cards simultaneously. Never rebase a normal turn.
         const concurrentMemory =
           a.kind === "remember" &&
