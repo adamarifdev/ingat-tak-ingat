@@ -1,22 +1,44 @@
-// Seats are ordered clockwise relative to the local player, not by score.
-export const RIVALS_PER_TABLE = 5;
-export function clockwiseRivals<T extends {id:string}>(players: T[], self: string): T[] {
-  const i = players.findIndex(p => p.id === self);
-  if (i < 0) return players.filter(p => p.id !== self);
-  return [...players.slice(i+1), ...players.slice(0,i)];
+// Board order follows the engine's turn order. Rotate it so seat zero is south.
+export function seatedPlayers<T extends { id: string }>(players: T[], self: string) {
+  const start = players.findIndex(p => p.id === self);
+  return start > 0 ? [...players.slice(start), ...players.slice(0, start)] : players;
 }
-const positions = [
-  [],
-  ["top"],
-  ["left","right"],
-  ["left","top","right"],
-  ["left","topLeft","topRight","right"],
-  ["left","topLeft","top","topRight","right"],
-] as const;
-export function seatPositions(count: number): readonly string[] {
-  return positions[Math.min(RIVALS_PER_TABLE, Math.max(0, count))];
-}
-// The overview is intentionally read-only and face-down, even during a private peek.
-export function hiddenSlots(cards: (string|null)[]): ("?"|null)[] {
+
+export function hiddenSlots(cards: (string | null)[]): ("?" | null)[] {
   return cards.map(c => c ? "?" : null);
+}
+
+// All dimensions are relative to a 1600 x 1000 playing surface. The felt is
+// circular. Give upright nameplates extra room outside its left and right rail.
+export function tableLayout(count: number) {
+  // Slightly tighten the arcs across the top and bottom of crowded tables
+  // to leave enough vertical space at the sides. Mirror across the centre.
+  const arc = count === 13 ? [0, 25, 56, 83, 109, 139, 166]
+    : count === 12 ? [0, 28, 63, 90, 117, 152, 180]
+    : undefined;
+  const height = count <= 6 ? 222 : count <= 8 ? 214 : count <= 10 ? 180 : 158;
+  const width = height * 1.58;
+  const rx = count <= 6 ? 508 : count <= 10 ? 572 : 645;
+  const ry = 492 - height / 2;
+  const seats = Array.from({ length: count }, (_, i) => {
+    const angle = arc
+      ? arc[Math.min(i, count - i)] * Math.PI / 180 * (i > count / 2 ? -1 : 1)
+      : (2 * Math.PI * i) / count;
+    return { x: -Math.sin(angle) * rx, y: Math.cos(angle) * ry };
+  });
+  return { seats, width, height };
+}
+
+// Fit every original index, including holes, in a row-major grid. Maximize
+// the size of each individual card instead of shrinking every player's hand.
+export function slotGrid(count: number) {
+  let size = 0, columns = 1;
+  for (let n = 1; n <= count; n++) {
+    const candidate = Math.min(1.46 / (1.12 * n), .56 / (1.5 * Math.ceil(count / n)));
+    if (candidate > size) {
+      size = candidate;
+      columns = n;
+    }
+  }
+  return { columns, size };
 }

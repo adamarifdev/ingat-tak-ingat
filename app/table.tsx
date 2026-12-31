@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { memo, useEffect, useState, type CSSProperties } from "react";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
-import { clockwiseRivals, hiddenSlots, RIVALS_PER_TABLE, seatPositions } from "../lib/table-overview";
+import { useTableCamera } from "./table-camera";
+import { hiddenSlots, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
   rank,
   face,
@@ -41,8 +42,9 @@ type Props = {
   pending: boolean;
   notify: (s: string) => void;
 };
-export function Avatar({ p }: { p: Pick<Profile, "name" | "avatar"> }) {
-  return p.avatar ? (
+export function Avatar({ p, localOnly = false }: { p: Pick<Profile, "name" | "avatar">; localOnly?: boolean }) {
+  // Don't download off-page profile photos when opening the table.
+  return p.avatar && (!localOnly || p.avatar.startsWith("data:")) ? (
     <img
       className="avatar"
       src={p.avatar}
@@ -58,7 +60,7 @@ function Card({ c, show = false }: { c: string | null; show?: boolean }) {
   if (c === "?")
     return (
       <span className="card hiddenCard" aria-label="Hidden card">
-        <b>♥</b>
+        <b aria-hidden="true" />
       </span>
     );
   return (
@@ -383,59 +385,78 @@ function Results({ snap, id, send, pending }: Props) {
     </section>
   );
 }
-function OverviewSeat({p, snap, self = false, position}: {p: Seat; snap: Snapshot; self?: boolean; position: string}) {
-  const b = snap.board, active = b.actor === p.id, knocked = b.knocker === p.id;
-  return <article className={"overviewSeat overview-" + position + (active ? " overviewActive" : "")}>
-    <div className="overviewSeatMeta">
-      <Avatar p={p} />
-      <div className="overviewPlayerInfo">
-        <b>{self ? "You" : p.name}</b>
-        <small>{p.total} pts · {p.turns} turns{knocked ? " · Knocked" : ""}</small>
+function OverviewSeat({ p, self, online, active, knocked, x, y }: {
+  p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
+  x: number; y: number;
+}) {
+  const { columns, size } = slotGrid(p.cards.length);
+  const status = online ? "Connected" : "Disconnected";
+  const compact = String(p.total).length + String(p.turns).length > 3;
+  return <article
+    className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")}
+    aria-label={p.name + (self ? " (you)" : "") + (active ? ", current turn" : "")}
+    style={{
+      left: 50 + x / 16 + "%", top: 50 + y / 10 + "%",
+      "--out-x": x * .035 + "cqh", "--out-y": (y - 300) * .035 + "cqh",
+    } as CSSProperties}>
+    <div className="seatPlate" />
+    <div className="seatInfo">
+      <span className="seatPortrait" aria-label={status} title={status}>
+        <Avatar p={p} localOnly />
+        <i className={online ? "connected" : "disconnected"} />
+      </span>
+      <div className="seatDetails">
+        <b title={p.name}>{self ? "You · " : ""}{p.name}</b>
+        <small className={compact ? "shortStats" : undefined} aria-label={`${p.total} points, ${p.turns} turns`}>
+          {compact ? `${p.total}p · ${p.turns}t` : `${p.total} pts · ${p.turns} turns`}
+        </small>
       </div>
-      <span className="overviewCount" aria-label={p.cards.filter(Boolean).length + " cards"}>{p.cards.filter(Boolean).length}</span>
-      {!snap.live.includes(p.id) && !self && <span className="overviewOffline" title="Disconnected" aria-label="Disconnected">○</span>}
+      {knocked && <Hand className="seatKnock" aria-label="Knocked" />}
     </div>
-    <Paged label="Slots" perPage={6} items={hiddenSlots(p.cards).map((c,i) => <div className="overviewSlot" key={i} aria-label={"Slot " + (i+1) + (c ? ", hidden card" : ", empty")}>
-      <Card c={c}/><small>{i+1}</small>
-    </div>)}/>
+    <div className="seatSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
+      {hiddenSlots(p.cards).map((card, i) => (
+        <span key={i} data-slot={i} className={"overviewSlot" + (card ? "" : " vacant")}
+          aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`}>
+          <span>{i + 1}</span>
+        </span>
+      ))}
+    </div>
   </article>;
 }
-function TableOverview({snap,id,back}: {snap: Snapshot; id: string; back: () => void}) {
-  const b = snap.board, me = b.players.find(p => p.id === id)!;
-  const rivals = clockwiseRivals(b.players,id);
-  const [page,setPage] = useState(0);
-  const pages = Math.max(1,Math.ceil(rivals.length/RIVALS_PER_TABLE));
-  const current = Math.min(page,pages-1);
-  const visible = rivals.slice(current*RIVALS_PER_TABLE,(current+1)*RIVALS_PER_TABLE);
-  const positions = seatPositions(visible.length);
-  const actor = b.players.find(p=>p.id===b.actor);
+
+const TableOverview = memo(function TableOverview({snap,id,back,transitioning}: {
+  snap: Snapshot; id: string; back: () => void; transitioning: boolean;
+}) {
+  const b = snap.board;
+  const players = seatedPlayers(b.players, id);
+  const { seats, height } = tableLayout(players.length);
+  const actor = players.find(p => p.id === b.actor);
   return <div className="tableOverview">
     <div className="overviewHeader">
-      <button autoFocus className="overviewBack ghost" onClick={back}><ArrowLeft/> Back to my cards</button>
-      <b>Table view</b>
-      <span>Game {b.game}/{b.settings.games} · Party {snap.code}</span>
+      <button className="overviewBack ghost" disabled={transitioning} onClick={back}><ArrowLeft/> Back to My Cards</button>
+      <b>Game {b.game} / {b.settings.games} · {players.length} players</b>
+      <span>Party {snap.code}</span>
     </div>
     <div className="overviewBoard">
-      {visible.map((p,i)=><OverviewSeat key={p.id} p={p} snap={snap} position={positions[i]}/>)}
-      <div className="overviewCenter">
-        <span className="overviewTurn" aria-live="polite">{b.actor === id ? "Your turn" : actor ? actor.name + "’s turn" : "Memorization"}{b.knocker ? " · Final turns" : ""}</span>
-        <div className="overviewPiles">
-          <div><Card c={b.stock ? "?" : null}/><small>Deck · {b.stock}</small></div>
-          <div><Card c={b.top}/><small>Main pile</small></div>
+      <div className="seatRing" style={{ "--seat-height": height / 10 + "cqh" } as CSSProperties}>
+        <div className="overviewSurface">
+          <div className="overviewCenter">
+            <b aria-live="polite">{b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
+            <div className="overviewPiles">
+              <div><Card c={b.stock ? "?" : null}/><small>Deck · {b.stock}</small></div>
+              <div><Card c={b.top}/><small>Main pile</small></div>
+            </div>
+            {b.knocker && <small>Final turns · {b.finalTurns}</small>}
+          </div>
         </div>
+        {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
+          online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker}
+          {...seats[i]} />)}
       </div>
-      <OverviewSeat p={me} snap={snap} self position="self"/>
-    </div>
-    <div className="overviewFooter">
-      <span>Hidden cards · numbered slots · total points</span>
-      {pages > 1 && <div className="overviewPages">
-        <button className="round" disabled={current===0} aria-label="Previous players" onClick={()=>setPage(current-1)}><ArrowLeft/></button>
-        <small>Players {current+1}/{pages}</small>
-        <button className="round" disabled={current===pages-1} aria-label="Next players" onClick={()=>setPage(current+1)}><ArrowRight/></button>
-      </div>}
     </div>
   </div>;
-}
+});
+
 export function Table(props: Props) {
   const { snap, id, send, pending } = props,
     b = snap.board;
@@ -443,7 +464,6 @@ export function Table(props: Props) {
     [target, setTarget] = useState<{ other: string; slot: number }>(),
     [using, setUsing] = useState(false);
   const [opponent, setOpponent] = useState<string>();
-  const [overview, setOverview] = useState(false);
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
@@ -454,9 +474,8 @@ export function Table(props: Props) {
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
   const overviewAllowed = b.phase === "draw" || b.phase === "held";
-  const showOverview = overview && overviewAllowed;
-  useTableMotion(b, id, !showOverview);
-  useEffect(() => { if (!overviewAllowed) setOverview(false); }, [overviewAllowed, b.gameId]);
+  const camera = useTableCamera(overviewAllowed, b.gameId);
+  useTableMotion(b, id, !camera.visible);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   const actionLabel = event ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
@@ -607,8 +626,8 @@ export function Table(props: Props) {
           <b>{countdown(me.until)}s left to memorize</b>
         )}
       </section>
-      <section className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (showOverview ? " viewingTable" : "")}>
-        {showOverview ? <TableOverview snap={snap} id={id} back={() => setOverview(false)}/> : <>
+      <div className="matchScene" ref={camera.scene} data-view={camera.view}>
+      <section inert={camera.visible} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
           <b>
             Game {b.game} / {b.settings.games}
@@ -617,7 +636,7 @@ export function Table(props: Props) {
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
           </span>
           <div className="gameMetaActions">
-          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => {setOpponent(undefined);setOverview(true);}}><LayoutGrid size={16}/> View Table</button>}
+          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => {setOpponent(undefined);camera.open();}}><LayoutGrid size={16}/> View Table</button>}
           {b.host === id && (
             <button className="ghost" aria-label="Close party" title="Close party" disabled={pending} onClick={() => confirm("End this unfinished game and close the party for everyone?") && send({ kind: "close" })}>
               <LogOut size={18} />
@@ -807,8 +826,9 @@ export function Table(props: Props) {
             ))}/></div>
           </details>
         )}
-        </>}
       </section>
+      {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"} />}
+      </div>
     </>
   );
 }
