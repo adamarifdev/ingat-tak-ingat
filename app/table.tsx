@@ -491,7 +491,10 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
         <ArrowLeft/> {focused ? "Back to Table" : "Back to My Cards"}
       </button>
       <b aria-live="polite">{power && b.held
-        ? face(b.held) + (power === "J" ? " · Blind swap" : " · Peek at a card")
+        ? <span className="powerBadge">
+            <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
+            {power === "J" ? "Blind swap" : "Private peek"}
+          </span>
         : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
       <span>Party {snap.code}</span>
     </div>
@@ -549,6 +552,7 @@ export function Table(props: Props) {
   const actor = b.players.find((q) => q.id === b.actor);
   const overviewAllowed = b.phase === "draw" || b.phase === "held";
   const powerDraw = rivalPowerDraw(b, id);
+  const showPowerDraw = !!powerDraw && !using && !own.length;
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
   useTableMotion(b, id, !camera.visible);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
@@ -676,6 +680,7 @@ export function Table(props: Props) {
     if (b.phase === "peek") return mine ? "Private peek · " + countdown(b.deadline) + "s" : "Using a power…";
     if (draw) return guideDraw ? "Tap the deck to draw" : "Draw a card";
     if (!held) return b.phase === "held" ? "Choosing a move…" : "Waiting for their move";
+    if (showPowerDraw) return v === "J" ? "Blind swap with another player" : "Peek at another player’s card";
     if (!using) return "Replace, match or discard your card";
     if (v === "7") return "Pick one of your cards";
     return v === "8" ? "Confirm your peek" : "Choose your card to swap";
@@ -694,7 +699,9 @@ export function Table(props: Props) {
         )}
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
-      <section inert={camera.visible} onClickCapture={camera.cancelAuto} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
+      <section inert={camera.visible} onClickCapture={e => {
+        if ((e.target as Element).closest("button:enabled, summary")) camera.cancelAuto();
+      }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
           <b>
             Game {b.game} / {b.settings.games}
@@ -716,7 +723,10 @@ export function Table(props: Props) {
           <span>{me.turns} {me.turns === 1 ? "turn" : "turns"} · {me.total} pts</span>
         </div>
         <div className="turnPanel" aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
-          <h2 className={mine && !remember ? "turnMine" : ""}>{remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}</h2>
+          <h2 className={mine && !remember ? "turnMine" : ""}>
+            {showPowerDraw ? (v === "J" ? "You drew a Jack" : "You drew an 8")
+              : remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
+          </h2>
           <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
@@ -744,7 +754,7 @@ export function Table(props: Props) {
           </div>
         )}
         {!remember && (
-          <div className={"drawn drawArea" + (held ? " drawReady" : "")} data-card-anchor="held">
+          <div className={"drawn drawArea" + (held ? " drawReady" : "") + (powerDraw ? " powerDraw" : "")} data-card-anchor="held">
             <span className="drawLabel">{mine ? "Your draw" : b.held ? (actor?.name || "Player") + "’s draw" : "Drawn card"}</span>
             <Card c={b.held} />
           </div>

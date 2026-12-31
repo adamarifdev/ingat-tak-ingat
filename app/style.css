@@ -1254,6 +1254,11 @@ main > header { margin: 0 auto; }
   .game.fanGame .piles .card, .game.fanGame .drawArea .card { font-size: var(--table-card); }
   .game.fanGame .drawArea { grid-area: held; width: min(100%, 125px); justify-self: start; align-self: center; padding: 7px; max-width: none; }
   .game.fanGame .drawLabel { font-size: clamp(10px, 1.5vw, 14px); }
+  .game.fanGame .drawArea.powerDraw {
+    --table-card: min(11cqw, calc(32dvh - 46px), 104px);
+    border-color: var(--gold); box-shadow: 0 0 16px #ffcb5644;
+  }
+  .powerDraw .shown small { font-size: .3em; }
   .game.fanGame .myhand { grid-area: cards; position: relative; justify-self: stretch; align-self: stretch; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: none; margin: 0; padding: 8px 0 0; min-height: 0; border: 0; background: none; box-shadow: none; }
   .game.fanGame.memorizing .myhand { grid-column: 1 / -1; padding: 0 12%; }
   .game.fanGame .myhand .hand { margin: 10px 0 0; position: relative; }
@@ -1325,6 +1330,15 @@ main > header { margin: 0 auto; }
     color: var(--mint); font-size: clamp(10px, 3dvh, 16px); line-height: 1.15;
   }
   .overviewHeader > b { color: var(--cream); }
+  .powerBadge {
+    display: flex; align-items: center; gap: .55em; white-space: nowrap;
+    color: var(--gold); font-size: 1.15em;
+  }
+  .powerBadge > span {
+    padding: .18em .32em; border-radius: .23em; font: bold 1.35em/1 Georgia, serif;
+    color: #112f2d; background: var(--cream); box-shadow: 0 2px 4px #001e1880;
+  }
+  .powerBadge > .red { color: #bc252b; }
   .overviewHeader > span { justify-self: end; padding-right: 80px; white-space: nowrap; }
   .overviewHeader .overviewBack {
     justify-self: start; gap: .4em; padding: .55em .8em; color: var(--gold);

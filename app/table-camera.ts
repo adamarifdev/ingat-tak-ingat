@@ -6,27 +6,43 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
   const scene = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>("hand");
   const [targetDraw, setTargetDraw] = useState<string>();
-  const autoZoom = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelAuto = useRef<(() => void) | undefined>(undefined);
   const targeting = !!targetDraw && targetDraw === powerDraw;
   const visible = allowed && view !== "hand" && (!targetDraw || targeting);
 
   function open(selectPlayer = false) {
-    clearTimeout(autoZoom.current);
+    cancelAuto.current?.();
     setTargetDraw(selectPlayer ? powerDraw : undefined);
     setView(current => current === "hand" ? "opening" : current);
   }
 
-  // Let the existing deck-to-hand flight land first. Depend on the draw event
-  // identity, so live scores and presence updates never re-open a dismissed view.
+  // Give the player time to read the face after the face-down flight.
+  // Only a new draw restarts the preview, never a score or presence update.
   useLayoutEffect(() => {
     if (targetDraw && targetDraw !== powerDraw) {
       setTargetDraw(undefined);
       setView("hand");
     }
     if (!powerDraw) return;
-    const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
-    autoZoom.current = setTimeout(() => open(true), delay);
-    return () => clearTimeout(autoZoom.current);
+    const landscape = matchMedia("(orientation: landscape)");
+    const flightMs = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function preview() {
+      clearTimeout(timer);
+      if (!document.hidden && landscape.matches) {
+        timer = setTimeout(() => open(true), flightMs + 2000);
+      }
+    }
+    document.addEventListener("visibilitychange", preview);
+    landscape.addEventListener("change", preview);
+    preview();
+    cancelAuto.current = () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", preview);
+      landscape.removeEventListener("change", preview);
+      cancelAuto.current = undefined;
+    };
+    return cancelAuto.current;
   }, [powerDraw]);
 
   useLayoutEffect(() => {
@@ -134,7 +150,7 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
   return {
     scene, visible, view: visible ? view : "hand",
     open, targeting,
-    cancelAuto: () => clearTimeout(autoZoom.current),
+    cancelAuto: () => cancelAuto.current?.(),
     back: useCallback(() => setView("closing"), []),
   };
 }
