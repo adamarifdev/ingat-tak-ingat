@@ -380,7 +380,7 @@ export default function Page() {
       const d = await request("sync", { room, version: current?.version });
       if (ref.current?.room === room && !busy.current) accept(d);
       else if (busy.current && d.room && typeof d.version === "number" && newerRevision(ref.current?.version, d.version)) {
-        const wanted = wantedRevision.current;
+        const wanted = wantedRevision.current as { room: string; version: number } | undefined;
         if (!wanted || wanted.room !== d.room || wanted.version < d.version)
           wantedRevision.current = { room: d.room, version: d.version };
       }
