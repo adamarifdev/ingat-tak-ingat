@@ -295,6 +295,14 @@ test("Lobby ownership, settings, removal and closure", () => {
   move(r, { kind: "close" }, "b");
   assert.throws(() => join(r, player("d")));
 });
+test("Host can close an unfinished game without scoring; guests cannot", () => {
+  const r = game();
+  const guest = r.players.find((p) => p.id !== r.host)!;
+  assert.throws(() => move(r, { kind: "close" }, guest.id));
+  move(r, { kind: "close" }, r.host);
+  assert.equal(r.phase, "closed");
+  assert.equal(r.outcome.length, 0);
+});
 test("API rejects unauthenticated requests", async () => {
   const res = await POST(
     new Request("https://example.org/api/game", { method: "POST" }),

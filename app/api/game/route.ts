@@ -153,7 +153,8 @@ export async function POST(req: Request) {
       if (d.left) return respond({ left: true });
       const r: Room = d.body,
         now = Date.now();
-      const progressed = tick(r, now);
+      // Closing is intentional even if a memory/peek timer expired meanwhile.
+      const progressed = a.kind === "close" ? false : tick(r, now);
       if (a.kind === "join") join(r, profile(d.profile));
       else if (!progressed) {
         if (a.kind === "sync") return send(d);

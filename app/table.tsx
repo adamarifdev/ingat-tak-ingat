@@ -372,6 +372,11 @@ function Results({ snap, id, send, pending }: Props) {
       ) : (
         <p>Waiting for the host…</p>
       )}
+      {b.host === id && (
+        <button className="ghost" disabled={pending} onClick={() => confirm("Close this party for everyone?") && send({ kind: "close" })}>
+          <LogOut /> Close party
+        </button>
+      )}
     </section>
   );
 }
@@ -529,6 +534,11 @@ export function Table(props: Props) {
           <span className="badge">
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
           </span>
+          {b.host === id && (
+            <button className="ghost" aria-label="Close party" title="Close party" disabled={pending} onClick={() => confirm("End this unfinished game and close the party for everyone?") && send({ kind: "close" })}>
+              <LogOut size={18} />
+            </button>
+          )}
         </div>
         <div className="opponents">
           <Paged label="Opponents" perPage={1} focusIndex={!mine && actor ? b.players.filter(p => p.id !== id).findIndex(p => p.id === actor.id) : undefined} items={b.players

@@ -332,7 +332,7 @@ export default function Page() {
       }
     } catch (e) {
       setMsg((e as Error).message);
-      if (ref.current) queued.current = true;
+      if (ref.current || (e as Error).message === "You are already in a party.") queued.current = true;
     } finally {
       busy.current = false;
       setPending(false);

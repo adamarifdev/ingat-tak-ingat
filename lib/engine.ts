@@ -307,6 +307,12 @@ export function act(r: Room, id: string, a: Play, t: number) {
   const p = member(r, id),
     host = id === r.host,
     k = a.kind;
+  // Explicit host closure is available in every phase; unfinished games are not scored.
+  if (k === "close") {
+    check(host, "Only the host can close the party.");
+    r.phase = "closed";
+    return;
+  }
   if (r.phase === "lobby") {
     if (k === "ready") {
       p.ready = !p.ready;
@@ -321,10 +327,6 @@ export function act(r: Room, id: string, a: Play, t: number) {
     check(host, "Only the host can do that.");
     if (k === "transfer") {
       r.host = member(r, a.other).id;
-      return;
-    }
-    if (k === "close") {
-      r.phase = "closed";
       return;
     }
     if (k === "settings") {
