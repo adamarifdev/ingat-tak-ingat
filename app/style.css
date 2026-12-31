@@ -1006,3 +1006,50 @@ details {
     padding: 4px 0;
   }
 }
+
+/* Password visibility */
+.passwordField { position: relative; display: block; }
+.passwordField input, .account .passwordField input { padding-right: 54px; }
+.passwordToggle { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 10px; color: var(--mint); background: transparent; }
+.passwordToggle:not(:disabled):hover, .passwordToggle:not(:disabled):active { transform: translateY(-50%); background: #ffffff10; }
+
+/* Fixed viewport: use page controls for lists, keep cards in fixed slots. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+main { height: var(--visible-height, 100dvh); min-height: 0; overflow: hidden; }
+main > header, main > footer { flex: none; }
+main > header { margin: 0 auto; }
+.stage.fitStage { display: block; position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 0; }
+.fitContent { position: absolute; width: 100%; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%) scale(var(--screen-fit, 1)); transform-origin: center; padding: 5px; }
+.fitContent > * { flex-shrink: 0; }
+.paged { width: 100%; min-width: 0; }
+.pagedItems { min-width: 0; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px auto 0; }
+.pager .round { width: 36px; height: 36px; padding: 6px; font-size: 14px; flex: none; }
+.pager .round:disabled { opacity: .35; }
+.pager small { text-align: center; }
+.game .opponents { max-height: none; overflow: visible; }
+.game.memorizing .opponents { max-height: none; }
+.opponents .paged { max-width: 330px; }
+.game .opponents article { width: 100%; }
+.game .hand.pagedHand { display: block; width: 100%; }
+.game .hand.pagedHand .pagedItems, .results .hand .pagedItems { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; align-items: center; gap: 8px; }
+.game .opponents .hand.pagedHand .pagedItems { gap: 3px; }
+.resultCard { padding-bottom: 20px; }
+.results .hand { margin-bottom: 8px; }
+.results .dare { margin: 12px 0; }
+.results .score { padding: 8px 0; }
+.results .center svg { width: 30px; height: 30px; }
+.results .dare h3 { font-size: 20px; margin: 6px; }
+.results .line { padding: 7px 0; }
+@media (max-height: 520px) {
+  main:not(:has(.game)) { padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); }
+  main:not(:has(.game)) header .brand img { width: 32px; height: 32px; }
+  main:not(:has(.game)) header .round { width: 32px; height: 32px; }
+  main:not(:has(.game)) footer { display: none; }
+  .welcome:has(.account) .cat, .menu .cat { width: min(24vh, 120px); }
+  .welcome:has(.account) h1, .menu h1 { font-size: clamp(28px, 8vh, 44px); }
+  .game .opponents .card { font-size: clamp(24px, min(5vw, 8dvh), 44px); }
+  .game .opponents .pager .round, .game .myhand .pager .round { width: 28px; height: 28px; }
+  .game .myhand .card { font-size: min(10vw, 18dvh, 105px); }
+  .game.memorizing .myhand .card { font-size: min(10vw, 22dvh, 115px); }
+}

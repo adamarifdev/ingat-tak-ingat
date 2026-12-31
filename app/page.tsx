@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   CircleHelp,
@@ -17,10 +17,13 @@ import {
   BookOpen,
   Check,
   Spade,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
+import { FitStage, Paged } from "./viewport";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db =
@@ -95,10 +98,23 @@ function metric(p: Stat | undefined, k: string) {
       : "0" + (k.endsWith("Rate") ? "%" : "")
     : p[k] + (k.endsWith("Rate") ? "%" : "");
 }
+function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="passwordField">
+      <input {...props} type={visible ? "text" : "password"} />
+      <button type="button" className="passwordToggle"
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible} onClick={() => setVisible((v) => !v)}>
+        {visible ? <EyeOff /> : <Eye />}
+      </button>
+    </span>
+  );
+}
 function Guide() {
   return (
-    <div className="guide">
-      <h3>Remember two</h3>
+    <div className="guide"><Paged label="Rules" items={[
+      <div key="basics"><h3>Remember two</h3>
       <p>
         Choose any two of your four cards. You get 5 or 10 seconds to look.
         Remember their positions. Empty spaces stay empty.
@@ -109,14 +125,14 @@ function Guide() {
         one card, discard your draw, use its power, or match. Replaced cards go
         face up on the pile.
       </p>
-      <h3>Match by rank</h3>
+      </div>, <div key="matches"><h3>Match by rank</h3>
       <p>
         Select one or more slots with the same rank as your draw. Suits and
         colours don’t matter. If even one is wrong, discard the whole selection
         and the drawn card, then take two hidden penalty cards in new slots.
         Your last selection goes on top of the pile.
       </p>
-      <h3>Use a power</h3>
+      </div>, <div key="powers"><h3>Use a power</h3>
       <p>
         Only a card drawn from the hidden pile and discarded directly can use a
         power. A match or replacement never triggers one.
@@ -132,13 +148,13 @@ function Guide() {
           {v}
         </div>
       ))}
-      <h3>Knock instead of drawing</h3>
+      </div>, <div key="knocking"><h3>Knock instead of drawing</h3>
       <p>
         Once everyone completes the minimum turns (normally five), knock to give
         each other player one last turn. Finish first or second to stay safe. A
         failed knock earns the same punishment as the highest score, once.
       </p>
-      <h3>Lowest score wins</h3>
+      </div>, <div key="scores"><h3>Lowest score wins</h3>
       <p>
         Clear your cards to win immediately with −2. Otherwise the game ends
         after the last turn or when the draw pile runs out. Finish the last
@@ -150,8 +166,8 @@ function Guide() {
         Everyone tied for highest score gets the same silly punishment. Keep it
         safe and voluntary. Lowest total wins the set, usually five games. No
         extra punishment.
-      </p>
-    </div>
+      </p></div>
+    ]}/></div>
   );
 }
 function feedback(sound: boolean, buzz: boolean) {
@@ -332,6 +348,8 @@ export default function Page() {
   const room = snap?.room;
   useEffect(() => {
     if (!room || !db) return;
+    let connected = false;
+    let lastHeartbeat = Date.now();
     const channel = db
       .channel("table-" + room)
       .on(
@@ -342,14 +360,26 @@ export default function Page() {
           table: "iti_changes",
           filter: "room=eq." + room,
         },
-        () => void sync(),
+        () => {
+          if (!document.hidden) void sync();
+        },
       )
       .subscribe((s) => {
-        if (s === "SUBSCRIBED") void sync();
+        connected = s === "SUBSCRIBED";
+        if (connected && !document.hidden) void sync();
       });
-    const timer = setInterval(sync, 10000);
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      const now = Date.now();
+      if (now - lastHeartbeat < (connected ? 20000 : 10000)) return;
+      lastHeartbeat = now;
+      void sync();
+    }, 5000);
     const resume = () => {
-      if (!document.hidden) void sync();
+      if (!document.hidden) {
+        lastHeartbeat = Date.now();
+        void sync();
+      }
     };
     window.addEventListener("online", resume);
     document.addEventListener("visibilitychange", resume);
@@ -494,7 +524,7 @@ export default function Page() {
           </button>
         </div>
       </header>
-      <div className="stage">
+      <FitStage>
         {page === "How to play" ? (
           panel(<Guide />)
         ) : page === "Settings" ? (
@@ -571,10 +601,10 @@ export default function Page() {
               </label>
               <label>
                 Password
-                <input
+                <PasswordInput
+                  key={register ? "register" : "login"}
                   required
                   name="password"
-                  type="password"
                   autoComplete={register ? "new-password" : "current-password"}
                   minLength={8}
                   maxLength={72}
@@ -626,7 +656,8 @@ export default function Page() {
         ) : page === "My profile" ? (
           panel(
             <>
-              <form
+              <Paged label="Profile" items={[
+              <div key="profile"><form
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send({
@@ -663,8 +694,7 @@ export default function Page() {
                   Save profile
                 </button>
               </form>
-              <details>
-                <summary>Change password</summary>
+              </div>, <div key="password"><h3>Change password</h3>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -673,9 +703,8 @@ export default function Page() {
                 >
                   <label>
                     New password
-                    <input
+                    <PasswordInput
                       name="password"
-                      type="password"
                       autoComplete="new-password"
                       required
                       minLength={8}
@@ -686,17 +715,16 @@ export default function Page() {
                     Update password
                   </button>
                 </form>
-              </details>
-              {me.handle && (
-                <div className="stats">
-                  {Object.entries(labels).map(([k, v]) => (
+              </div>, ...(me.handle ? Array.from({length: Math.ceil(Object.keys(labels).length / 4)}, (_, i) => (
+                <div className="stats" key={i}>
+                  {Object.entries(labels).slice(i * 4, i * 4 + 4).map(([k, v]) => (
                     <div key={k}>
                       <strong>{metric(mine, k)}</strong>
                       {v}
                     </div>
                   ))}
                 </div>
-              )}
+              )) : [])]}/>
               <button className="ghost" onClick={logout}>
                 Sign out
               </button>
@@ -742,7 +770,7 @@ export default function Page() {
                   </option>
                 ))}
               </select>
-              {[...stats]
+              <Paged key={sort} label="Rankings" perPage={4} items={[...stats]
                 .sort((a, b) =>
                   a[sort] == null
                     ? b[sort] == null
@@ -759,7 +787,7 @@ export default function Page() {
                     <span>@{p.handle}</span>
                     <b>{metric(p, sort)}</b>
                   </div>
-                ))}
+                ))}/>
             </>,
           )
         ) : page === "Game history" ? (
@@ -768,7 +796,7 @@ export default function Page() {
               {past.length === 0 && (
                 <p>Your finished games will appear here.</p>
               )}
-              {past.map((g) => (
+              <Paged label="Game history" perPage={3} items={past.map((g) => (
                 <div key={g.game} className="history">
                   <strong>
                     #{g.place} · {g.score} points
@@ -780,7 +808,7 @@ export default function Page() {
                   </p>
                   {g.punished && g.dare}
                 </div>
-              ))}
+              ))}/>
               {past.length > 0 && past.length % 50 === 0 && (
                 <button
                   className="ghost"
@@ -838,7 +866,7 @@ export default function Page() {
             </button>
           </section>
         )}
-      </div>
+      </FitStage>
       {!room && !page && (
         <footer>
           <span />♣ <i>♥</i> <Spade fill="currentColor" /> <i>♦</i>

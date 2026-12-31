@@ -17,6 +17,7 @@ import {
   Trophy,
 } from "lucide-react";
 import type { Snapshot } from "./page";
+import { Paged } from "./viewport";
 import {
   rank,
   face,
@@ -106,7 +107,7 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
           </button>
         </div>
       </div>
-      {b.players.map((p) => (
+      <Paged label="Players" perPage={3} items={b.players.map((p) => (
         <div className="line" key={p.id}>
           <Avatar p={p} />
           <span>
@@ -153,7 +154,7 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
             </>
           )}
         </div>
-      ))}
+      ))}/>
       <div className="row between">
         <h3>Party settings</h3>
         {host && (
@@ -248,9 +249,9 @@ function Lobby({ snap, id, send, pending, notify }: Props) {
           </p>
           <details>
             <summary>{s.dares.length} punishments</summary>
-            {s.dares.map((d, i) => (
+            <Paged label="Punishments" perPage={2} items={s.dares.map((d, i) => (
               <p key={i}>{d}</p>
-            ))}
+            ))}/>
           </details>
           <button
             disabled={
@@ -323,7 +324,11 @@ function Results({ snap, id, send, pending }: Props) {
             : "wins!"}
         </h2>
       </div>
-      {b.outcome.map((q) => (
+      <div className="dare">
+        <small>PUNISHMENT · {punished.join(", ")}</small>
+        <h3>{b.dare}</h3>Keep it fun and voluntary.
+      </div>
+      <Paged label="Results" items={[...b.outcome.map((q) => (
         <article className="score" key={q.id}>
           <div className="row">
             <strong>#{q.place}</strong>
@@ -332,9 +337,9 @@ function Results({ snap, id, send, pending }: Props) {
             <b className="ml-auto">{q.score} pts</b>
           </div>
           <div className="hand">
-            {player(q.id).cards.map((c, i) => (
-              <Card key={i} c={c} show />
-            ))}
+            <Paged label="Cards" perPage={4} items={player(q.id).cards.map((c, i) => (
+              <span key={i} className="resultCard"><Card c={c} show /></span>
+            ))}/>
           </div>
           {q.zero && <small>All cards cleared · −2 points</small>}
           {q.knock && (
@@ -344,21 +349,16 @@ function Results({ snap, id, send, pending }: Props) {
             <small>Highest score</small>
           )}
         </article>
-      ))}
-      <div className="dare">
-        <small>PUNISHMENT · {punished.join(", ")}</small>
-        <h3>{b.dare}</h3>Keep it fun and voluntary.
-      </div>
-      <h3>{last ? "Final set standings" : "Set standings"}</h3>
+      )), <div key="standings"><h3>{last ? "Final set standings" : "Set standings"}</h3>
       {last && <p className="gold">Set winner · {names("setPlace")}</p>}
-      {[...b.outcome]
+      <Paged label="Standings" perPage={4} items={[...b.outcome]
         .sort((a, b) => a.setPlace - b.setPlace)
         .map((q) => (
           <div key={q.id} className="line">
             #{q.setPlace} {player(q.id).name}
             <b>{q.total} pts</b>
           </div>
-        ))}
+        ))}/></div>]}/>
       {b.host === id ? (
         <button
           className="btn"
@@ -436,8 +436,8 @@ export function Table(props: Props) {
       can = self ? chooseSelf : held && using && v !== "7";
     const action = b.last;
     return (
-      <div className="hand">
-        {p.cards.map((c, i) => {
+      <div className="hand pagedHand">
+        <Paged label="Card slots" perPage={4} items={p.cards.map((c, i) => {
           const chosen = self
             ? own.includes(i)
             : target?.other === p.id && target.slot === i;
@@ -477,7 +477,7 @@ export function Table(props: Props) {
               <small>{i + 1}</small>
             </button>
           );
-        })}
+        })}/>
       </div>
     );
   }
@@ -526,7 +526,7 @@ export function Table(props: Props) {
           </span>
         </div>
         <div className="opponents">
-          {b.players
+          <Paged label="Opponents" perPage={1} items={b.players
             .filter((p) => p.id !== id)
             .map((p) => (
               <article key={p.id} className={b.actor === p.id ? "active" : ""}>
@@ -543,7 +543,7 @@ export function Table(props: Props) {
                   {b.knocker === p.id ? " · Knocked" : ""}
                 </small>
               </article>
-            ))}
+            ))}/>
         </div>
         <h2 aria-live="polite">{instruction}</h2>
         {!remember && (
@@ -691,9 +691,9 @@ export function Table(props: Props) {
           <details>
             <summary>{b.log[0]}</summary>
             <h3>Table history</h3>
-            {b.log.map((x, i) => (
+            <Paged label="Table history" perPage={2} items={b.log.map((x, i) => (
               <p key={i}>{x}</p>
-            ))}
+            ))}/>
           </details>
         )}
       </section>
