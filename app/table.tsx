@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
@@ -386,6 +386,7 @@ export function Table(props: Props) {
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<{ other: string; slot: number }>(),
     [using, setUsing] = useState(false);
+  const [opponent, setOpponent] = useState<string>();
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
@@ -409,6 +410,7 @@ export function Table(props: Props) {
     setOwn([]);
     setTarget(undefined);
     setUsing(false);
+    setOpponent(undefined);
   }, [b.phase, b.actor, b.game, me.chosen]);
   const playing = !["results", "lobby"].includes(b.phase);
   useEffect(() => {
@@ -444,9 +446,12 @@ export function Table(props: Props) {
     const self = p.id === id,
       can = self ? chooseSelf : held && using && v !== "7";
     const action = b.last;
+    const pageSize = self && p.cards.length > 4 ? 6 : 4;
     return (
       <div className={"hand pagedHand" + (self && p.cards.length > 4 ? " wideHand" : "")}>
-        <Paged label="Card slots" perPage={self && p.cards.length > 4 ? 6 : 4} items={p.cards.map((c, i) => {
+        <Paged label="Card slots" perPage={pageSize} items={p.cards.map((c, i) => {
+          const count = Math.min(pageSize, p.cards.length - Math.floor(i / pageSize) * pageSize);
+          const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
           const chosen = self
             ? own.includes(i)
             : target?.other === p.id && target.slot === i;
@@ -468,6 +473,7 @@ export function Table(props: Props) {
                 (chosen ? "selected " : "") +
                 (changed ? "lastAction" : "")
               }
+              style={self ? { "--fan-angle": `${offset * (count > 4 ? 10 : 15)}deg`, "--fan-drop": `${Math.abs(offset) ** 2 * (count > 4 ? 12 : 22)}px` } as CSSProperties : undefined}
               disabled={!can || !c || pending}
               aria-label={
                 p.name +
@@ -477,9 +483,10 @@ export function Table(props: Props) {
                 (!shown ? "empty" : shown === "?" ? "hidden" : face(shown))
               }
               aria-pressed={chosen}
-              onClick={() =>
-                self ? select(i) : setTarget({ other: p.id, slot: i })
-              }
+              onClick={() => {
+                if (self) select(i);
+                else { setTarget({ other: p.id, slot: i }); setOpponent(undefined); }
+              }}
             >
               <span className="flipSlot" key={shown || "empty"}>
                 <Card c={shown} />
@@ -491,6 +498,9 @@ export function Table(props: Props) {
       </div>
     );
   }
+  const rivals = b.players.filter(p => p.id !== id);
+  const revealedRival = b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
+  const inspected = revealedRival || rivals.find(p => p.id === opponent);
   const instruction = remember
     ? !me.chosen
       ? "Choose two cards"
@@ -509,8 +519,8 @@ export function Table(props: Props) {
             ? v === "7"
               ? "Pick one of your cards"
               : v === "8"
-                ? "Pick an opponent’s card"
-                : "Pick one card on each side"
+                ? "Tap a player to choose their card"
+                : "Choose your card and tap a player"
             : "Your turn · Play your draw"
           : actor?.name + "’s turn";
   return (
@@ -526,7 +536,7 @@ export function Table(props: Props) {
           <b>{countdown(me.until)}s left to memorize</b>
         )}
       </section>
-      <section className={"game " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
+      <section className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
           <b>
             Game {b.game} / {b.settings.games}
@@ -540,25 +550,17 @@ export function Table(props: Props) {
             </button>
           )}
         </div>
-        <div className="opponents">
-          <Paged label="Opponents" perPage={1} focusIndex={!mine && actor ? b.players.filter(p => p.id !== id).findIndex(p => p.id === actor.id) : undefined} items={b.players
-            .filter((p) => p.id !== id)
-            .map((p) => (
-              <article key={p.id} data-card-anchor={"player:" + p.id} className={b.actor === p.id ? "active" : ""}>
-                <div className="row">
-                  <Avatar p={p} />
-                  {p.name} · {p.cards.filter(Boolean).length}
-                  {remember && p.chosen && <Check />}
-                </div>
-                {hand(p)}
-                <small>
-                  {snap.live.includes(p.id)
-                    ? p.turns + " turns"
-                    : "Disconnected"}
-                  {b.knocker === p.id ? " · Knocked" : ""}
-                </small>
-              </article>
-            ))}/>
+        <div className="rivalStrip">
+          <Paged label="Players" perPage={3} focusIndex={!mine && actor ? rivals.findIndex(p => p.id === actor.id) : undefined} items={rivals.map(p => (
+            <button key={p.id} data-card-anchor={"player:" + p.id}
+              className={"rivalChip " + (b.actor === p.id ? "rivalActive " : "") + (target?.other === p.id ? "rivalSelected" : "")}
+              aria-label={p.name + ", " + p.cards.filter(Boolean).length + " cards, " + p.turns + " turns" + (snap.live.includes(p.id) ? "" : ", disconnected")}
+              title={p.name + " · " + (snap.live.includes(p.id) ? p.turns + " turns" : "Disconnected")}
+              disabled={pending || !!revealedRival} onClick={() => setOpponent(p.id)}>
+              <Avatar p={p} /><span>{p.name} · {p.cards.filter(Boolean).length}</span>
+              {((remember && p.chosen) || target?.other === p.id) && <Check size={12} />}
+            </button>
+          ))}/>
         </div>
         <div className="turnPanel" aria-live="polite">
           <h2 className={mine && !remember ? "turnMine" : ""}>{remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}</h2>
@@ -592,7 +594,7 @@ export function Table(props: Props) {
           </div>
         )}
         <article data-card-anchor={"player:" + id} className={"myhand " + (mine ? "active" : "")}>
-          <div className="row between">
+          <div className="row between fanHandMeta">
             <b>You · {me.cards.filter(Boolean).length} cards</b>
             <small>
               {me.turns} turns · {me.total} pts
@@ -600,6 +602,17 @@ export function Table(props: Props) {
           </div>
           {hand(me)}
         </article>
+        {inspected && (
+          <div className="rivalOverlay" role="dialog" aria-label={inspected.name + " cards"}>
+            <div className="rivalDialog">
+              <div className="row between"><b>{inspected.name} · {inspected.cards.filter(Boolean).length} cards</b>
+                {!revealedRival && <button className="ghost" onClick={() => setOpponent(undefined)}>Back to your cards</button>}
+              </div>
+              <p>{revealedRival ? "Private peek · " + countdown(b.deadline) + "s" : held && using && v !== "7" ? "Choose a card" : "Hidden cards"}</p>
+              {hand(inspected)}
+            </div>
+          </div>
+        )}
         <div className="controls">
           {remember && !me.chosen && (
             <button
@@ -662,6 +675,7 @@ export function Table(props: Props) {
                       else {
                         setOwn([]);
                         setUsing(true);
+                        if (v !== "7") setOpponent(rivals[0]?.id);
                       }
                     }}
                   >
@@ -693,7 +707,7 @@ export function Table(props: Props) {
                     })
                   }
                 >
-                  Discard &amp; {powerName?.toLowerCase()}
+                  Discard &amp; {powerName?.toLowerCase()}{target ? ` · ${rivals.find(p => p.id === target.other)?.name || "Player"} #${target.slot + 1}` : ""}
                 </button>
                 <button
                   className="ghost"
@@ -701,6 +715,7 @@ export function Table(props: Props) {
                     setUsing(false);
                     setOwn([]);
                     setTarget(undefined);
+                    setOpponent(undefined);
                   }}
                 >
                   Cancel
@@ -709,12 +724,12 @@ export function Table(props: Props) {
             ))}
         </div>
         {b.log.length > 0 && (
-          <details>
+          <details className="fanHistory">
             <summary>Activity history</summary>
-            <h3>Table history</h3>
+            <div className="fanHistoryBody"><h3>Table history</h3>
             <Paged label="Table history" perPage={2} items={b.log.map((x, i) => (
               <p key={i}>{x}</p>
-            ))}/>
+            ))}/></div>
           </details>
         )}
       </section>
