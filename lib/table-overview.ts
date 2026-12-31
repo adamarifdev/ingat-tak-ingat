@@ -1,3 +1,16 @@
+import { rank } from "./cards";
+import type { Board } from "./engine";
+
+// Stable across presence and score updates, unique to this private draw.
+export function rivalPowerDraw(
+  board: Pick<Board, "phase" | "actor" | "fromStock" | "held" | "gameId" | "last">,
+  self: string,
+) {
+  if (board.phase !== "held" || board.actor !== self || !board.fromStock || !board.held) return;
+  const value = rank(board.held);
+  if (value === "8" || value === "J") return [board.gameId, self, board.last?.id, board.held].join(":");
+}
+
 // Board order follows the engine's turn order. Rotate it so seat zero is south.
 export function seatedPlayers<T extends { id: string }>(players: T[], self: string) {
   const start = players.findIndex(p => p.id === self);
@@ -31,10 +44,10 @@ export function tableLayout(count: number) {
 
 // Fit every original index, including holes, in a row-major grid. Maximize
 // the size of each individual card instead of shrinking every player's hand.
-export function slotGrid(count: number) {
+export function slotGrid(count: number, width = 1.46, height = .56) {
   let size = 0, columns = 1;
   for (let n = 1; n <= count; n++) {
-    const candidate = Math.min(1.46 / (1.12 * n), .56 / (1.5 * Math.ceil(count / n)));
+    const candidate = Math.min(width / (1.12 * n), height / (1.5 * Math.ceil(count / n)));
     if (candidate > size) {
       size = candidate;
       columns = n;

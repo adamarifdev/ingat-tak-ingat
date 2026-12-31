@@ -2,10 +2,32 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 type View = "hand" | "opening" | "table" | "closing";
 
-export function useTableCamera(allowed: boolean, gameId: string) {
+export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: string) {
   const scene = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>("hand");
-  const visible = allowed && view !== "hand";
+  const [targetDraw, setTargetDraw] = useState<string>();
+  const autoZoom = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const targeting = !!targetDraw && targetDraw === powerDraw;
+  const visible = allowed && view !== "hand" && (!targetDraw || targeting);
+
+  function open(selectPlayer = false) {
+    clearTimeout(autoZoom.current);
+    setTargetDraw(selectPlayer ? powerDraw : undefined);
+    setView(current => current === "hand" ? "opening" : current);
+  }
+
+  // Let the existing deck-to-hand flight land first. Depend on the draw event
+  // identity, so live scores and presence updates never re-open a dismissed view.
+  useLayoutEffect(() => {
+    if (targetDraw && targetDraw !== powerDraw) {
+      setTargetDraw(undefined);
+      setView("hand");
+    }
+    if (!powerDraw) return;
+    const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+    autoZoom.current = setTimeout(() => open(true), delay);
+    return () => clearTimeout(autoZoom.current);
+  }, [powerDraw]);
 
   useLayoutEffect(() => {
     setView("hand");
@@ -71,6 +93,11 @@ export function useTableCamera(allowed: boolean, gameId: string) {
         direction: opening ? "normal" : "reverse",
       }));
     }
+    const focus = root.querySelector(".powerHand");
+    if (focus) move(focus, [
+      { opacity: 0, transform: "translateY(-18%) scale(1.3)" },
+      { opacity: 1, transform: "none" },
+    ]);
     move(root.querySelector(".fanGame")!, [
       { opacity: 1, transform: "none" },
       { opacity: 0, transform: "translateY(12%) scale(.62)" },
@@ -106,7 +133,8 @@ export function useTableCamera(allowed: boolean, gameId: string) {
 
   return {
     scene, visible, view: visible ? view : "hand",
-    open: () => setView("opening"),
+    open, targeting,
+    cancelAuto: () => clearTimeout(autoZoom.current),
     back: useCallback(() => setView("closing"), []),
   };
 }

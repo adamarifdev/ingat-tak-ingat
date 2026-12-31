@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { seatedPlayers, hiddenSlots, tableLayout, slotGrid } from "../lib/table-overview";
+import { rivalPowerDraw, seatedPlayers, hiddenSlots, tableLayout, slotGrid } from "../lib/table-overview";
 
 for (let count = 2; count <= 13; count++) {
   test(`${count} players fit around the piles in turn order from every seat`, () => {
@@ -28,11 +28,33 @@ test("mask every occupied slot including private reveals without compacting hole
     ["?", null, "?", "?", null, "?", "?"]);
 });
 
-test("every penalty slot fits its seat, up to a full deck", () => {
-  for (let count = 4; count <= 54; count++) {
-    const { columns, size } = slotGrid(count);
-    const rows = Math.ceil(count / columns);
-    assert.ok(size > 0 && (columns * 1.1 - .1) * size <= 1.46);
-    assert.ok((rows * 1.5 - .1) * size <= .56);
+test("only the local player's hidden Jack and 8 draws open rival targeting", () => {
+  const draw = {
+    phase: "held", actor: "me", gameId: "game", fromStock: true, held: "8D",
+    last: { kind: "draw", actor: "me", id: "draw1" },
+  } as const;
+  for (const held of ["8D", "8H", "8S", "8C", "JD", "JH", "JS", "JC"]) {
+    const board = { ...draw, held };
+    const key = rivalPowerDraw(board, "me");
+    assert.ok(key);
+    assert.equal(rivalPowerDraw({ ...board }, "me"), key);
+    assert.notEqual(rivalPowerDraw({ ...board, last: { ...draw.last, id: "draw2" } }, "me"), key);
+    assert.equal(rivalPowerDraw({ ...board, fromStock: false }, "me"), undefined);
+    assert.equal(rivalPowerDraw({ ...board, phase: "peek" }, "me"), undefined);
+    assert.equal(rivalPowerDraw(board, "other"), undefined);
+  }
+  for (const held of [null, "?", "7C", "KH", "QS", "3H", "X1"]) {
+    assert.equal(rivalPowerDraw({ ...draw, held }, "me"), undefined);
+  }
+});
+
+test("every penalty slot fits its seat and the expanded hand, up to a full deck", () => {
+  for (const [width, height] of [[1.46, .56], [1.48, .72]]) {
+    for (let count = 4; count <= 54; count++) {
+      const { columns, size } = slotGrid(count, width, height);
+      const rows = Math.ceil(count / columns);
+      assert.ok(size > 0 && (columns * 1.1 - .1) * size <= width);
+      assert.ok((rows * 1.5 - .1) * size <= height);
+    }
   }
 });

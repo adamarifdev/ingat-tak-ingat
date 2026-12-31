@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
@@ -23,7 +23,7 @@ import {
 import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
-import { hiddenSlots, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
+import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
   rank,
   face,
@@ -386,7 +386,8 @@ function Results({ snap, id, send, pending }: Props) {
     </section>
   );
 }
-function OverviewSeat({ p, self, online, active, knocked, x, y }: {
+function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
+  choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
   x: number; y: number;
 }) {
@@ -422,37 +423,108 @@ function OverviewSeat({ p, self, online, active, knocked, x, y }: {
         </span>
       ))}
     </div>
+    {choose && p.cards.some(Boolean) && (
+      <button className="chooseSeat" aria-label={"Choose " + p.name + "’s hand"} onClick={choose} />
+    )}
   </article>;
 }
 
-const TableOverview = memo(function TableOverview({snap,id,back,transitioning}: {
+type PowerTarget = { other: string; slot: number };
+type TargetAction = (target: PowerTarget) => void;
+
+// Keep every slot in its original location. Even a stale private value from
+// a reconnected client can only produce a numbered back here.
+function PowerHand({ player, select, disabled }: {
+  player: Seat; select: TargetAction; disabled: boolean;
+}) {
+  const { columns, size } = slotGrid(player.cards.length, 1.48, .72);
+  return <div className="powerHand" role="group" aria-label={player.name + "’s hand"}>
+    <div className="powerHandTitle">
+      <Avatar p={player} localOnly />
+      <b>{player.name}</b>
+      <span>Choose a card</span>
+    </div>
+    <div className="powerSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
+      {hiddenSlots(player.cards).map((card, slot) => (
+        <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")}
+          disabled={disabled || !card}
+          aria-label={`${player.name} slot ${slot + 1}, ${card ? "hidden card" : "empty"}`}
+          onClick={() => select({ other: player.id, slot })}>
+          <span>{slot + 1}</span>
+        </button>
+      ))}
+    </div>
+  </div>;
+}
+
+const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending}: {
+  select?: TargetAction; pending: boolean;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
 }) {
   const b = snap.board;
   const players = seatedPlayers(b.players, id);
   const { seats, height } = tableLayout(players.length);
   const actor = players.find(p => p.id === b.actor);
+  const [focusedId, setFocusedId] = useState<string>();
+  const [returning, setReturning] = useState(false);
+  const zoom = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!returning) return;
+    // Reduced motion skips the animation. Rotation can cancel it mid-flight.
+    const animation = zoom.current?.getAnimations?.()[0];
+    const finish = () => {
+      setFocusedId(undefined);
+      setReturning(false);
+    };
+    if (!animation) return finish();
+    animation.onfinish = animation.oncancel = finish;
+    return () => { animation.onfinish = animation.oncancel = null; };
+  }, [returning]);
+  const index = select ? players.findIndex(p => p.id === focusedId) : -1;
+  const focused = index > 0 ? players[index] : undefined;
+  const busy = transitioning || returning || pending;
+  const power = select && b.held ? rank(b.held) : "";
   return <div className="tableOverview">
     <div className="overviewHeader">
-      <button className="overviewBack ghost" disabled={transitioning} onClick={back}><ArrowLeft/> Back to My Cards</button>
-      <b>Game {b.game} / {b.settings.games} · {players.length} players</b>
+      <button className="overviewBack ghost" disabled={transitioning || returning}
+        onClick={focused ? () => setReturning(true) : back}>
+        <ArrowLeft/> {focused ? "Back to Table" : "Back to My Cards"}
+      </button>
+      <b aria-live="polite">{power && b.held
+        ? face(b.held) + (power === "J" ? " · Blind swap" : " · Peek at a card")
+        : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
       <span>Party {snap.code}</span>
     </div>
     <div className="overviewBoard">
       <div className="seatRing" style={{ "--seat-height": height / 10 + "cqh" } as CSSProperties}>
-        <div className="overviewSurface">
-          <div className="overviewCenter">
-            <b aria-live="polite">{b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
-            <div className="overviewPiles">
-              <div><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
-              <div><small>Main pile</small><Card c={b.top}/></div>
+        <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused} style={focused ? {
+          transformOrigin: `${50 + seats[index].x / 16}% ${50 + seats[index].y / 10}%`,
+        } : undefined}>
+          <div className="overviewSurface">
+            <div className="overviewCenter">
+              <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
+              <div className="overviewPiles">
+                <div><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
+                <div><small>Main pile</small><Card c={b.top}/></div>
+              </div>
+              {b.knocker && <small>Final turns · {b.finalTurns}</small>}
             </div>
-            {b.knocker && <small>Final turns · {b.finalTurns}</small>}
           </div>
+          {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
+            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker}
+            choose={select && i > 0 && !busy ? () => setFocusedId(p.id) : undefined}
+            {...seats[i]} />)}
         </div>
-        {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-          online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker}
-          {...seats[i]} />)}
+        {focused && select && (
+          <div ref={zoom} className={"handZoom" + (returning ? " zoomBack" : "")}
+            style={{
+              "--seat-x": seats[index].x / 14.4 + "%",
+              "--seat-y": seats[index].y / 9 + "%",
+              "--seat-scale": height / 900,
+            } as CSSProperties}>
+            <PowerHand player={focused} select={select} disabled={busy} />
+          </div>
+        )}
       </div>
     </div>
   </div>;
@@ -462,9 +534,8 @@ export function Table(props: Props) {
   const { snap, id, send, pending } = props,
     b = snap.board;
   const [own, setOwn] = useState<number[]>([]),
-    [target, setTarget] = useState<{ other: string; slot: number }>(),
+    [target, setTarget] = useState<PowerTarget>(),
     [using, setUsing] = useState(false);
-  const [opponent, setOpponent] = useState<string>();
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
@@ -477,7 +548,8 @@ export function Table(props: Props) {
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
   const overviewAllowed = b.phase === "draw" || b.phase === "held";
-  const camera = useTableCamera(overviewAllowed, b.gameId);
+  const powerDraw = rivalPowerDraw(b, id);
+  const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
   useTableMotion(b, id, !camera.visible);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   const actionLabel = event ? eventLabel(event, b.players, id) : "";
@@ -503,8 +575,7 @@ export function Table(props: Props) {
     setOwn([]);
     setTarget(undefined);
     setUsing(false);
-    setOpponent(undefined);
-  }, [b.phase, b.actor, b.game, me.chosen]);
+  }, [b.phase, b.actor, b.game, me.chosen, powerDraw]);
   const playing = !["results", "lobby"].includes(b.phase);
   useEffect(() => {
     if (!playing) return;
@@ -537,7 +608,7 @@ export function Table(props: Props) {
   }
   function hand(p: Seat) {
     const self = p.id === id,
-      can = self ? chooseSelf : held && using && v !== "7";
+      can = self && chooseSelf;
     const action = b.last;
     const pageSize = self && p.cards.length > 4 ? 6 : 4;
     return (
@@ -576,10 +647,7 @@ export function Table(props: Props) {
                 (!shown ? "empty" : shown === "?" ? "hidden" : face(shown))
               }
               aria-pressed={chosen}
-              onClick={() => {
-                if (self) select(i);
-                else { setTarget({ other: p.id, slot: i }); setOpponent(undefined); }
-              }}
+              onClick={() => select(i)}
             >
               <span className="flipSlot" key={shown || "empty"}>
                 <Card c={shown} />
@@ -593,10 +661,13 @@ export function Table(props: Props) {
   }
   const rivals = b.players.filter(p => p.id !== id);
   const revealedRival = b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
-  const pickingRival = held && using && (v === "8" || v === "J") && !target;
-  const inspected = revealedRival || (pickingRival
-    ? rivals.length === 1 ? rivals[0] : rivals.find(p => p.id === opponent)
-    : undefined);
+  function chooseTarget(next: PowerTarget) {
+    if (!powerDraw || pending) return;
+    if (!using) setOwn([]);
+    setTarget(next);
+    setUsing(true);
+    camera.back();
+  }
   function turnInstruction() {
     if (remember) {
       if (!me.chosen) return "Choose two cards";
@@ -607,7 +678,6 @@ export function Table(props: Props) {
     if (!held) return b.phase === "held" ? "Choosing a move…" : "Waiting for their move";
     if (!using) return "Replace, match or discard your card";
     if (v === "7") return "Pick one of your cards";
-    if (pickingRival) return inspected ? "Choose a card" : "Choose a player";
     return v === "8" ? "Confirm your peek" : "Choose your card to swap";
   }
   return (
@@ -624,7 +694,7 @@ export function Table(props: Props) {
         )}
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
-      <section inert={camera.visible} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
+      <section inert={camera.visible} onClickCapture={camera.cancelAuto} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
           <b>
             Game {b.game} / {b.settings.games}
@@ -633,7 +703,7 @@ export function Table(props: Props) {
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
           </span>
           <div className="gameMetaActions">
-          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => {setOpponent(undefined);camera.open();}}><LayoutGrid size={16}/> View Table</button>}
+          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={() => camera.open()}><LayoutGrid size={16}/> View Table</button>}
           {b.host === id && (
             <button className="ghost" aria-label="Close party" title="Close party" disabled={pending} onClick={() => confirm("End this unfinished game and close the party for everyone?") && send({ kind: "close" })}>
               <LogOut size={18} />
@@ -682,27 +752,14 @@ export function Table(props: Props) {
         <article data-card-anchor={"player:" + id} className={"myhand " + (mine ? "active" : "")}>
           {hand(me)}
         </article>
-        {(pickingRival || revealedRival) && (
-          <div className="rivalOverlay" role="dialog" aria-label={inspected ? inspected.name + " cards" : "Choose a player"}>
-            {inspected ? (
-              <div className="rivalDialog">
-                <div className="row between">
-                  <b>{inspected.name} · {inspected.cards.filter(Boolean).length} cards</b>
-                  {!revealedRival && rivals.length > 1 && (
-                    <button className="ghost" onClick={() => setOpponent(undefined)}><ArrowLeft /> Players</button>
-                  )}
-                </div>
-                {hand(inspected)}
+        {revealedRival && (
+          <div className="rivalOverlay" role="dialog" aria-label={revealedRival.name + " cards"}>
+            <div className="rivalDialog">
+              <div className="row between">
+                <b>{revealedRival.name} · {revealedRival.cards.filter(Boolean).length} cards</b>
               </div>
-            ) : (
-              <div className="powerTargets">
-                {rivals.map(p => (
-                  <button key={p.id} disabled={pending} onClick={() => setOpponent(p.id)}>
-                    <Avatar p={p} localOnly /><span>{p.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+              {hand(revealedRival)}
+            </div>
           </div>
         )}
         <div className="controls">
@@ -764,10 +821,10 @@ export function Table(props: Props) {
                     disabled={pending}
                     onClick={() => {
                       if (v === "K") void send({ kind: "power" });
+                      else if (powerDraw) camera.open(true);
                       else {
                         setOwn([]);
                         setUsing(true);
-                        setOpponent(undefined);
                       }
                     }}
                   >
@@ -799,17 +856,16 @@ export function Table(props: Props) {
                     })
                   }
                 >
-                  Discard &amp; {powerName?.toLowerCase()}
-                  {target && <><span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span>#{target.slot + 1}</>}
+                  Discard &amp; {v === "8" ? "peek" : powerName?.toLowerCase()}
+                  {target && <> · <span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span>#{target.slot + 1}</>}
                 </button>
-                {target && <button className="ghost" disabled={pending} onClick={() => setTarget(undefined)}>Change target</button>}
+                {target && <button className="ghost" disabled={pending} onClick={() => camera.open(true)}>Change target</button>}
                 <button
                   className="ghost"
                   onClick={() => {
                     setUsing(false);
                     setOwn([]);
                     setTarget(undefined);
-                    setOpponent(undefined);
                   }}
                 >
                   Cancel
@@ -827,7 +883,8 @@ export function Table(props: Props) {
           </details>
         )}
       </section>
-      {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"} />}
+      {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
+        pending={pending} select={camera.targeting ? chooseTarget : undefined} />}
       </div>
     </>
   );
