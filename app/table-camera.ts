@@ -54,14 +54,14 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
     const root = scene.current;
     if (!root || !visible) return;
     if (view === "table") {
-      root.querySelector<HTMLButtonElement>(".overviewBack")?.focus({ preventScroll: true });
+      root.querySelector<HTMLButtonElement>('[data-camera-view="table"]')?.focus({ preventScroll: true });
       return;
     }
     const opening = view === "opening";
     const finish = () => {
       setView(opening ? "table" : "hand");
       if (!opening) requestAnimationFrame(() =>
-        root.querySelector<HTMLButtonElement>(".tableViewToggle")?.focus({ preventScroll: true })
+        root.querySelector<HTMLButtonElement>('[data-camera-view="hand"]')?.focus({ preventScroll: true })
       );
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !root.animate) {

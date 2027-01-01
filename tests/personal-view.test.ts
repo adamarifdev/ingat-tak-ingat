@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Table } from "../app/table";
+import { CameraSwitch, Table } from "../app/table";
 import { act, join, lobby, tick, view, type Room } from "../lib/engine";
 
 function start() {
@@ -82,3 +82,15 @@ for (const card of ["JH", "8S"]) {
     assert.doesNotMatch(render(room, "b"), /class="actionNotice/);
   });
 }
+
+test("camera switch has two accessible segments and reflects animation state",()=>{
+  for (const view of ["hand","opening","table","closing"] as const) {
+    const html=renderToStaticMarkup(createElement(CameraSwitch,{view,host:true,onHand:()=>{},onTable:()=>{}}));
+    const table=view==="opening"||view==="table";
+    assert.match(html,/aria-label="Camera view"/);
+    assert.match(html,new RegExp('data-camera-view="hand" aria-pressed="'+!table+'"'));
+    assert.match(html,new RegExp('data-camera-view="table" aria-pressed="'+table+'"'));
+    assert.equal((html.match(/disabled=""/g)||[]).length,view==="opening"||view==="closing"?2:0);
+  }
+  assert.equal((render(start()).match(/aria-label="Camera view"/g)||[]).length,1);
+});

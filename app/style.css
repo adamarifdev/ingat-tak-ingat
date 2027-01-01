@@ -2088,3 +2088,55 @@ header .brand img {flex:none;}
   .game.fanGame > .row .tableViewToggle,.overviewHeader .tableViewToggle {font-size:clamp(10px,3.1dvh,15px);}
   .tableViewToggle svg {width:14px;height:14px;}
 }
+
+/* One persistent camera switch, outside both animated camera layers.
+   The selected gold segment slides while the table itself zooms. */
+.cameraSwitchDock {display:none;}
+@media (orientation:landscape) {
+ .cameraSwitchDock {
+   position:absolute;top:0;right:86px;height:36px;
+   display:flex;align-items:center;z-index:5;
+   pointer-events:none;
+ }
+ .cameraSwitchDock.cameraSwitchHost {right:121px;}
+ .cameraSwitch {
+   position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+   align-items:stretch;pointer-events:auto;box-sizing:border-box;
+   width:clamp(126px,21cqw,180px);height:34px;padding:2px;
+   border:1px solid #d5b87955;border-radius:8px;background:#142e25;
+   font-size:clamp(11px,3.2dvh,16px);line-height:1.1;
+ }
+ .cameraSwitchIndicator {
+   position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;
+   width:calc((100% - 4px)/2);border-radius:5px;background:#d5b879;
+   box-shadow:0 1px 3px #101b174d;
+   transition:transform .32s cubic-bezier(.32,.05,.2,1);
+ }
+ .cameraSwitch[data-selected="table"] .cameraSwitchIndicator {transform:translateX(100%);}
+ .cameraSwitch button {
+   position:relative;min-width:0;padding:3px 4px;gap:4px;white-space:nowrap;
+   background:transparent;border:0;border-radius:5px;font-size:inherit;font-weight:650;
+   color:#e6d4ad;transition:color .22s ease;
+ }
+ .cameraSwitch button[aria-pressed="true"] {color:#182b23;}
+ .cameraSwitch button:is(:hover,:active) {transform:none;filter:none;}
+ .cameraSwitch button:disabled {opacity:1;}
+ .cameraSwitch button:focus-visible {outline:1px solid #f6f1e7;outline-offset:1px;}
+ .cameraSwitch button svg {width:1em;height:1em;}
+ .overviewHeader .overviewFocusBack {
+   font-size:clamp(10px,2.8dvh,15px);padding:4px 7px;gap:4px;
+   white-space:nowrap;color:var(--gold);border:1px solid #d5b87955;
+   background:#20382d;
+ }
+}
+@media(orientation:landscape) and (max-height:420px) {
+ .cameraSwitchDock{height:32px;}
+ .cameraSwitch{height:30px;}
+}
+@media(orientation:landscape) and (max-height:340px) {
+ .cameraSwitchDock{height:30px;}
+ .cameraSwitch{height:28px;}
+}
+@media(prefers-reduced-motion:reduce) {
+ .cameraSwitchIndicator,.cameraSwitch button {transition:none;}
+}

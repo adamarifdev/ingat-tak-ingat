@@ -17,7 +17,7 @@ import {
   Repeat2,
   Layers,
   Trophy,
-  LayoutGrid,
+  CircleDot,
   ArrowLeft,
 } from "lucide-react";
 import type { Snapshot } from "./page";
@@ -505,6 +505,18 @@ function PowerHand({ player, select, disabled }: {
   </div>;
 }
 
+export function CameraSwitch({view,host,onHand,onTable}:{view:"hand"|"opening"|"table"|"closing";host:boolean;onHand:()=>void;onTable:()=>void}) {
+  const table = view === "opening" || view === "table";
+  const moving = view === "opening" || view === "closing";
+  return <div className={"cameraSwitchDock"+(host?" cameraSwitchHost":"")}>
+    <div className="cameraSwitch" role="group" aria-label="Camera view" data-selected={table?"table":"hand"}>
+      <span className="cameraSwitchIndicator" aria-hidden="true"/>
+      <button type="button" data-camera-view="hand" aria-pressed={!table} disabled={moving} onClick={onHand}><Layers size={15}/> Hand</button>
+      <button type="button" data-camera-view="table" aria-pressed={table} disabled={moving} onClick={onTable}><CircleDot size={15}/> Table</button>
+    </div>
+  </div>;
+}
+
 const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools}: {
   testTools?: Props["testTools"];
   select?: TargetAction; pending: boolean;
@@ -536,19 +548,15 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
     if (focused && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
     <div className="overviewHeader">
-      <span className="overviewMeta">{testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : "Party " + snap.code}</span>
+      <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : "Party " + snap.code}</span>
       <b>{select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
             Your draw
           </span>
         : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
-      <div className="gameMetaActions">
-        <button className="overviewBack tableViewToggle" disabled={transitioning || returning}
-          onClick={focused ? () => setReturning(true) : back}>
-          <ArrowLeft size={16}/> {focused ? "Back to Table" : "Back to My Cards"}
-        </button>
-        {b.host === id && <span className="gameCloseParty overviewExitSpacer" aria-hidden="true" />}
+      <div className="gameMetaActions" aria-hidden="true">
+        {b.host === id && <span className="gameCloseParty overviewExitSpacer" />}
       </div>
     </div>
     <div className="overviewBoard">
@@ -833,8 +841,7 @@ export function Table(props: Props) {
             {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
           </span>}
           <div className="gameMetaActions">
-          {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={camera.open}><LayoutGrid size={16}/> View Table</button>}
-          {b.host === id && (
+           {b.host === id && (
             <button className="ghost gameCloseParty" aria-label={testTools ? "Exit test" : "Close party"} title={testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
               <LogOut size={18} />
             </button>
@@ -1020,6 +1027,9 @@ export function Table(props: Props) {
       {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} testTools={testTools} select={camera.targeting ? chooseTarget : undefined} />}
+      {overviewAllowed && <CameraSwitch view={camera.view} host={b.host===id}
+        onHand={()=>{camera.cancelAuto();if(camera.view==="table")camera.back();}}
+        onTable={()=>{if(camera.view==="hand"){motion.capture();camera.open();}}}/>}
       </div>
     </>
   );
