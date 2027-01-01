@@ -1,6 +1,7 @@
 import { InvalidRequest } from "./http-guard";
 const fields: Record<string, string[]> = {
   home: ["cached"],
+  tutorial: ["status"],
   stats: [],
   history: ["offset"],
   profile: ["handle", "name"],
@@ -92,6 +93,7 @@ export function validateAction(a: Record<string, any>) {
     )
       throw new InvalidRequest();
   }
+  if (a.kind === "tutorial" && !["completed","skipped"].includes(a.status)) throw new InvalidRequest();
   if (
     a.kind === "profile" &&
     (typeof a.name !== "string" || /[\p{Cc}\p{Cf}]/u.test(a.name))

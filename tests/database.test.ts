@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -358,5 +358,16 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec("reset role");
   assert.equal((await db.query("select * from auth.sessions where user_id=$1",[a])).rows.length,0);
   assert.equal((await db.query("select * from iti.approved_sessions where player=$1",[a])).rows.length,0);
+  // Tutorial status is account-private and cannot modify progression.
+  await as(b);
+  assert.equal((await rpc("home")).tutorialEligible,false);
+  await assert.rejects(db.exec("select * from iti.tutorial_progress"),/permission denied/);
+  await as(c);
+  assert.equal((await rpc("tutorial",{status:"invalid"})).error,"Invalid tutorial status.");
+  assert.equal((await rpc("tutorial",{status:"skipped"})).tutorialSaved,true);
+  assert.equal((await rpc("home")).tutorialEligible,false);
+  assert.equal((await rpc("tutorial",{status:"completed"})).tutorialSaved,true);
+  await db.exec("reset role");
+  assert.equal((await db.query<{status:string}>("select status from iti.tutorial_progress where player=$1",[c])).rows[0].status,"completed");
   await db.close();
 });

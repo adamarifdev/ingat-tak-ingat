@@ -111,6 +111,7 @@ export async function POST(req: Request) {
       const data=withPracticeAccess(home);
       return respond({...data,social:inbox,wardrobe:look});
     }
+    if (a.kind === "tutorial") return respond(await rpc("tutorial",{status:a.status}));
     if (a.kind === "stats") return respond(await rpc("stats"));
     if (a.kind === "history")
       return respond(

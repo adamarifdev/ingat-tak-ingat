@@ -57,6 +57,9 @@ const db =
       })
     : null;
 const Practice = lazy(() => import("./practice"));
+const Tutorial = lazy(() => import("./tutorial"));
+import {TutorialWelcome} from "./tutorial";
+import {tutorialPendingKey,type TutorialStatus} from "../lib/tutorial";
 type Me = Profile & { practiceBots?: string[] };
 export type Snapshot = {
   board: Board;
@@ -81,6 +84,8 @@ type Past = {
   set_place: number;
 };
 type Payload = Partial<Snapshot> & {
+  tutorialEligible?: boolean;
+  tutorialSaved?: boolean;
   me?: Me;
   social?: Social;
   playerCard?: PlayerCard;
@@ -329,7 +334,11 @@ export default function Page() {
   }, []);
   const bots = me && me.id === user && !snap && !activeRoom && membershipKnown ? me.practiceBots : undefined;
   const testing = !!bots && page === "Private test";
-  const deferredUpdate = testing || matchInProgress(snap?.board.phase) || (!!session && (!membershipKnown || (activeRoom && !snap)));
+  const tutoring=page==="Tutorial" && !!me && !snap && !activeRoom && membershipKnown;
+  const [tutorialReplay,setTutorialReplay]=useState(false);
+  const [tutorialSaving,setTutorialSaving]=useState(false);
+  const tutorialSaveLock=useRef(false);
+  const deferredUpdate = testing || tutoring || matchInProgress(snap?.board.phase) || (!!session && (!membershipKnown || (activeRoom && !snap)));
   async function restartGame() {
     if (deferredUpdate || busy.current || syncing.current || working || restarting) return;
     setRestarting(true);
@@ -517,6 +526,12 @@ export default function Page() {
       });
       if (d.me) {
         setMe(d.me);
+        let savedTutorial:string|null=null;
+        try{savedTutorial=localStorage.getItem(tutorialPendingKey(d.me.id));}catch{}
+        if(d.tutorialEligible && (savedTutorial==="skipped"||savedTutorial==="completed")){
+          const key=tutorialPendingKey(d.me.id);
+          void request("tutorial",{status:savedTutorial}).then(result=>{if(result.tutorialSaved)try{localStorage.removeItem(key);}catch{}}).catch(()=>{});
+        }
         if(d.me.practiceBots)sessionStorage.removeItem("invite");
         setStartupError(false);
         if(d.active && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
@@ -525,9 +540,11 @@ export default function Page() {
         setPage(
           !d.me.handle
             ? "My profile"
-            : !d.active && sessionStorage.invite
-              ? "Join party"
-              : "",
+            : !d.active && d.tutorialEligible && !savedTutorial
+              ? "Tutorial welcome"
+              : !d.active && sessionStorage.invite
+                ? "Join party"
+                : "",
         );
         if (d.active) queued.current = true;
       }
@@ -733,6 +750,16 @@ export default function Page() {
     setProfileHandle(handle);setProfileCard(undefined);setProfileBack(back);setPage(badges?"Achievements":"Player profile");
     void send({kind:"playerCard",handle});
   }
+  async function finishTutorial(status:TutorialStatus){
+    if(!user||tutorialSaveLock.current)return;
+    tutorialSaveLock.current=true;setTutorialSaving(true);
+    const key=tutorialPendingKey(user);
+    try{localStorage.setItem(key,status);}catch{}
+    setPage(tutorialReplay?"How to play":sessionStorage.invite?"Join party":"");
+    setTutorialReplay(false);
+    try{const d=await request("tutorial",{status});if(!d.tutorialSaved)throw Error();try{localStorage.removeItem(key);}catch{}}catch{setMsg("Tutorial saved on this device. We’ll sync it next time you sign in.");}
+    finally{tutorialSaveLock.current=false;setTutorialSaving(false);}
+  }
   function open(p: string) {
     setPage(p);
     if (p === "Global leaderboard" || (p === "My profile" && !bots))
@@ -835,7 +862,7 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      {!testing && page!=="Collection" && <header inert={!ready || startupWaiting}>
+      {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
         </div>
@@ -866,13 +893,17 @@ export default function Page() {
         {!ready || startupWaiting ? (
           startupError && session ? <section className="panel"><h2>Couldn’t connect</h2><p>Your game and account are safe. Try reconnecting.</p><button className="btn" disabled={pending} onClick={()=>void send({kind:"home"})}>Retry</button><button className="ghost" onClick={logout}>Sign out</button></section>
           : preview ? homeMenu(true) : <section className="welcome startupSplash" role="status"><img src="/kucing.svg" className="cat" alt=""/><h1>Ingat <em>Tak</em> Ingat</h1><span className="startupSpinner" aria-hidden="true"/><small>{activeRoom?"Reconnecting to your party…":"Loading…"}</small></section>
+        ) : page==="Tutorial welcome" && me && !activeRoom ? (
+          <TutorialWelcome pending={tutorialSaving} start={()=>{setTutorialReplay(false);setPage("Tutorial");}} skip={()=>void finishTutorial("skipped")}/>
+        ) : tutoring && me ? (
+          <Suspense fallback={<p>Preparing your practice table…</p>}><Tutorial key={me.id} me={me} finish={status=>void finishTutorial(status)} notify={setMsg} feedback={()=>feedback(false,buzz)} turnFeedback={()=>feedback(sound,buzz,true)} soundEffect={soundEffect}/></Suspense>
         ) : testing && me && bots ? (
           <Suspense fallback={<p>Preparing your table…</p>}>
             <Practice key={me.id} me={{ ...me, practiceBots: bots }} exit={() => setPage("")}
               notify={setMsg} feedback={() => feedback(false, buzz)} turnFeedback={() => feedback(sound, buzz, true)} soundEffect={soundEffect} />
           </Suspense>
         ) : page === "How to play" ? (
-          panel(<Guide />)
+          panel(<>{me&&membershipKnown&&!snap&&!activeRoom&&<button className="btn" disabled={tutorialSaving} onClick={()=>{setTutorialReplay(true);setPage("Tutorial");}}><BookOpen/> Interactive tutorial <ArrowRight/></button>}<Guide /></>)
         ) : page === "Friends" && me && !bots ? (
           panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send} viewProfile={h=>viewProfile(h)}/>)
         ) : page === "Player profile" || page === "Achievements" ? (

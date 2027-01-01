@@ -42,6 +42,7 @@ import {
 import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
+  tutorial?: boolean;
   testTools?: (overview: boolean) => void;
   onVisualBusy?: (busy: boolean) => void;
   turnFeedback?: () => void;
@@ -357,7 +358,7 @@ function AnimatedPoints({score}: {score:number}) {
   },[score]);
   return <b className="ml-auto countScore" aria-label={score+" points"}>{shown} pts</b>;
 }
-function Results({ snap, id, send, pending, testTools }: Props) {
+function Results({ snap, id, send, pending, testTools, tutorial }: Props) {
   const b = snap.board,
     last = b.game === b.settings.games;
   const player = (id: string) => b.players.find((p) => p.id === id)!;
@@ -433,15 +434,15 @@ function Results({ snap, id, send, pending, testTools }: Props) {
           disabled={pending}
           onClick={() => send({ kind: "next" })}
         >
-          {testTools ? "New test" : last ? "Back to lobby" : "Next game"}
+          {tutorial ? "Finish lessons" : testTools ? "New test" : last ? "Back to lobby" : "Next game"}
           <ArrowRight />
         </button>
       ) : (
         <p>Waiting for the host…</p>
       )}
       {b.host === id && (
-        <button className="ghost" disabled={pending} onClick={() => (testTools || confirm("Close this party for everyone?")) && send({ kind: "close" })}>
-          <LogOut /> {testTools ? "Exit test" : "Close party"}
+        <button className="ghost" disabled={pending} onClick={() => (tutorial || testTools || confirm("Close this party for everyone?")) && send({ kind: "close" })}>
+          <LogOut /> {tutorial ? "Skip tutorial" : testTools ? "Exit test" : "Close party"}
         </button>
       )}
       </div>
@@ -620,7 +621,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
 });
 
 export function Table(props: Props) {
-  const { snap, id, send, pending: serverPending, testTools, turnFeedback } = props,
+  const { snap, id, send, pending: serverPending, testTools, turnFeedback, tutorial } = props,
     b = snap.board;
   const soundRef = useRef(props.soundEffect);
   soundRef.current = props.soundEffect;
@@ -888,11 +889,11 @@ export function Table(props: Props) {
             {testTools && b.knocker ? "Final turns · " + b.finalTurns : `Game ${b.game} / ${b.settings.games}`}
           </b>
           {testTools ? <button className="badge testTools" onClick={() => testTools(false)}>Test tools</button> : <span className="badge">
-            {b.knocker ? "Final turns · " + b.finalTurns : "Party " + snap.code}
+            {b.knocker ? "Final turns · " + b.finalTurns : tutorial ? "Practice" : "Party " + snap.code}
           </span>}
           <div className="gameMetaActions">
            {b.host === id && (
-            <button className="ghost gameCloseParty" aria-label={testTools ? "Exit test" : "Close party"} title={testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
+            <button className="ghost gameCloseParty" aria-label={tutorial ? "Skip tutorial" : testTools ? "Exit test" : "Close party"} title={tutorial ? "Skip tutorial" : testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (tutorial || testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
               <LogOut size={18} />
             </button>
           )}
@@ -957,7 +958,7 @@ export function Table(props: Props) {
             <button
               disabled={own.length !== 2 || pending}
               className="btn"
-              onClick={() => send({ kind: "remember", slots: own })}
+              data-tutorial-action="remember" onClick={() => send({ kind: "remember", slots: own })}
             >
               {synchronizedMemory ? <Check/> : <Eye />}
               {synchronizedMemory ? "Ready up" : "Reveal for " + b.settings.seconds + "s"}
@@ -968,7 +969,7 @@ export function Table(props: Props) {
             <button
               className="btn"
               disabled={pending || !b.canKnock}
-              onClick={() => send({ kind: "knock" })}
+              data-tutorial-action="knock" onClick={() => send({ kind: "knock" })}
             >
               <Hand />
               {b.canKnock
@@ -986,14 +987,14 @@ export function Table(props: Props) {
                 <button
                   className="btn discardAction"
                   disabled={pending}
-                  onClick={() => send({ kind: "discard" })}
+                  data-tutorial-action="discard" onClick={() => send({ kind: "discard" })}
                 >
                   Discard
                 </button>
                 <button
                   className="btn light"
                   disabled={pending || !own.length}
-                  onClick={() => send({ kind: "match", slots: own })}
+                  data-tutorial-action="match" onClick={() => send({ kind: "match", slots: own })}
                 >
                   <Layers />
                   Match {own.length || ""}
@@ -1001,7 +1002,7 @@ export function Table(props: Props) {
                 <button
                   className="btn light"
                   disabled={pending || own.length !== 1}
-                  onClick={() => send({ kind: "replace", slots: own })}
+                  data-tutorial-action="replace" onClick={() => send({ kind: "replace", slots: own })}
                 >
                   <Repeat2 />
                   Replace
@@ -1009,7 +1010,7 @@ export function Table(props: Props) {
                 {powerName && (
                   <button
                     className="btn"
-                    aria-label={powerName}
+                    data-tutorial-action="power" aria-label={powerName}
                     title={powerName}
                     disabled={pending}
                     onClick={() => {
@@ -1041,6 +1042,7 @@ export function Table(props: Props) {
                     (v !== "8" && !own.length) ||
                     (v !== "7" && !target)
                   }
+                  data-tutorial-action="power"
                   onClick={() =>
                     send({
                       kind: "power",
