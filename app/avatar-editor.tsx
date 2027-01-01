@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {Camera,ImagePlus,Trash2,Check,ArrowLeft} from "lucide-react";
 import {Avatar} from "./avatar";
 import type {Profile} from "../lib/cards";
-import {AVATAR_MAX_BYTES} from "../lib/avatar-path";
+import {exportAvatar} from "../lib/avatar-export";
 import "./avatar.css";
 export function AvatarEditor({me,save,exit}:{me:Profile;save:(image:string|null)=>Promise<void>;exit:()=>void}){
  const file=useRef<HTMLInputElement>(null),image=useRef<HTMLImageElement|null>(null),drag=useRef<{x:number;y:number;ox:number;oy:number}|null>(null),source=useRef("");
@@ -30,9 +30,7 @@ export function AvatarEditor({me,save,exit}:{me:Profile;save:(image:string|null)
      ctx.fillStyle="#d8c5a1";ctx.fillRect(0,0,256,256);
      const scale=256*zoom/Math.min(size.w,size.h),w=size.w*scale,h=size.h*scale;
      ctx.drawImage(image.current,(256-w)/2+position.x*256,(256-h)/2+position.y*256,w,h);
-     let data="";
-     for(const q of [.84,.7,.55,.4,.25,.15]){const out=canvas.toDataURL("image/webp",q);if(!out.startsWith("data:image/webp;base64,"))throw Error("Your browser cannot save WebP photos.");const b64=out.split(",")[1];if(Math.floor(b64.length*3/4)-(b64.endsWith("==")?2:b64.endsWith("=")?1:0)<=AVATAR_MAX_BYTES){data=b64;break;}}
-     if(!data)throw Error("Choose a less detailed photo.");
+     const data=exportAvatar(canvas);
      await save(data);exit();
    }catch(e){setNotice(e instanceof Error?e.message:"Could not save photo.");}finally{setBusy(false);}
  }
