@@ -159,5 +159,7 @@ export function validCosmetics(
   };
 }
 export function fanOverlap(count: number) {
-  return count <= 4 ? 0.08 : count === 5 ? 0.24 : 0.38;
+  // Preserve the four-card fan's width (3.76 card widths) by overlapping
+  // additional cards, not scaling them. A page holds at most six cards.
+  return count <= 4 ? 0.08 : (count - 3.76) / (count - 1);
 }

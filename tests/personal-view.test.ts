@@ -102,3 +102,14 @@ test("matched fifth slot disappears from hand markup while original indexes stay
  assert.match(html,/data-card-anchor="slot:a:3"/);
  assert.doesNotMatch(html,/data-card-anchor="slot:a:4"/);
 });
+
+// Guard the CSS contract as well as the overlap math: a future power or
+// pagination tweak must not reintroduce card-count/phase-dependent sizing.
+test("personal fan size has only viewport-level declarations, never held or wide-hand overrides",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const css=await readFile(new URL("../app/style.css",import.meta.url),"utf8");
+ const values=[...css.matchAll(/--fan-card\s*:\s*([^;]+);/g)].map(m=>m[1]);
+ assert.deepEqual(values,["min(13.2cqw,35dvh,190px)","min(13.2cqw,32dvh,185px)"]);
+ assert.doesNotMatch(css,/hasHeldControls\s+\.myhand[^{}]*\{[^}]*container-type/);
+ assert.match(css,/\.game\.fanGame:not\(\.memorizing\) \.controls\s*\{[^}]*height:var\(--action-lane\)[^}]*flex-wrap:nowrap/);
+});

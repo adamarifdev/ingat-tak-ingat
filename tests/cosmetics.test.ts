@@ -23,7 +23,8 @@ test("cosmetics are gated by completed online games and wins", () => {
 });
 test("five cards overlap more, retaining the base card size", () => {
   assert.equal(fanOverlap(4), 0.08);
-  assert.equal(fanOverlap(5), 0.24);
+  assert.ok(Math.abs(fanOverlap(5) - .31) < 1e-9);
+  for (const count of [4,5,6]) assert.ok(Math.abs(count-(count-1)*fanOverlap(count)-3.76)<1e-9);
   assert.ok(fanOverlap(6) > fanOverlap(5));
 });
 
