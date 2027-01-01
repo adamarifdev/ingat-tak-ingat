@@ -1,7 +1,7 @@
 "use client";
 import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
-import { face, rank, red } from "../lib/cards";
+import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
 import { motionFlights, handFallback, flightTransform, type MotionPoint } from "../lib/card-motion";
 
@@ -82,16 +82,15 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  const frames=[0,.5,1].map(p=>({transform:flightTransform(from,to,p),opacity:1,offset:reveal?p*.77:p}));
  if(reveal)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
  const total=duration+(reveal?150:0);
+ // The base opacity hides delayed flights until departure. Forward fill
+ // preserves the exact last frame until the real destination is restored.
+ node.style.opacity="0";
  const animation=node.animate(frames,{duration:total,delay,easing:"cubic-bezier(.25,.1,.25,1)",fill:"forwards"});
- // Delay hides the overlay until its actual departure; no stacked ghost cards.
- node.style.visibility="hidden";
- const depart=inner.animate([{visibility:"visible"},{visibility:"visible"}],{duration:total,delay,fill:"forwards"});
- // The parent is hidden by default; the child's visibility becomes visible
- // at departure. Its back turns into the authorized face only at landing.
+ // The back turns into the authorized face only at landing.
  let flip:Animation|undefined;
  if(reveal)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:150,delay:delay+duration,fill:"forwards",easing:"ease-in-out"});
  let settled=false;
- const cleanup=()=>{if(settled)return;settled=true;depart.cancel();flip?.cancel();node.remove();release();};
+ const cleanup=()=>{if(settled)return;settled=true;flip?.cancel();node.remove();release();};
  animation.onfinish=animation.oncancel=cleanup;
  return animation;
 }

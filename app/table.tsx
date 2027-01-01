@@ -734,7 +734,7 @@ export function Table(props: Props) {
           const count = Math.min(pageSize, p.cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
           const chosen = self
-            ? own.includes(i) || (synchronizedMemory && me.chosen && !memorizingNow && !me.until && !!b.memorySelected?.includes(i))
+            ? (can && own.includes(i)) || (synchronizedMemory && me.chosen && !memorizingNow && !me.until && !!b.memorySelected?.includes(i))
             : target?.other === p.id && target.slot === i;
           const shown = synchronizedMemory
             ? (self && memorizingNow ? b.memoryPreview?.[i] || (c && "?") : c && "?")

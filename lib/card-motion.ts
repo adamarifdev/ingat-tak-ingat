@@ -37,7 +37,7 @@ export function flightTransform(from:MotionPoint,to:MotionPoint,progress:number)
  const p=Math.max(0,Math.min(1,progress));
  // The endpoints are exact, including the destination card's fan angle.
  const dx=(to.x-from.x)*p,dy=(to.y-from.y)*p;
- const bend=Math.min(20,Math.hypot(to.x-from.x,to.y-from.y)*.065)*Math.sin(Math.PI*p);
+ const bend=p===0||p===1?0:Math.min(20,Math.hypot(to.x-from.x,to.y-from.y)*.065)*Math.sin(Math.PI*p);
  const sx=1+(to.width/from.width-1)*p,sy=1+(to.height/from.height-1)*p;
  return "translate3d("+dx+"px,"+(dy-bend)+"px,0) rotate("+(from.angle+(to.angle-from.angle)*p)+"deg) scale("+sx+","+sy+")";
 }
