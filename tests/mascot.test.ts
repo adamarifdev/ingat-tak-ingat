@@ -13,7 +13,8 @@ test("approved mascot is a small transparent WebP, preserving the exact verified
  assert.equal(metadata.format,"webp");assert.equal(metadata.width,406);assert.equal(metadata.height,448);assert.equal(metadata.hasAlpha,true);
  const {data,info}=await sharp(bytes).ensureAlpha().raw().toBuffer({resolveWithObject:true});
  for(const [x,y] of [[0,0],[info.width-1,0],[0,info.height-1],[info.width-1,info.height-1]])assert.equal(data[(y*info.width+x)*4+3],0);
- assert.ok(data[(Math.floor(info.height/2)*info.width+Math.floor(info.width/2))*4+3]>240);
+ // Solid fur and card ink are opaque; the central bow/card gap is transparent.
+ for(const [x,y] of [[203,100],[200,160],[170,300]])assert.ok(data[(y*info.width+x)*4+3]>240);
 });
 test("all mascot screens share one versioned local asset and retain their layout footprint",()=>{
  const page=readFileSync("app/page.tsx","utf8"),welcome=readFileSync("app/tutorial-welcome.tsx","utf8");
