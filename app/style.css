@@ -2140,3 +2140,14 @@ header .brand img {flex:none;}
 @media(prefers-reduced-motion:reduce) {
  .cameraSwitchIndicator,.cameraSwitch button {transition:none;}
 }
+
+/* Keep the hand ready under the overview instead of making Safari paint an
+   entire newly-visible subtree at the start of the return transition. */
+@media(orientation:landscape) {
+ .matchScene[data-view="table"] .fanGame {visibility:visible;opacity:0;pointer-events:none;will-change:transform,opacity;}
+ .matchScene[data-view="closing"] .fanGame {will-change:transform,opacity;}
+ .matchScene[data-view="closing"] .myhand .slot {visibility:visible;opacity:0;}
+ .matchScene[data-view="closing"] .overviewSurface,
+ .matchScene[data-view="closing"] .tableSeats,
+ .matchScene[data-view="closing"] .cameraCard {will-change:transform,opacity;}
+}
