@@ -1,4 +1,4 @@
-import {rank,red,suits} from "./cards";
+import {rank,red} from "./cards";
 type Point = readonly [number,number];
 const col = (ys:number[]):Point[] => ys.flatMap(y=>[[30,y],[70,y]] as Point[]);
 const pips:Record<string,Point[]> = {
@@ -26,7 +26,7 @@ function court(r:string,ink:string) {
 export function faceArtwork(card:string):string {
  const r=rank(card),s=card.at(-1)||"";
  if(!Object.hasOwn(pipPath,s) || (!Object.hasOwn(pips,r)&&!["J","Q","K"].includes(r)))return "";
- const ink=red(card)?"#ad2936":"#202b2c",symbol=suits[s],path=pipPath[s];
+ const ink=red(card)?"#ad2936":"#202b2c",path=pipPath[s];
  const corner='<g fill="'+ink+'" text-anchor="middle"><text x="12" y="19" font-family="Georgia,serif" font-weight="bold" font-size="'+(r==="10"?14:19)+'">'+r+'</text><path d="'+path+'" transform="translate(12 28) scale(.43)"/></g>';
  const body= ["J","Q","K"].includes(r)?court(r,red(card)?"#ad2936":"#334c57"):pipPositions(r).map(([x,y])=>'<path d="'+path+'" fill="'+ink+'" transform="translate('+x+' '+y+') '+(y>70?'rotate(180) ':'')+'scale('+(r==="A"?2.15:Number(r)>=9?.65:.82)+')"/>').join("");
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140">'+corner+'<g transform="rotate(180 50 70)">'+corner+'</g>'+body+'</svg>';

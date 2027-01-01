@@ -1,7 +1,7 @@
-import { faceArtwork } from "../lib/card-art";
 "use client";
+import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef } from "react";
-import { face, rank, red, suits } from "../lib/cards";
+import { face, rank, red } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
