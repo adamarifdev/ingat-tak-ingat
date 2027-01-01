@@ -1850,3 +1850,62 @@ html, body { background-color: var(--felt-mid,#234837); }
   .menu .links { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,720px); }
   .menu .links button { min-height:64px; padding:8px 5px; font-size:clamp(11px,1.8vw,15px); }
 }
+
+/* Home menu: two editorial feature tiles followed by six smaller shortcuts. */
+header .brand {flex:0 0 auto;gap:0;}
+header .brand img {flex:none;}
+.menu .links.featuredMenu {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  width:min(100%,460px);max-width:460px;gap:9px;align-items:stretch;
+  margin:7px auto 15px;
+}
+.menu .links.featuredMenu button {
+  width:100%;min-width:0;position:relative;display:flex;
+  align-items:flex-start;justify-content:center;text-align:left;
+  flex-direction:column;gap:6px;border-radius:9px;
+  color:var(--cream);border:1px solid #e1dac21c;
+  background:#1b382e;box-shadow:none;
+  transition:background .16s,border-color .16s,transform .16s;
+}
+.menu .links.featuredMenu .featureTile {
+  grid-column:span 3;min-height:100px;padding:12px 13px;
+  gap:8px;background:#2c4737;border-color:#d5b87938;
+}
+.menu .links.featuredMenu .featureTile > svg {
+  width:25px;height:25px;flex:none;stroke-width:1.65;color:#d5b879;
+}
+.featureCopy {display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;}
+.featureCopy strong {font-size:clamp(14px,3.85vw,17px);font-weight:650;line-height:1.2;}
+.featureCopy small {font-size:clamp(10px,2.9vw,12px);font-weight:450;line-height:1.35;color:var(--mint);}
+.menu .links.featuredMenu .standardTile {
+  grid-column:span 2;min-height:65px;padding:9px 10px;
+  gap:6px;font-size:clamp(11px,3.3vw,14px);font-weight:550;line-height:1.25;
+}
+.menuTileIcon {display:inline-flex;position:relative;}
+.menu .links.featuredMenu .standardTile svg {width:19px;height:19px;stroke-width:1.7;color:#cbb17a;}
+.menuUnread {position:absolute;left:calc(100% + 4px);top:-4px;min-width:15px;padding:1px 4px;font-size:10px;line-height:1.2;text-align:center;border-radius:5px;background:#d5b879;color:#182b23;}
+@media(hover:hover) {
+  .menu .links.featuredMenu button:not(:disabled):hover {background:#344d3d;border-color:#d5b87965;transform:translateY(-1px);}
+}
+.menu .links.featuredMenu button:not(:disabled):active {transform:scale(.975);background:#36513f;}
+.menu .links.featuredMenu button:focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
+@media(orientation:portrait) and (max-width:360px) {
+  .menu .links.featuredMenu {gap:6px;}
+  .menu .links.featuredMenu .standardTile {padding:8px 6px;}
+  .menu .links.featuredMenu .featureTile {padding:10px;}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .menu .links.featuredMenu {gap:6px;margin:4px auto 8px;}
+  .menu:has(.practiceLink) .links.featuredMenu {grid-column:2;grid-row:1 / 6;max-width:400px;}
+  .menu:has(.practiceLink) > .ghost {grid-row:6;grid-column:2;}
+  .menu .links.featuredMenu .featureTile {min-height:66px;padding:7px 9px;gap:4px;}
+  .menu .links.featuredMenu .featureTile > svg {width:19px;height:19px;}
+  .featureCopy strong {font-size:13px;}
+  .featureCopy small {font-size:10px;}
+  .menu .links.featuredMenu .standardTile {min-height:48px;padding:5px 7px;gap:3px;font-size:11px;}
+  .menu .links.featuredMenu .standardTile svg {width:16px;height:16px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .menu .links.featuredMenu button {transition:none;}
+  .menu .links.featuredMenu button:not(:disabled):hover,.menu .links.featuredMenu button:not(:disabled):active {transform:none;}
+}

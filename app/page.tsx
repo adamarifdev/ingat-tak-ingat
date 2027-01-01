@@ -701,6 +701,7 @@ export default function Page() {
     </section>
   );
   const mine = stats.find((x) => x.id === user);
+  const friendNotifications = social.invites.length + social.friends.filter(f=>f.status==="incoming").length;
   return (
     <main>
       <div className="statusEdge" aria-hidden="true" />
@@ -712,8 +713,7 @@ export default function Page() {
       </div>
       {!testing && <header>
         <div className="brand">
-          <img src="/icon.svg" alt="" width="44" height="44" />
-          {me?.handle ? "Ingat Tak Ingat" : ""}
+          <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
         </div>
         <div className="row">
           {me?.handle && !room && (
@@ -1078,23 +1078,31 @@ export default function Page() {
             {bots && <button className="badge practiceLink" disabled={pending || restarting}
               onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
             <div className="localTitle">{playerTitles.find(t=>t.id===cosmetics.title)?.name}</div>
-            <div className="links">
+            <nav className="links featuredMenu" aria-label="Game menu">
               {[
-                ["Global leaderboard", Trophy],
-                ["Game history", History],
-                ["My profile", UserRound],
-                ["How to play", BookOpen],
-                ["Customize", Palette],
-                ["Achievements", Medal],
-                [social.invites.length+social.friends.filter(f=>f.status==="incoming").length ? "Friends • "+(social.invites.length+social.friends.filter(f=>f.status==="incoming").length) : "Friends", Users],
-                ["Settings", Settings2],
-              ].map(([label, Icon]) => (
-                <button key={String(label)} onClick={() => open(String(label).startsWith("Friends") ? "Friends" : String(label))}>
-                  <Icon />
-                  {String(label)}
+                {label:"Leaderboard",page:"Global leaderboard",subtitle:"Climb the rankings",Icon:Trophy},
+                {label:"Achievements",page:"Achievements",subtitle:"Collect your badges",Icon:Medal},
+              ].map(({label,page,subtitle,Icon})=>(
+                <button type="button" key={page} className="featureTile" onClick={()=>open(page)}>
+                  <Icon aria-hidden="true"/>
+                  <span className="featureCopy"><strong>{label}</strong><small>{subtitle}</small></span>
                 </button>
               ))}
-            </div>
+              {[
+                {label:"Game history",Icon:History},
+                {label:"My profile",Icon:UserRound},
+                {label:"Friends",Icon:Users},
+                {label:"Customize",Icon:Palette},
+                {label:"How to play",Icon:BookOpen},
+                {label:"Settings",Icon:Settings2},
+              ].map(({label,Icon})=>(
+                <button type="button" key={label} className="standardTile" onClick={()=>open(label)}
+                  aria-label={label==="Friends" && friendNotifications ? "Friends, "+friendNotifications+" new requests or invitations" : undefined}>
+                  <span className="menuTileIcon"><Icon aria-hidden="true"/>{label==="Friends" && friendNotifications>0 && <span className="menuUnread" aria-hidden="true">{friendNotifications>99?"99+":friendNotifications}</span>}</span>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
             <button className="ghost" onClick={logout}>
               <LogOut />
               Sign out
