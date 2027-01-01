@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CameraSwitch, Table, OverviewSeat, PowerHand, StockCard, TableOverview } from "../app/table";
+import { CameraSwitch, Table, OverviewSeat, PowerHand, StockCard, TableOverview, PileStack } from "../app/table";
 import { act, join, lobby, tick, view, type Room } from "../lib/engine";
 
 function start() {
@@ -52,7 +52,7 @@ test("personal stats are separate from the labeled draw piles", () => {
   assert.doesNotMatch(html, /rivalStrip|rivalChip/);
   assert.match(html, /class="handStats".*0 turns · 0 pts/);
   assert.match(html, /data-card-anchor="stock"[^>]*><span>Deck<\/span>.*class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
-  assert.match(html, /data-card-anchor="pile"[^>]*><span>Main pile<\/span><span class="card empty"/);
+  assert.match(html, /data-card-anchor="pile"[^>]*><span>Main pile<\/span><span class="pileStack" data-pile-count="0".*class="card empty"/);
 });
 
 for (const card of ["JH", "8S"]) {
@@ -148,7 +148,7 @@ test("the shared table labels the stock Deck and puts the count on the card itse
  const room=start();
  const snap={room:"test",code:"1234",version:1,board:view(room,"a",8000),live:["a","b"],now:8000,received:Date.now()};
  const html=renderToStaticMarkup(createElement(TableOverview,{snap,id:"a",back:()=>{},transitioning:false,pending:false,actionLabel:""}));
- assert.match(html,/<div data-card-anchor="stock"><small>Deck<\/small><span class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
+ assert.match(html,/<div data-card-anchor="stock"><small>Deck<\/small><span class="pileStack stockCard" data-pile-count="46"[^>]*>.*<span class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
  assert.match(html,/<div data-card-anchor="pile"><small>Main pile<\/small>/);
  assert.doesNotMatch(html,/Deck ·/);
  for(const count of [0,2,104]){
@@ -177,4 +177,27 @@ test("deck counter cannot inherit anywhere wrapping and expands to fit its digit
  const rule=css.match(/\.stockFace \.deckRemaining\s*\{([^}]+)\}/)?.[1];
  assert.ok(rule);
  for(const declaration of ["width:max-content","white-space:nowrap","overflow-wrap:normal","word-break:normal"])assert.ok(rule.includes(declaration));
+});
+
+
+test("both views show actual pile counts with a single decorative depth layer",()=>{
+ const room=start();
+ room.pile=["2D","3H","4S"];
+ const board=view(room,"a",8000);
+ assert.equal(board.pileCount,3);
+ const snap={room:"test",code:"1234",version:1,board,live:["a","b"],now:8000,received:Date.now()};
+ const overview=renderToStaticMarkup(createElement(TableOverview,{snap,id:"a",back:()=>{},transitioning:false,pending:false,actionLabel:""}));
+ for(const html of [render(room),overview]){
+   assert.equal((html.match(/class="pileDepth"/g)||[]).length,2);
+   assert.match(html,/class="pileStack" data-pile-count="3"/);
+   assert.match(html,/class="pileStack stockCard" data-pile-count="46"/);
+ }
+ // Hidden discard faces stay server-only; just the top and count are public.
+ assert.equal(board.top,"4S");
+ assert.equal("pile" in board,false);
+ for(const count of [0,1,2,54,104]){
+   const html=renderToStaticMarkup(createElement(PileStack,{count,children:createElement(StockCard,{count})}));
+   assert.equal((html.match(/class="pileDepth"/g)||[]).length,1);
+   assert.match(html,new RegExp('data-pile-count="'+count+'"'));
+ }
 });

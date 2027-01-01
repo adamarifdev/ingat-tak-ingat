@@ -3,7 +3,7 @@ import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
-import { motionFlights, handFallback, flightTransform, type MotionPoint } from "../lib/card-motion";
+import { motionFlights, handFallback, flightTransform, pileDepth, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
   const self = e.actor === id;
@@ -173,6 +173,24 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        const duration=arrival(arrivals[i+1])-arrival(move);
        if(duration>0&&face!=="?")active.current.push(flying(pile,pile,face,arrival(move),duration,false,undefined,150,0,undefined,undefined,true));
      }
+   }
+   // Change physical thickness when cards actually leave or arrive,
+   // rather than at the instant the authoritative snapshot is received.
+   // The final underlying style is already correct even on reconnect.
+   if(!changedMode){
+     const animateDepth=(key:string,before:number,after:number,times:number[])=>{
+       const edge=current.get(key)?.node.closest(".pileStack")?.querySelector<HTMLElement>(".pileDepth");
+       const start=pileDepth(before),end=pileDepth(after);
+       if(!edge||start===end||!times.length)return;
+       const first=Math.min(...times),last=Math.max(...times);
+       active.current.push(edge.animate([
+         {transform:"scaleY("+start+")"},
+         {transform:"scaleY("+end+")"}
+       ],{delay:first,duration:last-first+180,easing:"ease-out",fill:"backwards"}));
+     };
+     animateDepth("stock",prior.stock,b.stock,moves.filter(m=>m.from==="stock").map(m=>m.delay));
+     animateDepth("pile",prior.pileCount??(prior.top?1:0),b.pileCount??(b.top?1:0),
+       arrivals.length?arrivals.map(arrival):moves.filter(m=>m.from==="pile").map(m=>m.delay));
    }
    for(const move of moves){
      const from=lookup(move.from,true),to=lookup(move.to,false);

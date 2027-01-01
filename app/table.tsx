@@ -1,4 +1,5 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { pileDepth } from "../lib/card-motion";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
@@ -88,6 +89,14 @@ export function StockCard({ count }: { count: number }) {
   return <span className={"card stockFace "+(count>0?"hiddenCard":"empty")} aria-label={count+" cards remaining"}>
     <span className="deckRemaining" aria-hidden="true">{count}</span>
   </span>;
+}
+// Keep the edge layer outside the card face: flight animations can hide
+// the top card without hiding the physical pile underneath it.
+export function PileStack({count,children,stock=false}:{count:number;children:ReactNode;stock?:boolean}){
+ return <span className={"pileStack"+(stock?" stockCard":"")} data-pile-count={count}>
+   <span className="pileDepth" aria-hidden="true" style={{transform:"scaleY("+pileDepth(count)+")"}}/>
+   {children}
+ </span>;
 }
 function Lobby({ snap, id, send, pending, notify }: Props) {
   const b = snap.board,
@@ -581,8 +590,8 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
             <div className="overviewCenter">
               <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
               <div className="overviewPiles">
-                <div data-card-anchor="stock"><small>Deck</small><StockCard count={b.stock}/></div>
-                <div data-card-anchor="pile"><small>Main pile</small><Card c={b.top}/></div>
+                <div data-card-anchor="stock"><small>Deck</small><PileStack count={b.stock} stock><StockCard count={b.stock}/></PileStack></div>
+                <div data-card-anchor="pile"><small>Main pile</small><PileStack count={b.pileCount ?? (b.top?1:0)}><Card c={b.top}/></PileStack></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
               {actionLabel && <span className="overviewActionNotice" role="status">{actionLabel}</span>}
@@ -909,10 +918,10 @@ export function Table(props: Props) {
               onClick={() => send({ kind: "draw", source: "stock" })}
             >
               <span>Deck</span>
-              <span className="stockCard">
+              <PileStack count={b.stock} stock>
                 <StockCard count={b.stock} />
                 {guideDraw && <span className="tapDeck" aria-hidden="true"><Pointer />Tap</span>}
-              </span>
+              </PileStack>
             </button>
             <button
               data-card-anchor="pile"
@@ -920,7 +929,7 @@ export function Table(props: Props) {
               onClick={() => send({ kind: "draw", source: "pile" })}
             >
               <span>Main pile</span>
-              <Card c={b.top} />
+              <PileStack count={b.pileCount ?? (b.top?1:0)}><Card c={b.top} /></PileStack>
             </button>
           </div>
         )}

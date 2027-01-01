@@ -1376,7 +1376,6 @@ main > header { margin: 0 auto; }
   .overviewPiles { display: flex; gap: 2.6cqh; }
   .overviewPiles > div { display: grid; justify-items: center; gap: 1.5cqh; }
   .overviewPiles .card { font-size: 13cqh; text-shadow: none; animation: none; }
-  .overviewPiles .hiddenCard { box-shadow: 0 .42cqh #975e48, 0 .8cqh #ffeece, 0 1.3cqh 1cqh #001f19aa; }
   .overviewPiles .hiddenCard b:after { font-size: 3cqh; }
   .overviewCenter > small, .overviewPiles small { color: var(--cream); white-space: nowrap; font-size: 2.85cqh; }
   .overviewSeat {
@@ -1755,8 +1754,6 @@ input,select,textarea {background:#142e25;border-radius:8px;}
  .game.fanGame .myhand .slot > small {font-weight:550;color:#c5d3c9;}
  .game.fanGame .piles button,.game.fanGame .drawLabel {font-weight:600;letter-spacing:.005em;}
  .game.fanGame .piles button:enabled .card,.game.fanGame .piles button[data-card-anchor="stock"]:enabled .card {box-shadow:0 0 0 1px #e8d09e88,0 3px 8px #0e201b88;}
- .game.fanGame .piles button[data-card-anchor="stock"] .hiddenCard {box-shadow:0 2px #ab8d79,0 4px #e9e0d0,0 7px #132b22aa;}
- .game.fanGame .piles button[data-card-anchor="stock"]:enabled .hiddenCard {box-shadow:0 2px #ab8d79,0 4px #e9e0d0,0 7px #132b22aa,0 0 9px #d5b87966;}
  .fanGame .tapDeck {border-radius:6px;background:#e2ca98;box-shadow:0 2px 5px #201b1744;font-weight:700;}
  .game.fanGame .controls button {border-radius:8px;padding:7px 12px;}
  .game.fanGame .fanHistory {background:transparent;border-top:1px solid #d9e1ce22;border-radius:0;color:#b7c9bd;font-weight:550;}
@@ -2224,3 +2221,29 @@ header .brand img {flex:none;}
  box-shadow:0 2px 0 #70302e,0 3px 8px #101a1644;
 }
 .game.fanGame .controls .discardAction:disabled {opacity:.46;box-shadow:none;}
+
+/* Two-dimensional card edges: no extra card nodes, art, or layout changes
+   as the count changes. Reserve a small, constant space for the depth. */
+.pileStack {
+ position:relative;display:block;isolation:isolate;
+ --pile-depth-room:clamp(5px,1.5dvh,10px);
+ margin-bottom:var(--pile-depth-room);
+}
+.overviewPiles .pileStack {--pile-depth-room:1.9cqh;}
+.pileDepth {
+ position:absolute;z-index:-1;pointer-events:none;
+ top:calc(100% - 2px);left:1px;right:1px;height:var(--pile-depth-room);
+ transform-origin:top center;border-radius:0 0 4px 4px;
+ background:repeating-linear-gradient(to bottom,#e5d7b9 0 1px,#a79b84 1px 1.8px);
+ box-shadow:0 2px 3px #101e17aa;
+}
+.pileStack .card:not(.empty) {
+ box-shadow:0 1px 2px #0a201b77,0 0 0 1px #d8c7ad55;
+}
+.game.fanGame .piles button[data-card-anchor="stock"] .pileStack .hiddenCard,
+.game.fanGame .piles button[data-card-anchor="stock"]:enabled .pileStack .hiddenCard {
+ box-shadow:0 1px 2px #0a201b77,0 0 0 1px #d8c7ad55;
+}
+.game.fanGame .piles button:enabled .pileStack .card:not(.empty) {
+ box-shadow:0 0 0 1px #e8d09e88,0 0 9px #d5b87944;
+}

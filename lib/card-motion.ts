@@ -57,3 +57,9 @@ export function flightTransform(from:MotionPoint,to:MotionPoint,progress:number)
  const sx=1+(to.width/from.width-1)*p,sy=1+(to.height/from.height-1)*p;
  return "translate3d("+dx+"px,"+(dy-bend)+"px,0) rotate("+(from.angle+(to.angle-from.angle)*p)+"deg) scale("+sx+","+sy+")";
 }
+
+// A single, bounded edge layer represents the thickness of a real pile.
+export function pileDepth(count:number){
+ const n=Math.max(0,count-1);
+ return n/(n+20);
+}
