@@ -201,3 +201,14 @@ test("both views show actual pile counts with a single decorative depth layer",(
    assert.match(html,new RegExp('data-pile-count="'+count+'"'));
  }
 });
+
+
+test("turn heading has no decorative bullet and both stacks have visibly sized foreground edges",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const css=await readFile(new URL("../app/style.css",import.meta.url),"utf8");
+ assert.match(css,/\.turnPanel h2\.turnMine::before\s*\{content:none;\}/);
+ assert.match(css,/--pile-depth-room:clamp\(12px,5\.5dvh,30px\)/);
+ assert.match(css,/\.overviewPiles \.pileStack \{--pile-depth-room:5\.2cqh;\}/);
+ assert.match(css,/\.pileDepth\s*\{[^}]*z-index:0/);
+ assert.match(css,/\.pileStack > \.card \{position:relative;z-index:1;\}/);
+});
