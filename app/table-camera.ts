@@ -26,22 +26,19 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
       setView("hand");
     }
     if (!powerDraw) return;
-    const landscape = matchMedia("(orientation: landscape)");
     const flightMs = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
     let timer: ReturnType<typeof setTimeout> | undefined;
     function preview() {
       clearTimeout(timer);
-      if (!document.hidden && landscape.matches) {
+      if (!document.hidden) {
         timer = setTimeout(open, flightMs + 2000);
       }
     }
     document.addEventListener("visibilitychange", preview);
-    landscape.addEventListener("change", preview);
     preview();
     cancelAuto.current = () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", preview);
-      landscape.removeEventListener("change", preview);
       cancelAuto.current = undefined;
     };
     return cancelAuto.current;

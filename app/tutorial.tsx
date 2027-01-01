@@ -7,7 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { ArrowRight, Check, CircleHelp, RotateCw, Trophy } from "lucide-react";
+import { ArrowRight, Check, CircleHelp, Trophy } from "lucide-react";
 import { act } from "../lib/engine";
 import { face, value, type Profile, type Play } from "../lib/cards";
 import {
@@ -66,9 +66,8 @@ function useLessonClock() {
   const clock = useRef({ paused: 0, offset: 0 });
   const [live, setLive] = useState(false);
   useLayoutEffect(() => {
-    const wide = matchMedia("(orientation: landscape)");
     const update = () => {
-      const on = wide.matches && !document.hidden,
+      const on = !document.hidden,
         c = clock.current;
       if (!on && !c.paused) c.paused = Date.now();
       if (on && c.paused) {
@@ -78,10 +77,8 @@ function useLessonClock() {
       setLive(on);
     };
     update();
-    wide.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
     return () => {
-      wide.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
@@ -323,11 +320,6 @@ function Lesson({
         : "";
   return (
     <>
-      <div className="learnRotate">
-        <RotateCw />
-        <strong>Turn your phone sideways</strong>
-        <span>We’ll keep your place.</span>
-      </div>
       <div
         className="learnStage"
         data-spot={spot}

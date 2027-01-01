@@ -740,17 +740,6 @@ export function Table(props: Props) {
   }
   return (
     <>
-      <section className="rotateNotice" role="status">
-        <RotateCw size={48} />
-        <h2>Turn your device sideways</h2>
-        {testTools && <button className="ghost" onClick={() => send({ kind: "close" })}>Exit test</button>}
-        <p>
-          Play in landscape to see all four cards in a row. If the screen stays
-          upright, turn off rotation lock.
-        </p>
-        {memorizingNow && <b>{countdown(me.until)}s left to memorize</b>}
-        {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
-      </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
       <section inert={camera.visible || dealing || showSwap || !!receivedSwap} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}

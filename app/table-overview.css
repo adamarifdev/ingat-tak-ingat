@@ -1,6 +1,6 @@
 /* The overhead camera shares its card anchors with the personal view.
    Use a wide rail on phones, while limiting distortion on ultrawide screens. */
-@media (orientation: landscape) {
+@media all {
   .tableOverview .overviewHeader > b {
     display: flex;
     align-items: center;
