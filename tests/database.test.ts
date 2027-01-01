@@ -27,11 +27,11 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
   );
-  const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
-  for(const id of [a,b,c]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : "carl"}"}') on conflict do nothing;
+  const [a, b, c, tester] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -62,6 +62,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     return (await rpc("profile", { handle: name, name })).me;
   }
   const social = async (op:string,args:object={},key:string=cap)=>(await db.query<{data:any}>("select public.iti_social($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
+  const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   const A = await register(a, "amy");
   const r = lobby({ ...A, ready: false });
   const code = "0042",
@@ -72,6 +73,34 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     (await db.query("select * from public.iti_changes")).rows.length,
     1,
   );
+  // A private identity can use its own Collection but never take an online seat.
+  const hidden = await register(tester, "test");
+  assert.equal((await card("get",{handle:"test"})).playerCard.id,tester);
+  assert.equal((await card("look",{})).wardrobe.id,tester);
+  assert.deepEqual(await social("list"),{friends:[],invites:[]});
+  for (const op of ["request","accept","invite","remove"])
+    assert.ok((await social(op,{handle:"amy"})).error);
+  assert.match((await rpc("create",{body:lobby({...hidden,ready:false}),network,code:"0033"})).error,/Private Test/);
+  for(const invitedRoom of [undefined,d.room])
+    assert.match((await rpc("join",{code,network,invitedRoom})).error,/Private Test/);
+  assert.match((await tableRpc("commit",{room:d.room,version:1,code,action:"join",body:r})).error,/Private Test/);
+  assert.deepEqual(await tableRpc("read"),{left:true});
+  assert.equal((await db.query("select * from public.iti_changes")).rows.length,0);
+  assert.deepEqual((await rpc("history",{offset:0})).history,[]);
+  for(const id of [tester,a]){
+    await as(id);
+    const leaderboard=(await rpc("stats")).stats;
+    assert.deepEqual(leaderboard.map((row:{id:string})=>row.id),[a]);
+  }
+  for(const op of ["request","accept","invite","remove"])
+    assert.equal((await social(op,{handle:"test"})).error,"Player not found.");
+  assert.deepEqual(await card("get",{handle:"test"}),await card("get",{handle:"missing"}));
+  assert.deepEqual(await social("list"),{friends:[],invites:[]});
+  // Old friend or invitation data is never exposed, even if a row predated the rule.
+  await db.exec(`reset role;
+    insert into iti.friendships(low,high,sender,accepted) values(least('${a}'::uuid,'${tester}'::uuid),greatest('${a}'::uuid,'${tester}'::uuid),'${tester}',true);
+    set role authenticated;`);
+  assert.deepEqual(await social("list"),{friends:[],invites:[]});
   const B = await register(b, "bob");
   assert.match(
     (await rpc("profile", { name: "bob", handle: "amy" })).error,
@@ -157,7 +186,6 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     [1, 1, 1, 1, 1, 1, -2],
   );
   assert.equal((await rpc("history", { offset: 0 })).history.length, 1);
-  const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand","triple_match"]);
   const first = (await card("get",{handle:"amy",result:r.gameId})).playerCard;
   assert.deepEqual(first.reveals.sort(),["back:sapphire","badges:first_win","badges:ghost_hand","badges:triple_match","title:sharp"]);

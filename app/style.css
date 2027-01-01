@@ -1472,7 +1472,7 @@ main > header { margin: 0 auto; }
 .menu .practiceLink, .testTools {
   border: 1px solid #ffcb5666; gap: .38em; white-space: nowrap;
 }
-.menu .practiceLink { margin: 0 auto .8em; padding: .5em 1em; }
+.menu .actions .practiceLink { min-width: min(70vw, 260px); }
 @media (orientation: landscape) and (max-height: 520px) {
   .menu:has(.practiceLink) { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 3vw; }
   .menu:has(.practiceLink) > * { grid-column: 1; }
@@ -1882,6 +1882,7 @@ header .brand img {flex:none;}
   gap:6px;font-size:clamp(11px,3.3vw,14px);font-weight:550;line-height:1.25;
 }
 .menuTileIcon {display:inline-flex;position:relative;}
+.menu:has(.practiceLink) .links.featuredMenu .standardTile {grid-column:span 3;}
 .menu .links.featuredMenu .standardTile svg {width:19px;height:19px;stroke-width:1.7;color:#cbb17a;}
 .menuUnread {position:absolute;left:calc(100% + 4px);top:-4px;min-width:15px;padding:1px 4px;font-size:10px;line-height:1.2;text-align:center;border-radius:5px;background:#d5b879;color:#182b23;}
 @media(hover:hover) {

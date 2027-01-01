@@ -290,7 +290,7 @@ export default function Page() {
   useEffect(()=>{
     if(!user||!me||me.id!==user||!membershipKnown)return;
     try {
-      if(activeRoom||snap) localStorage.removeItem(homePreviewKey(user));
+      if(activeRoom||snap||me.practiceBots) localStorage.removeItem(homePreviewKey(user));
       else if(me.handle) localStorage.setItem(homePreviewKey(user),JSON.stringify({profile:{id:me.id,handle:me.handle,name:me.name,avatar:me.avatar,ready:false}}));
     }catch{}
   },[user,me,membershipKnown,activeRoom,snap?.room]);
@@ -516,6 +516,7 @@ export default function Page() {
       });
       if (d.me) {
         setMe(d.me);
+        if(d.me.practiceBots)sessionStorage.removeItem("invite");
         setStartupError(false);
         if(d.active && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
         setMembershipKnown(true);
@@ -547,8 +548,10 @@ export default function Page() {
       if (d.stats) {
         setStats(d.stats);
         const p=d.stats.find(x=>x.id===user);
-        const next={games:Number(p?.games)||0,wins:Number(p?.wins)||0};
-        setProgress(next);setProgressLoaded(true);saveCosmetics(cosmetics,next);
+        if(p) {
+          const next={games:Number(p.games)||0,wins:Number(p.wins)||0};
+          setProgress(next);setProgressLoaded(true);saveCosmetics(cosmetics,next);
+        }
       }
       if (d.history)
         setPast((old) =>
@@ -729,7 +732,7 @@ export default function Page() {
   }
   function open(p: string) {
     setPage(p);
-    if (p === "Global leaderboard" || p === "My profile")
+    if (p === "Global leaderboard" || (p === "My profile" && !bots))
       void send({ kind: "stats" });
     if(p==="Collection" && me?.handle){setProgressLoaded(false);void send({kind:"playerCard",handle:me.handle});}
     if (p === "Game history") void send({ kind: "history" });
@@ -769,6 +772,11 @@ export default function Page() {
               Ingat <em>Tak</em> Ingat
             </h1>
             <div className="actions">
+              {bots ? (
+                <button className="btn practiceLink" disabled={pending || restarting} onClick={() => open("Private test")}>
+                  <FlaskConical /> Private Test
+                </button>
+              ) : <>
               <button
                 className="btn"
                 disabled={pending}
@@ -781,9 +789,8 @@ export default function Page() {
                 <KeyRound />
                 Join party
               </button>
+              </>}
             </div>
-            {bots && <button className="badge practiceLink" disabled={pending || restarting}
-              onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
             <div className="localTitle"><TitleMark compact item={playerTitles.find(t=>t.id===cosmetics.title)||playerTitles[0]}/></div>
             <nav className="links featuredMenu" aria-label="Game menu">
               {[
@@ -802,7 +809,7 @@ export default function Page() {
                 {label:"Collection",Icon:Palette},
                 {label:"How to play",Icon:BookOpen},
                 {label:"Settings",Icon:Settings2},
-              ].map(({label,Icon})=>(
+              ].filter(({label})=>!bots || (label!=="Friends" && label!=="Game history")).map(({label,Icon})=>(
                 <button type="button" key={label} className="standardTile" onClick={()=>open(label)}
                   aria-label={label==="Friends" && friendNotifications ? "Friends, "+friendNotifications+" new requests or invitations" : undefined}>
                   <span className="menuTileIcon"><Icon aria-hidden="true"/>{label==="Friends" && friendNotifications>0 && <span className="menuUnread" aria-hidden="true">{friendNotifications>99?"99+":friendNotifications}</span>}</span>
@@ -863,7 +870,7 @@ export default function Page() {
           </Suspense>
         ) : page === "How to play" ? (
           panel(<Guide />)
-        ) : page === "Friends" && me ? (
+        ) : page === "Friends" && me && !bots ? (
           panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send} viewProfile={h=>viewProfile(h)}/>)
         ) : page === "Player profile" || page === "Achievements" ? (
           panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
@@ -992,7 +999,7 @@ export default function Page() {
         ) : page === "My profile" ? (
           panel(
             <>
-              {me.handle && <button className="ghost profileLink" disabled={pending} onClick={()=>viewProfile(me.handle,"My profile")}>View my public profile</button>}
+              {me.handle && <button className="ghost profileLink" disabled={pending} onClick={()=>viewProfile(me.handle,"My profile")}>{bots ? "Preview my profile" : "View my public profile"}</button>}
               <Paged label="Profile" items={[
               <div key="profile"><form
                 onSubmit={(e) => {
@@ -1052,7 +1059,7 @@ export default function Page() {
                     Update password
                   </button>
                 </form>
-              </div>, ...(me.handle ? Array.from({length: Math.ceil(Object.keys(labels).length / 4)}, (_, i) => (
+              </div>, ...(me.handle && !bots ? Array.from({length: Math.ceil(Object.keys(labels).length / 4)}, (_, i) => (
                 <div className="stats" key={i}>
                   {Object.entries(labels).slice(i * 4, i * 4 + 4).map(([k, v]) => (
                     <div key={k}>
@@ -1067,7 +1074,7 @@ export default function Page() {
               </button>
             </>,
           )
-        ) : page === "Join party" ? (
+        ) : page === "Join party" && !bots ? (
           panel(
             <form
               onSubmit={(e) => {
