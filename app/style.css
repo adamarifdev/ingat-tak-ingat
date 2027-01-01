@@ -1790,3 +1790,35 @@ input,select,textarea {background:#142e25;border-radius:8px;}
  .fanGame .rivalOverlay {background:#18382e;border-color:#d8c39a6b;}
 }
 @media (prefers-reduced-motion:reduce) {.game.fanGame .turnPanel.turnArrival {animation:none;}}
+
+.profileLink {justify-content:flex-start; font-weight:650;color:var(--gold);text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.playerCardHero{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.playerCardHero>div{flex:1;min-width:0;}
+.playerCardHero b,.playerCardHero small,.profileLook small{display:block;overflow:hidden;text-overflow:ellipsis;}
+.playerCardHero .avatar{flex:none;}
+.profileLook{display:flex;align-items:center;gap:10px;padding:10px 0;}
+.profileLook>div{flex:1;}
+.achievementLine{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:10px;border-radius:9px;margin:7px 0;}
+.achievementLine>div{flex:1;min-width:0;}
+.achievementLine b,.achievementLine small{display:block;}
+.achievementLine small{font-size:12px;line-height:1.4;}
+.achievementIcon{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #d5b87980;border-radius:50%;color:var(--gold);font:26px Georgia,serif;background:#283b30;}
+.achievementLine.earned{border-color:#d5b87970;}
+.achievementLine.locked .achievementIcon{color:#98a49b;border-color:var(--line);background:#263b31;}
+.achievementLine.earned small:last-child{color:var(--gold);}
+.dealIntro{position:absolute;inset:0;z-index:9;background:var(--felt-dark,#17372b);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;border-radius:12px;isolation:isolate;}
+.dealHeading{display:flex;align-items:center;justify-content:space-between;padding:5px 12px;font-size:clamp(11px,2.8dvh,18px);color:var(--cream);}
+.dealHeading span{color:var(--gold);}
+.dealField{position:relative;container-type:size;width:min(100%,160cqh);height:100%;max-width:100%;justify-self:center;}
+.dealFelt{position:absolute;inset:4% 20%;border-radius:50%;background:radial-gradient(ellipse,var(--felt-light),var(--felt-dark));border:4px solid #806a50;box-shadow:inset 0 0 18px #12291f;}
+.dealStock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:8cqh;height:11.2cqh;}
+.dealStock .card{position:absolute;inset:0;font-size:8cqh;animation:dealShuffle .30s ease-out both;}
+@keyframes dealShuffle{0%,100%{transform:translateX(0);}45%{transform:translateX(calc((var(--shuffle) - 1)*25%)) rotate(calc((var(--shuffle) - 1)*16deg));}}
+.dealSeat{position:absolute;transform:translate(-50%,-50%);color:var(--cream);font-size:clamp(8px,2.7cqh,15px);white-space:nowrap;max-width:16%;text-overflow:ellipsis;overflow:hidden;text-align:center;}
+.dealFlying.card{position:absolute;left:50%;top:50%;font-size:5.1cqh;margin:-3.57cqh 0 0 -2.55cqh;opacity:0;animation:dealFlight .34s var(--deal-delay) cubic-bezier(.18,.72,.35,1) forwards;}
+.dealFlying b,.dealStock b{display:none;}
+@keyframes dealFlight{from{opacity:0;transform:translate3d(0,0,0) rotate(-13deg);}15%{opacity:1;}to{opacity:1;transform:translate3d(var(--deal-x),var(--deal-y),0) rotate(0);}}
+.dealLeaving{pointer-events:none;animation:dealExit .4s ease-in both;}
+@keyframes dealExit{to{opacity:0;transform:scale(1.2) translateY(-7%);}}
+@media(orientation:portrait){.dealIntro{display:none;}}
+@media(prefers-reduced-motion:reduce){.dealIntro{display:none;}}

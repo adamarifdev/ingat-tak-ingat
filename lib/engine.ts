@@ -1,3 +1,4 @@
+import { emptyFeats, trackKing, trackMatch } from "./achievements";
 import { randomInt, randomUUID } from "#game-random";
 import {
   defaults,
@@ -37,6 +38,7 @@ export function shuffle(cards: Card[]) {
   return cards;
 }
 type Player = Profile & {
+  feats?: import("./achievements").RoundFeats;
   cards: (Card | null)[];
   memory: number[];
   until: number;
@@ -179,6 +181,7 @@ function start(r: Room) {
       turns: 0,
       memory: [],
       until: 0,
+      feats: emptyFeats(),
       hits: 0,
       misses: 0,
     });
@@ -230,6 +233,7 @@ function finish(r: Room, zero?: string) {
 function end(r: Room, t: number) {
   const p = r.players[r.turn];
   p.turns++;
+  if(p.feats)p.feats.kingDraws=0;
   r.held = null;
   r.peek = null;
   r.open = false;
@@ -414,6 +418,7 @@ export function act(r: Room, id: string, a: Play, t: number) {
       cards = open ? r.pile : r.stock;
     check(cards.length, "That pile is empty.");
     r.held = cards.pop()!;
+    if(rank(r.held)==="K")trackKing(p.feats ??= emptyFeats());
     r.open = open;
     r.phase = "held";
     r.last = { actor: id, kind: k, source: open ? "pile" : "stock", ...(open ? {publicCards: [r.held]} : {}) };
@@ -447,10 +452,12 @@ export function act(r: Room, id: string, a: Play, t: number) {
     r.last.publicCards = [c, ...picked];
     if (hit) {
       p.hits++;
+      trackMatch(p.feats ??= emptyFeats(),picked.length+1);
       msg("matched " + (picked.length + 1) + " cards (" + (v === "X" ? "Jokers" : v) + ").");
     } else {
       p.misses++;
       const count = Math.min(2, r.stock.length);
+      (p.feats ??= emptyFeats()).penalties += count;
       const vacated = [...slots].sort((a,b) => a-b);
       const penaltySlots: number[] = [];
       for (let i = 0; i < count; i++) {

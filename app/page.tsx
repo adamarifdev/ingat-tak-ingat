@@ -28,6 +28,8 @@ import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import { Customize } from "./customize";
 import { Friends } from "./friends";
+import { PlayerProfile } from "./player-card";
+import type {PlayerCard} from "../lib/player-card";
 import { emptySocial, type Social } from "../lib/social";
 import { defaultCosmetics, validCosmetics, playerTitles, type Cosmetics, type Progress } from "../lib/cosmetics";
 import { FitStage, Paged } from "./viewport";
@@ -76,6 +78,8 @@ type Past = {
 type Payload = Partial<Snapshot> & {
   me?: Me;
   social?: Social;
+  playerCard?: PlayerCard;
+  appearance?: Cosmetics;
   active?: string;
   stats?: Stat[];
   history?: Past[];
@@ -220,11 +224,16 @@ export default function Page() {
   const lastRoomActivity = useRef(0);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
+  const [profileCard,setProfileCard]=useState<PlayerCard>();
+  const [profileHandle,setProfileHandle]=useState("");
+  const [profileBack,setProfileBack]=useState("Friends");
   const [cosmetics,setCosmetics] = useState<Cosmetics>(defaultCosmetics);
   const [progress,setProgress] = useState<Progress>({games:0,wins:0});
   const [progressLoaded,setProgressLoaded] = useState(false);
   useEffect(()=>{
     setSocial(emptySocial);
+    setProfileCard(undefined);
+    setProfileHandle("");
     setProgressLoaded(false);
     setProgress({games:0,wins:0});
     setCosmetics(defaultCosmetics);
@@ -488,6 +497,11 @@ export default function Page() {
         if(a.kind==="social" && "op" in a && a.op==="invite")setMsg("Invitation sent.");
         if(a.kind==="social" && "op" in a && a.op==="request")setMsg("Friend request sent or already pending.");
       }
+      if(d.playerCard) {
+        setProfileCard(d.playerCard);
+        if(d.playerCard.id===user){const next=d.playerCard.stats;setProgress(next);setProgressLoaded(true);if(d.playerCard.appearanceSaved)saveCosmetics(d.playerCard.appearance,next);}
+      }
+      if(d.appearance) {saveCosmetics(d.appearance);setMsg("Appearance saved to your profile.");}
       if (d.stats) {
         setStats(d.stats);
         const p=d.stats.find(x=>x.id===user);
@@ -517,7 +531,7 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
-  useEffect(()=>{if(page==="Friends" && matchInProgress(snap?.board.phase))setPage("");},[page,snap?.board.phase]);
+  useEffect(()=>{if(["Friends","Player profile","Achievements"].includes(page) && matchInProgress(snap?.board.phase))setPage("");},[page,snap?.board.phase]);
   useEffect(() => {
     if (!room || !db) return;
     let connected = false;
@@ -648,12 +662,17 @@ export default function Page() {
       setWorking(false);
     }
   }
+  function viewProfile(handle:string,back="Friends",badges=false){
+    setProfileHandle(handle);setProfileCard(undefined);setProfileBack(back);setPage(badges?"Achievements":"Player profile");
+    void send({kind:"playerCard",handle});
+  }
   function open(p: string) {
     setPage(p);
     if (p === "Global leaderboard" || p === "My profile" || p === "Customize")
       void send({ kind: "stats" });
     if (p === "Game history") void send({ kind: "history" });
     if (p === "Friends") void send({kind:"social",op:"list"});
+    if(p==="Achievements" && me?.handle)viewProfile(me.handle,"",true);
   }
   const logout = async () => {
     await db?.auth.signOut({ scope: "local" });
@@ -668,7 +687,7 @@ export default function Page() {
           <button
             className="round"
             aria-label="Back"
-            onClick={() => setPage("")}
+            onClick={() => setPage(page==="Player profile"||page==="Achievements"?profileBack:"")}
           >
             <ArrowLeft />
           </button>
@@ -724,9 +743,11 @@ export default function Page() {
         ) : page === "How to play" ? (
           panel(<Guide />)
         ) : page === "Friends" && me ? (
-          panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send}/>)
+          panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send} viewProfile={h=>viewProfile(h)}/>)
+        ) : page === "Player profile" || page === "Achievements" ? (
+          panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
         ) : page === "Customize" ? (
-          panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} change={saveCosmetics}/>)
+          panel(<><Customize selected={cosmetics} progress={progress} loaded={progressLoaded} change={v=>{saveCosmetics(v);void send({kind:"saveAppearance",...v});}}/><button className="ghost" disabled={pending||!progressLoaded} onClick={()=>void send({kind:"saveAppearance",...cosmetics})}>Publish current appearance to profile</button></>)
         ) : page === "Settings" ? (
           panel(
             <>
@@ -984,7 +1005,7 @@ export default function Page() {
                   <div className="line" key={p.id}>
                     {i + 1}
                     <Avatar p={p} />
-                    <span>@{p.handle}</span>
+                    <button className="profileLink" onClick={()=>viewProfile(p.handle,"Global leaderboard")}>@{p.handle}</button>
                     <b>{metric(p, sort)}</b>
                   </div>
                 ))}/>
@@ -1059,6 +1080,7 @@ export default function Page() {
                 ["My profile", UserRound],
                 ["How to play", BookOpen],
                 ["Customize", Palette],
+                ["Achievements", Trophy],
                 [social.invites.length+social.friends.filter(f=>f.status==="incoming").length ? "Friends • "+(social.invites.length+social.friends.filter(f=>f.status==="incoming").length) : "Friends", Users],
               ].map(([label, Icon]) => (
                 <button key={String(label)} onClick={() => open(String(label).startsWith("Friends") ? "Friends" : String(label))}>

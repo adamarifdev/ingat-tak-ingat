@@ -26,6 +26,7 @@ import { useTableCamera } from "./table-camera";
 import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
+import { DealIntro } from "./deal-intro";
 import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
 import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
@@ -601,6 +602,7 @@ export function Table(props: Props) {
     const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
     if(kind) soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
+  const [dealGame,setDealGame]=useState("");
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
     [using, setUsing] = useState(false);
@@ -610,6 +612,13 @@ export function Table(props: Props) {
     remember = b.phase === "memory",
     held = b.phase === "held" && mine,
     draw = b.phase === "draw" && mine;
+  useEffect(()=>{
+    if(!remember||me.chosen||b.memoryStart||!b.gameId)return;
+    const key="iti.dealt."+b.gameId;
+    try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}
+    if(!document.hidden && matchMedia("(orientation: landscape)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches)setDealGame(b.gameId);
+  },[b.gameId,remember]);
+  const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
   // A discarded King grants another draw without incrementing turns.
   const guideDraw = draw && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !pending;
   const v = held && b.held ? rank(b.held) : "",
@@ -793,7 +802,7 @@ export function Table(props: Props) {
         {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
-      <section inert={camera.visible} onClickCapture={e => {
+      <section inert={camera.visible || dealing} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) camera.cancelAuto();
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
         <div className="row between">
@@ -987,6 +996,7 @@ export function Table(props: Props) {
           </details>
         )}
       </section>
+      {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} testTools={testTools} select={camera.targeting ? chooseTarget : undefined} />}
       </div>

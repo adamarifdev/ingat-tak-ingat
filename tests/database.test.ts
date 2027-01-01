@@ -18,6 +18,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec(readFileSync("supabase/001_game.sql", "utf8"));
   await db.exec(readFileSync("supabase/002_password.sql", "utf8"));
   await db.exec(readFileSync("supabase/003_social.sql", "utf8"));
+  await db.exec(readFileSync("supabase/004_achievements_profiles.sql","utf8"));
   await db.query(
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
@@ -124,6 +125,16 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     [1, 1, 1, 1, 1, 1, -2],
   );
   assert.equal((await rpc("history", { offset: 0 })).history.length, 1);
+  const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
+  assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand"]);
+  assert.match((await card("save",{back:"royal",theme:"emerald",title:"rookie"})).error,/locked/);
+  await card("save",{back:"sapphire",theme:"emerald",title:"sharp"});
+  await as(b);
+  const publicCard=(await card("get",{handle:"amy"})).playerCard;
+  assert.equal(publicCard.appearance.back,"sapphire");assert.equal(publicCard.stats.wins,1);assert.equal(publicCard.history.length,1);assert.equal(publicCard.history[0].dare,undefined);
+  await assert.rejects(card("get",{handle:"amy"},"wrong"),/access denied/);
+  await assert.rejects(db.exec("select * from iti.appearance"),/permission denied/);
+  await as(a);
   act(r, a, { kind: "next" }, 10000);
   await commit(6);
   act(r, a, { kind: "close" }, 10001);

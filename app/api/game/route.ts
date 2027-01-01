@@ -74,6 +74,15 @@ export async function POST(req: Request) {
       if(data?.error)throw new Rule(data.error);
       return data;
     };
+    if (a.kind === "playerCard" || a.kind === "saveAppearance") {
+      const op=a.kind==="playerCard"?"get":"save";
+      if(op==="get")check(typeof a.handle==="string" && /^[a-z0-9_]{3,20}$/.test(a.handle),"Invalid username.");
+      const args=op==="get"?{handle:a.handle}:{back:a.back,theme:a.theme,title:a.title};
+      const {data,error}=await sb.rpc("iti_player_card",{cap,op,args});
+      if(error)throw new Rule("Player profiles are temporarily unavailable.");
+      if(data?.error)throw new Rule(data.error);
+      return respond(data);
+    }
     if (a.kind === "social") {
       check(["list","request","accept","remove","invite","dismiss"].includes(a.op),"Unknown friend action.");
       if(["request","accept","remove","invite"].includes(a.op)) check(typeof a.handle==="string" && /^[a-z0-9_]{3,20}$/.test(a.handle),"Enter a valid username.");
