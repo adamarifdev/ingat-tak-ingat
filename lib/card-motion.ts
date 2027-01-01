@@ -1,18 +1,25 @@
 import type {TableEvent} from "./engine";
-export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;hold?:number};
+export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;hold?:number;departFlip?:string};
 export const handSlot=(player:string,i:number)=>"slot:"+player+":"+i;
 // Explicit logical routes. No center-screen or invented hand positions.
-export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:boolean):Flight[]{
+export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:boolean,priorHeld?:string|null):Flight[]{
  const out:Flight[]=[];
  const add=(from:string,to:string,card="?",delay=0,duration=460,land=true,reveal?:string)=>out.push({from,to,card,delay,duration,land,reveal});
  const cards=e.publicCards||[], slots=e.slots||[], own=(i:number)=>handSlot(e.actor,i);
+ const heldFace=priorHeld&&priorHeld!=="?"?priorHeld:undefined;
+ const discardHeld=(duration:number)=>{
+   const face=cards[0]||"?";
+   out.push({from:"held",to:"pile",card:heldFace||"?",departFlip:!heldFace&&face!=="?"?face:undefined,flipMs:220,delay:0,duration,land:true});
+ };
  if(e.kind==="draw"){
    const open=e.source==="pile";
    add(open?"pile":"stock","held",open?cards[0]||held||"?":"?",0,500,true,!open&&isCurrentDraw&&held&&held!=="?"?held:undefined);
  }else if(e.kind==="replace"){
    if(slots.length!==1)return out;
-   add(own(slots[0]),"pile",cards[0]||"?",0,440);
-   add("held",own(slots[0]),"?",160,470);
+   // The old card turns over at its original position and travels to the
+   // discard pile. The replacement moves from the drawn card's actual place.
+   out.push({from:own(slots[0]),to:"pile",card:"?",departFlip:cards[0],flipMs:220,delay:0,duration:470,land:true});
+   out.push({from:"held",to:own(slots[0]),card:heldFace||"?",reveal:heldFace?"?":undefined,flipMs:180,delay:235,duration:480,land:true});
  }else if(e.kind==="match"||e.kind==="miss"){
    if(!slots.length)return out;
    const compare="compare:"+own(slots[0]);
@@ -20,18 +27,19 @@ export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:bool
    const departure=approach+flip+Math.max(0,slots.length-1)*stagger+pause;
    // The drawn face approaches the chosen card; every selected back turns
    // into its public face before any of the cards are discarded.
-   out.push({from:"held",to:compare,card:cards[0]||"?",delay:0,duration:approach,hold:departure-approach,land:false});
+   const concealed=priorHeld==="?"&&!!cards[0];
+   out.push({from:"held",to:compare,card:concealed?"?":cards[0]||"?",reveal:concealed?cards[0]:undefined,flipMs:220,delay:0,duration:approach,hold:departure-approach-(concealed?220:0),land:false});
    slots.forEach((i,j)=>out.push({from:own(i),to:own(i),card:"?",delay:0,duration:approach+j*stagger,flipMs:flip,reveal:cards[j+1],hold:departure-approach-j*stagger-flip,land:true}));
    add(compare,"pile",cards[0]||"?",departure,370);
    slots.forEach((i,j)=>add(own(i),"pile",cards[j+1]||"?",departure+60+j*60,370));
    const penaltyStart=departure+60+Math.max(0,slots.length-1)*60+370;
    (e.penaltySlots||[]).forEach((i,j)=>add("stock",own(i),"?",penaltyStart+j*85,420));
  }else if(e.kind==="swap"&&e.target&&e.index!==undefined&&slots.length===1){
-   add("held","pile",cards[0]||"?",0,390);
-   add(own(slots[0]),handSlot(e.target,e.index),"?",160,500);
-   add(handSlot(e.target,e.index),own(slots[0]),"?",215,500);
+   discardHeld(390);
+   add(own(slots[0]),handSlot(e.target,e.index),"?",250,540);
+   add(handSlot(e.target,e.index),own(slots[0]),"?",285,540);
  }else if(["discard","king","peek","power"].includes(e.kind)){
-   add("held","pile",cards[0]||"?",0,440);
+   discardHeld(470);
  }
  return out;
 }

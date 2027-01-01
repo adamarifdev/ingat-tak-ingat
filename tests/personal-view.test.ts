@@ -94,3 +94,11 @@ test("camera switch has two accessible segments and reflects animation state",()
   }
   assert.equal((render(start()).match(/aria-label="Camera view"/g)||[]).length,1);
 });
+
+test("matched fifth slot disappears from hand markup while original indexes stay fixed",()=>{
+ const room=start();
+ room.players[0].cards=["3H",null,"7H","9H",null];
+ const html=render(room);
+ assert.match(html,/data-card-anchor="slot:a:3"/);
+ assert.doesNotMatch(html,/data-card-anchor="slot:a:4"/);
+});

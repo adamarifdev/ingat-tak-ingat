@@ -21,6 +21,14 @@ export function hiddenSlots(cards: (string | null)[]): ("?" | null)[] {
   return cards.map(c => c ? "?" : null);
 }
 
+// Keep the original four memory positions and interior gaps. Extra slots
+// are temporary: a matched fifth/sixth card must not leave a numbered ghost.
+export function visibleCardSlots<T>(cards: (T|null)[]): (T|null)[] {
+  let end=cards.length;
+  while(end>4 && cards[end-1]===null)end--;
+  return cards.slice(0,end);
+}
+
 // All dimensions are relative to a 1600 x 1000 playing surface. The felt is
 // circular. Give upright nameplates extra room outside its left and right rail.
 export function tableLayout(count: number) {

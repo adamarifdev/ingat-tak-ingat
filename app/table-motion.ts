@@ -34,7 +34,7 @@ function readAnchors(root:HTMLElement, overview:boolean):Anchors {
  if(!scale)return m;
  scope.querySelectorAll<HTMLElement>("[data-card-anchor]").forEach(el=>{
    const key=el.dataset.cardAnchor!;
-   const node=el.querySelector<HTMLElement>(".card")||el;
+   const node=key.startsWith("player:")?el:el.querySelector<HTMLElement>(".card")||el;
    const r=node.getBoundingClientRect();
    if(!r.width||!r.height||getComputedStyle(el).display==="none")return;
    const exact=key!=="held" ? !key.startsWith("player:") : true;
@@ -70,30 +70,38 @@ function art(card:string){
  if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
  return node;
 }
-function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0){
+function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false){
  const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
  // Flights are portalled to body, outside the destination seat's CSS scope.
- if(card==="?"){
-   const seat=to.node.closest<HTMLElement>("[data-back]:not(html)");
+ if(card==="?"||reveal==="?"){
+   const seat=(card==="?"?from.node:to.node).closest<HTMLElement>("[data-back]:not(html)")||to.node.closest<HTMLElement>("[data-back]:not(html)");
    if(seat?.dataset.back)node.dataset.back=seat.dataset.back;
  }
  const inner=document.createElement("div");inner.className="flightInner";
  inner.appendChild(art(card));
- if(reveal){const front=art(reveal);front.classList.add("flightReveal");inner.appendChild(front);}
+ const flipped=departFlip||reveal;
+ if(flipped){const front=art(flipped);front.classList.add("flightReveal");inner.appendChild(front);}
+ if(underlay)node.style.zIndex="89";
  node.appendChild(inner);
  Object.assign(node.style,{left:from.x-from.width/2+"px",top:from.y-from.height/2+"px",width:from.width+"px",height:from.height+"px",fontSize:from.width+"px"});
  document.body.appendChild(node);
- const release=hideLanding(land?to:undefined);
- const total=duration+(reveal?flipMs:0)+hold;
- const frames=[0,.5,1].map(p=>({transform:flightTransform(from,to,p),opacity:1,offset:p*duration/total}));
- if(total>duration)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
+ const release=hideLanding(land?(landing||to):undefined);
+ const pre=departFlip?flipMs:0;
+ const total=pre+duration+(reveal?flipMs:0)+hold;
+ const frames:Keyframe[]=[{transform:flightTransform(from,to,0),opacity:1,offset:0}];
+ if(pre)frames.push({transform:flightTransform(from,to,0),opacity:1,offset:pre/total});
+ const start=frames[frames.length-1];
+ start.easing="cubic-bezier(.45,0,.72,.65)";
+ frames.push({transform:flightTransform(from,to,.5),opacity:1,offset:(pre+duration*.5)/total,easing:"cubic-bezier(.28,.35,.55,1)"});
+ frames.push({transform:flightTransform(from,to,1),opacity:1,offset:(pre+duration)/total});
+ if(total>pre+duration)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
  // The base opacity hides delayed flights until departure. Forward fill
  // preserves the exact last frame until the real destination is restored.
  node.style.opacity="0";
- const animation=node.animate(frames,{duration:total,delay,easing:"cubic-bezier(.25,.1,.25,1)",fill:"forwards"});
+ const animation=node.animate(frames,{duration:total,delay,easing:"linear",fill:"forwards"});
  // The back turns into the authorized face only at landing.
  let flip:Animation|undefined;
- if(reveal)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:flipMs,delay:delay+duration,fill:"forwards",easing:"cubic-bezier(.42,0,.25,1)"});
+ if(flipped)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:flipMs,delay:delay+(departFlip?0:duration),fill:"forwards",easing:"cubic-bezier(.42,0,.25,1)"});
  let settled=false;
  const cleanup=()=>{if(settled)return;settled=true;flip?.cancel();node.remove();release();};
  animation.onfinish=animation.oncancel=cleanup;
@@ -102,6 +110,8 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
 export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true){
  const seen=useRef(new Set<string>()),previous=useRef<Anchors>(new Map()),game=useRef(""),mode=useRef(view);
  const active=useRef<Animation[]>([]);
+ const previousBoard=useRef(b);
+ const [cycle,setCycle]=useState(0);
  const [busy,setBusy]=useState(false);
  const generation=useRef(0);
  function stop(){generation.current++;active.current.forEach(a=>a.cancel());active.current=[];}
@@ -113,12 +123,15 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    const pending=events.filter(e=>e.id&&!seen.current.has(e.id));
    // During a camera transition, defer new events to the settled view.
    if(view==="opening"||view==="closing"){stop();setBusy(false);previous.current=new Map();return;}
+   // Don't interrupt a visible movement just because the next snapshot arrived.
+   if(active.current.length&&pending.length&&!freshGame&&!changedMode)return;
    events.forEach(e=>{if(e.id)seen.current.add(e.id);});
    if(seen.current.size>500)seen.current=new Set(events.flatMap(e=>e.id?[e.id]:[]));
    const root=scene.current;
    if(!enabled||!root||!["draw","held","peek"].includes(b.phase)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
-     stop();setBusy(false);previous.current=new Map();return;
+     stop();setBusy(false);previous.current=new Map();previousBoard.current=b;return;
    }
+   const prior=previousBoard.current;previousBoard.current=b;
    const current=readAnchors(root,view==="table"),old=changedMode||!previous.current.size?current:previous.current;
    previous.current=current;
    if(freshGame){stop();setBusy(false);return;}
@@ -130,26 +143,39 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    const e=pending.at(-1)!;
    const lookup=(key:string,source:boolean)=>{
      if(key.startsWith("compare:")){
-       const slotKey=key.slice(8), anchor=current.get(slotKey)||old.get(slotKey);
+       const slotKey=key.slice(8), anchor=old.get(slotKey)||current.get(slotKey);
        if(!anchor)return;
        // Keep both faces readable, including the outermost seat.
        const gap=anchor.width*1.15, right=anchor.x+gap+anchor.width/2<window.innerWidth-8;
        return {...anchor,x:anchor.x+(right?gap:-gap),y:Math.max(anchor.height/2+8,anchor.y-anchor.height*.28),angle:0,exact:false};
      }
+     if(key==="held"&&view==="table")key="held:"+e.actor;
      const first=source?old:current,second=source?current:old;
      const exact=first.get(key)||((source||key.startsWith("slot:"))?second.get(key):undefined);
      if(exact)return exact;
      const fallback=handFallback(key);
      return fallback?current.get(fallback)||(source?old.get(fallback):undefined):undefined;
    };
-   for(const move of motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor)){
+   const priorHeld=prior.gameId===b.gameId&&prior.actor===e.actor?prior.held:undefined;
+   const moves=motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor,priorHeld);
+   // Keep the previous public discard visible beneath incoming flights.
+   // A hidden stock draw never supplies a face to spectators.
+   const pile=current.get("pile");
+   const arrivals=moves.filter(m=>m.to==="pile");
+   if(pile&&prior.top&&arrivals.length){
+     const duration=Math.max(...arrivals.map(m=>m.delay+m.duration+(m.departFlip?m.flipMs||150:0)+(m.reveal?m.flipMs||150:0)+(m.hold||0)));
+     active.current.push(flying(pile,pile,prior.top,0,duration,false,undefined,150,0,undefined,undefined,true));
+   }
+   for(const move of moves){
      const from=lookup(move.from,true),to=lookup(move.to,false);
      if(!from||!to)continue;
      if(move.from===move.to&&!to.exact)continue;
      if(Math.hypot(from.x-to.x,from.y-to.y)<1&&!move.reveal)continue;
      // For a stationary flip, use the settled slot, not an old fan offset.
-     const start=move.from===move.to?to:from;
-     active.current.push(flying(start,to,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold));
+     // A removed fifth card may no longer exist in the new layout. Reveal
+     // at its pre-action rectangle, not at a neighboring surviving slot.
+     const end=move.from===move.to?from:to;
+     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to));
    }
    // A private peek is visible to spectators as a pulse, never a face.
    if(e.kind==="peek"&&e.actor!==id&&e.target&&e.index!==undefined){
@@ -158,16 +184,16 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        {filter:"brightness(1)",outline:"0 solid transparent"},
        {filter:"brightness(1.35)",outline:"2px solid #f4d18a"},
        {filter:"brightness(1)",outline:"0 solid transparent"}
-     ],{duration:660,delay:440,easing:"ease-in-out"}));
+     ],{duration:660,delay:550,easing:"ease-in-out"}));
    }
    if(active.current.length){
      const ticket=++generation.current;
      setBusy(true);
      void Promise.allSettled(active.current.map(a=>a.finished)).then(()=>{
-       if(generation.current===ticket){active.current=[];setBusy(false);}
+       if(generation.current===ticket){active.current=[];setBusy(false);setCycle(n=>n+1);}
      });
    }
- },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene]);
+ },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle]);
  useLayoutEffect(()=>{
    function cancel(){stop();setBusy(false);capture();}
    window.addEventListener("resize",cancel);document.addEventListener("visibilitychange",cancel);
