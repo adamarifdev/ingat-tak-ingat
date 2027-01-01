@@ -108,7 +108,7 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  animation.onfinish=animation.oncancel=cleanup;
  return animation;
 }
-export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true){
+export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true,handledEvent?:string){
  const seen=useRef(new Set<string>()),previous=useRef<Anchors>(new Map()),game=useRef(""),mode=useRef(view);
  const active=useRef<Animation[]>([]);
  const previousBoard=useRef(b);
@@ -142,6 +142,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    // stale flights into positions that no longer exist after a reconnect.
    stop();setBusy(false);
    const e=pending.at(-1)!;
+   if(e.id===handledEvent)return;
    const lookup=(key:string,source:boolean)=>{
      if(key.startsWith("compare:")){
        const slotKey=key.slice(8), anchor=old.get(slotKey)||current.get(slotKey);

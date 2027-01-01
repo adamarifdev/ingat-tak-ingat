@@ -22,6 +22,7 @@ import {
 import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
+import {privateEight,sameEight,acknowledgedSwap,swapFrames,SWAP_TRAVEL_MS,type PowerTarget,type PeekIntent,type SwapIntent} from "../lib/power-presentation";
 import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
@@ -244,13 +245,12 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
   </article>;
 }
 
-type PowerTarget = { other: string; slot: number };
 type TargetAction = (target: PowerTarget) => void;
 
 // Keep every slot in its original location. Even a stale private value from
 // a reconnected client can only produce an unmarked cosmetic back here.
-export function PowerHand({ player, select, disabled }: {
-  player: Seat; select: TargetAction; disabled: boolean;
+export function PowerHand({ player, select, disabled, reveal, watching=false }: {
+  player: Seat; select: TargetAction; disabled: boolean; reveal?: {slot:number;card:string}; watching?:boolean;
 }) {
   const cards=visibleCardSlots(hiddenSlots(player.cards));
   const { columns, size } = slotGrid(cards.length, 1.48, .72);
@@ -258,35 +258,38 @@ export function PowerHand({ player, select, disabled }: {
     <div className="powerHandTitle">
       <Avatar p={player} localOnly />
       <b>{player.name}</b>
-      <span>Choose a card</span>
+      <span>{watching ? "Remember this card" : "Choose a card"}</span>
     </div>
     <div className="powerSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
       {cards.map((card, slot) => (
-        <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")}
+        <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")+(reveal?.slot===slot?" peekRevealing":"")}
           disabled={disabled || !card}
-          aria-label={`${player.name} slot ${slot + 1}, ${card ? "hidden card" : "empty"}`}
-          onClick={() => select({ other: player.id, slot })} />
+          aria-label={`${player.name} slot ${slot + 1}, ${reveal?.slot===slot?face(reveal.card):card ? "hidden card" : "empty"}`}
+          onClick={() => select({ other: player.id, slot })}>
+          {reveal?.slot===slot&&<span className="privatePeekFlip" aria-label={face(reveal.card)}><span className="privatePeekBack"><Card c="?"/></span><span className="privatePeekFace"><Card c={reveal.card}/></span></span>}
+        </button>
       ))}
     </div>
   </div>;
 }
 
-export function CameraSwitch({view,host,onHand,onTable}:{view:"hand"|"opening"|"table"|"closing";host:boolean;onHand:()=>void;onTable:()=>void}) {
+export function CameraSwitch({view,host,onHand,onTable,locked=false}:{view:"hand"|"opening"|"table"|"closing";host:boolean;onHand:()=>void;onTable:()=>void;locked?:boolean}) {
   const table = view === "opening" || view === "table";
   const moving = view === "opening" || view === "closing";
   return <div className={"cameraSwitchDock"+(host?" cameraSwitchHost":"")}>
     <div className="cameraSwitch" role="group" aria-label="Camera view" data-selected={table?"table":"hand"}>
       <span className="cameraSwitchIndicator" aria-hidden="true"/>
-      <button type="button" data-camera-view="hand" aria-pressed={!table} disabled={moving} onClick={onHand}><Layers size={15}/> Hand</button>
-      <button type="button" data-camera-view="table" aria-pressed={table} disabled={moving} onClick={onTable}><CircleDot size={15}/> Table</button>
+      <button type="button" data-camera-view="hand" aria-pressed={!table} disabled={moving||locked} onClick={onHand}><Layers size={15}/> Hand</button>
+      <button type="button" data-camera-view="table" aria-pressed={table} disabled={moving||locked} onClick={onTable}><CircleDot size={15}/> Table</button>
     </div>
   </div>;
 }
 
-export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial}: {
+export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false}: {
   testTools?: Props["testTools"];
   tutorial?: boolean;
   select?: TargetAction; pending: boolean; actionLabel: string;
+  peekFocus?: PowerTarget; peekReveal?: {slot:number;card:string}; peekLocked?:boolean;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
 }) {
   const b = snap.board;
@@ -308,15 +311,15 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
     animation.onfinish = animation.oncancel = finish;
     return () => { animation.onfinish = animation.oncancel = null; };
   }, [returning]);
-  const index = select ? players.findIndex(p => p.id === focusedId) : -1;
+  const index = select || peekFocus ? players.findIndex(p => p.id === (peekFocus?.other||focusedId)) : -1;
   const focused = index > 0 ? players[index] : undefined;
-  const busy = transitioning || returning || pending;
+  const busy = transitioning || returning || pending || peekLocked;
   return <div className="tableOverview" onClick={e=>{
-    if (focused && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
+    if (focused && !peekLocked && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
     <div className="overviewHeader">
-      <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
-      <b>{select && b.held
+      <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
+      <b>{peekLocked ? "Private peek" : select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
             Your draw
@@ -348,21 +351,69 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
         </div>
-        {focused && select && !returning && <button type="button" className="handBackdrop" aria-label="Return to table" onClick={()=>setReturning(true)}/>}
-        {focused && select && (
+        {focused && select && !peekLocked && !returning && <button type="button" className="handBackdrop" aria-label="Return to table" onClick={()=>setReturning(true)}/>}
+        {focused && (select || peekFocus) && (
           <div ref={zoom} className={"handZoom" + (returning ? " zoomBack" : "")}
             style={{
               "--seat-x": seats[index].x / 14.4 + "%",
               "--seat-y": seats[index].y / 9 + "%",
               "--seat-scale": height / 900,
             } as CSSProperties}>
-            <PowerHand player={focused} select={select} disabled={busy} />
+            <PowerHand player={focused} select={select||(()=>{})} disabled={busy} reveal={peekReveal} watching={peekLocked}/>
           </div>
         )}
       </div>
     </div>
   </div>;
 });
+
+function SwapStage({me,rival,target,own,choose,confirm,change,cancel,locked,eventId,done}:{
+ me:Seat;rival:Seat;target:number;own:number|undefined;choose:(i:number)=>void;confirm:()=>void;change:()=>void;cancel:()=>void;locked:boolean;eventId?:string;done:()=>void;
+}){
+ const root=useRef<HTMLDivElement>(null),onDone=useRef(done);
+ onDone.current=done;
+ useLayoutEffect(()=>{
+   if(!eventId)return;
+   const el=root.current;
+   const a=el?.querySelector<HTMLElement>('[data-swap-side="own"] [data-swap-selected="true"] .card');
+   const b=el?.querySelector<HTMLElement>('[data-swap-side="rival"] [data-swap-selected="true"] .card');
+   if(!el||!a||!b||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches||!el.animate){onDone.current();return;}
+   const bounds=el.getBoundingClientRect(),scale= bounds.width/el.offsetWidth;
+   if(!scale){onDone.current();return;}
+   const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+   if(!ar.width||!br.width){onDone.current();return;}
+   const copies:HTMLElement[]=[],animations:Animation[]=[];
+   let finished=false;
+   function finish(){
+     if(finished)return;finished=true;onDone.current();
+   }
+   for(const [source,from,to,side] of [[a,ar,br,-1],[b,br,ar,1]] as const){
+     const clone=source.cloneNode(true) as HTMLElement;
+     const back=source.closest<HTMLElement>("[data-back]")?.dataset.back;
+     const layer=document.createElement("div");
+     layer.className="swapTravel";layer.setAttribute("aria-hidden","true");if(back)layer.dataset.back=back;
+     Object.assign(layer.style,{left:(from.left-bounds.left)/scale+"px",top:(from.top-bounds.top)/scale+"px",width:from.width/scale+"px",height:from.height/scale+"px",fontSize:from.width/scale+"px"});
+     layer.appendChild(clone);el.appendChild(layer);copies.push(layer);
+     source.classList.add("cardInFlight");
+     animations.push(layer.animate(swapFrames((to.left+to.width/2-from.left-from.width/2)/scale,(to.top+to.height/2-from.top-from.height/2)/scale,to.width/from.width,to.height/from.height,side),{duration:SWAP_TRAVEL_MS,easing:"cubic-bezier(.42,0,.28,1)",fill:"forwards"}));
+   }
+   // Keep the incoming card backs at the exact destinations for a brief beat.
+   const timer=setTimeout(finish,SWAP_TRAVEL_MS+180);
+   const abort=()=>finish();
+   window.addEventListener("resize",abort);document.addEventListener("visibilitychange",abort);
+   return()=>{finished=true;clearTimeout(timer);window.removeEventListener("resize",abort);document.removeEventListener("visibilitychange",abort);animations.forEach(x=>x.cancel());copies.forEach(x=>x.remove());a.classList.remove("cardInFlight");b.classList.remove("cardInFlight");};
+ },[eventId]);
+ function row(p:Seat,side:"own"|"rival",selected:number|undefined){
+   const cards=visibleCardSlots(hiddenSlots(p.cards));
+   const {columns,size}=slotGrid(cards.length,1.8,.29);
+   return <div className="swapRow" data-swap-side={side} data-back={p.back}><div className="swapIdentity"><Avatar p={p} localOnly/><b>{side==="own"?"Your hand":p.name}</b></div><div className="swapSlots" style={{"--swap-card":size*100+"cqh",gridTemplateColumns:`repeat(${columns},1em)`} as CSSProperties}>{cards.map((c,i)=><button type="button" key={i} className="swapSlot" data-swap-selected={selected===i} disabled={locked||side!=="own"||!c} aria-label={(side==="own"?"Your":p.name+"'s")+" slot "+(i+1)+(c?", hidden card":", empty")} aria-pressed={selected===i} onClick={()=>choose(i)}><Card c={c}/></button>)}</div></div>;
+ }
+ return <div className="swapStage" ref={root} role="dialog" aria-label={"Blind swap with "+rival.name}>
+   <div className="swapHeader"><button type="button" className="ghost" disabled={locked} onClick={change}><ArrowLeft size={17}/> Change target</button><b>{eventId?"Swapping cards…":locked?"Confirming…":"Swap with "+rival.name}</b><button type="button" className="ghost" disabled={locked} onClick={cancel}>Cancel</button></div>
+   {row(rival,"rival",target)}{row(me,"own",own)}
+   <div className="swapFooter"><button className="btn" data-tutorial-action="power" disabled={locked||own===undefined} onClick={confirm}><Shuffle size={18}/> {eventId?"Swapping…":"Discard & swap"}</button><small>{locked?"Both cards stay hidden":own===undefined?"Choose one of your cards":"Both cards stay hidden"}</small></div>
+ </div>;
+}
 
 export function Table(props: Props) {
   const { snap, id, send, pending: serverPending, testTools, turnFeedback, tutorial } = props,
@@ -392,6 +443,10 @@ export function Table(props: Props) {
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
     [using, setUsing] = useState(false);
+  const [peekIntent,setPeekIntent]=useState<PeekIntent>();
+  const [swapIntent,setSwapIntent]=useState<SwapIntent>();
+  const [powerSending,setPowerSending]=useState(false);
+  const powerLock=useRef(false);
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
@@ -437,12 +492,24 @@ export function Table(props: Props) {
     document.addEventListener("visibilitychange", announce);
     return () => document.removeEventListener("visibilitychange", announce);
   }, [cue]);
-  const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine);
   const powerDraw = rivalPowerDraw(b, id);
-  const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
-  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing);
-  const pending = serverPending || motion.busy;
-  const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing";
+  const peekingInPlace=sameEight(b,id,peekIntent);
+  const peekLocked=!!peekIntent&&peekIntent.gameId===b.gameId&&(powerSending||serverPending||peekingInPlace);
+  const peekReveal=privateEight(b,id,peekIntent,Math.max(now,snap.now+Date.now()-snap.received));
+  const activeSwap=swapIntent?.gameId===b.gameId?swapIntent:undefined;
+  const swapEvent=acknowledgedSwap(b,id,activeSwap);
+  const swapTarget=activeSwap||((held&&v==="J"&&using)?target:undefined);
+  const swapRival=swapTarget?b.players.find(p=>p.id===swapTarget.other):undefined;
+  const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine) || peekingInPlace;
+  const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw||(peekingInPlace?peekIntent?.drawKey:undefined));
+  const showSwap=!!swapRival&&!!swapTarget&&camera.view==="hand";
+  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id);
+  const pending = serverPending || motion.busy || powerSending;
+  const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing"||!!activeSwap;
+  useEffect(()=>{
+    if(peekIntent&&(peekIntent.gameId!==b.gameId||(!powerSending&&!serverPending&&!peekingInPlace)))setPeekIntent(undefined);
+    if(swapIntent&&(swapIntent.gameId!==b.gameId||(!powerSending&&!serverPending&&!swapEvent)))setSwapIntent(undefined);
+  },[peekIntent,swapIntent,b.gameId,powerSending,serverPending,peekingInPlace,swapEvent]);
   useLayoutEffect(()=>{props.onVisualBusy?.(visualBusy);},[visualBusy,props.onVisualBusy]);
   useEffect(()=>{
     if(motion.busy)return;
@@ -460,14 +527,14 @@ export function Table(props: Props) {
   const autoCameraSeen=useRef("");
   useEffect(()=>{
     if(!autoCameraKey){autoCameraSeen.current="";return;}
-    if(pending||autoCameraSeen.current===autoCameraKey||camera.view==="opening"||camera.view==="closing")return;
+    if(pending||peekLocked||activeSwap||showSwap||autoCameraSeen.current===autoCameraKey||camera.view==="opening"||camera.view==="closing")return;
     const frame=requestAnimationFrame(()=>{
       autoCameraSeen.current=autoCameraKey;
       if(mine&&camera.view==="table")camera.back();
       else if(!mine&&camera.view==="hand"){motion.capture();camera.open();}
     });
     return()=>cancelAnimationFrame(frame);
-  },[autoCameraKey,mine,pending,camera.view]);
+  },[autoCameraKey,mine,pending,camera.view,peekLocked,activeSwap,showSwap]);
   const motionRivals = [...new Set([b.last?.actor,b.last?.target,b.actor].filter((p):p is string=>!!p&&p!==id))].slice(0,2).map(p=>b.players.find(q=>q.id===p)).filter((p):p is Seat=>!!p);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   // A previous power notice must not carry over to a new, undecided draw.
@@ -518,7 +585,7 @@ export function Table(props: Props) {
     };
   }, [playing]);
   if (b.phase === "lobby") return <PartyLobby key={snap.room + JSON.stringify(b.settings)} {...props} />;
-  if (b.phase === "results") return <Results {...props} />;
+  if (b.phase === "results" && !activeSwap) return <Results {...props} />;
   const countdown = (t: number) => Math.max(0, Math.ceil((t - now) / 1000));
   const synchronizedMemory = remember && b.memoryStart !== undefined;
   const readyCount = b.players.filter(p=>p.chosen).length;
@@ -587,13 +654,28 @@ export function Table(props: Props) {
     );
   }
   const rivals = b.players.filter(p => p.id !== id);
-  const revealedRival = b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
+  const revealedRival = !peekingInPlace && b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
+  async function commitPower(move:Play){
+    if(powerLock.current)return;
+    powerLock.current=true;setPowerSending(true);
+    try{await send(move);}finally{powerLock.current=false;setPowerSending(false);}
+  }
   function chooseTarget(next: PowerTarget) {
-    if (!powerDraw || pending) return;
-    if (!using) setOwn([]);
+    if (!powerDraw || pending || powerLock.current) return;
+    if(v==="8"){
+      setPeekIntent({...next,gameId:b.gameId,drawKey:powerDraw});
+      void commitPower({kind:"power",...next});
+      return;
+    }
+    setOwn([]);
     setTarget(next);
     setUsing(true);
     camera.back();
+  }
+  function confirmSwap(){
+    if(pending||powerLock.current||!held||v!=="J"||!target||own.length!==1)return;
+    setSwapIntent({...target,own:own[0],gameId:b.gameId,after:b.events?.at(-1)?.id||b.last?.id});
+    void commitPower({kind:"power",slots:own,...target});
   }
   function turnInstruction() {
     if (remember) {
@@ -626,7 +708,7 @@ export function Table(props: Props) {
         {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
-      <section inert={camera.visible || dealing} onClickCapture={e => {
+      <section inert={camera.visible || dealing || showSwap} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held ? " hasHeldControls" : "") + (held && powerName && !using ? " hasPowerControls" : "") + (held && using ? " confirmingPower" : "")}>
         <div className="row between">
@@ -828,10 +910,11 @@ export function Table(props: Props) {
           </details>
         )}
       </section>
+      {showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>setOwn([i])} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
       {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
-        pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} />}
-      {overviewAllowed && <CameraSwitch view={camera.view} host={b.host===id}
+        pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked}/>}
+      {overviewAllowed && !showSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={peekLocked||!!activeSwap}
         onHand={()=>{if(pending)return;camera.cancelAuto();if(camera.view==="table")camera.back();}}
         onTable={()=>{if(!pending&&camera.view==="hand"){motion.capture();camera.open();}}}/>}
       </div>
