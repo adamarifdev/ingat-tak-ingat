@@ -71,6 +71,7 @@ export function advancePractice(r: Room, now: number) {
   const card = board.held;
   const slots = board.players[r.turn].cards.flatMap((c, i) => (c ? [i] : []));
   const own = slots[bot.turns % slots.length];
+  if (!board.fromStock) return move({ kind: "replace", slots: [own] });
   if (rank(card) === "K") return move({ kind: "power" });
   if (rank(card) === "J") {
     const rival = board.players[(r.turn + 1) % r.players.length];

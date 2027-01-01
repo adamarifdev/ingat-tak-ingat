@@ -112,21 +112,34 @@ test("Hidden draw is private and cannot be repeated or made out of turn", () => 
   assert.throws(() => move(structuredClone(r), { kind: "match", slots: [30] }));
   assert.throws(() => move(structuredClone(r), { kind: "power" }));
 });
-test("Open pile draws are public and never give powers", () => {
-  for (const c of ["7H", "8D", "JS", "KS"]) {
+test("Main pile draws are public and allow exactly one replacement, ending the turn", () => {
+  for (const c of ["3H","7H","8D","JS","KS","QH","X1"]) {
     const r = game();
+    r.players[0].cards=["3S","9D",null,"2H"];
+    r.pile=["6S"];
+    const stock=r.stock.length;
     draw(r, c, true);
     assert.equal(view(r, "b", 1001).held, c);
-    assert.throws(() =>
-      move(structuredClone(r), {
-        kind: "power",
-        slots: [1],
-        other: "b",
-        slot: 1,
-      }),
-    );
-    move(r, { kind: "discard" });
-    assert.equal(r.turn, 1);
+    assert.equal(view(r,"a",1001).fromStock,false);
+    assert.equal(r.players[0].turns,0);
+    for(const action of [{kind:"discard"},{kind:"match",slots:[0]},{kind:"match",slots:[0,1]},{kind:"power",slots:[1],other:"b",slot:1},{kind:"draw",source:"stock"},{kind:"knock"}] as Play[]){
+      const snapshot=structuredClone(r);
+      assert.throws(()=>move(r,action));
+      assert.deepEqual(r,snapshot);
+    }
+    assert.throws(()=>move(structuredClone(r),{kind:"replace",slots:[0,1]}));
+    assert.throws(()=>move(structuredClone(r),{kind:"replace",slots:[2]}));
+    move(r,{kind:"replace",slots:[1]});
+    assert.deepEqual(r.players[0].cards,["3S",c,null,"2H"]);
+    assert.deepEqual(r.pile,["6S","9D"]);
+    assert.equal(r.stock.length,stock);
+    assert.equal(r.turn,1);
+    assert.equal(r.phase,"draw");
+    assert.equal(r.held,null);
+    assert.equal(r.players[0].turns,1);
+    assert.equal(r.players[0].feats?.kingChain??0,0);
+    assert.throws(()=>move(r,{kind:"discard"},"a"));
+    assert.throws(()=>move(r,{kind:"match",slots:[0]},"a"));
   }
 });
 test("Replaced King has no power. Fixed slots never compact", () => {

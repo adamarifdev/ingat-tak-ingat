@@ -37,13 +37,13 @@ export const lessons: Lesson[] = [
     goals: [draw, { move: { kind: "replace", slots: [0] } }],
   },
   {
-    success: "Discarded!",
-    note: "Only a draw from the Deck can use a power.",
+    success: "Turn complete!",
+    note: "Main pile cards can only replace one card. No matching, discarding or powers.",
     cards,
     rival,
     draws: ["AH"],
     pile: "KS",
-    goals: [{ move: { kind: "draw", source: "pile" } }, discard],
+    goals: [{ move: { kind: "draw", source: "pile" } }, {move:{kind:"replace",slots:[0]}}],
   },
   {
     success: "That’s a match!",
@@ -258,7 +258,9 @@ export function guidance(
       : pick("Choose the 10", "It’s in the first slot.", 0);
   }
   if (i === 2)
-    return press("Tap Discard", "Discard", "Main pile cards have no powers.");
+    return own.length
+      ? press("Tap Replace", "Replace", "Replacing ends your turn.")
+      : pick("Choose the first card", "A main pile card can only replace one of yours.", 0);
   if (i === 3) {
     if (!own.length) return pick("Tap the first 5", "Match the 5 you drew.", 0);
     if (own.length === 1)

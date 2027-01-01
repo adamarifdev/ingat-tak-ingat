@@ -488,6 +488,7 @@ export function Table(props: Props) {
     held = b.phase === "held" && mine,
     draw = b.phase === "draw" && mine;
   const directMatch=draw && !!b.top && b.last?.kind!=="king";
+  const pileReplacement=held&&!b.fromStock;
   useEffect(()=>{
     if(!remember||me.chosen||b.memoryStart||!b.gameId)return;
     const landscape=matchMedia("(orientation: landscape)");
@@ -638,7 +639,7 @@ export function Table(props: Props) {
   function select(i: number) {
     soundRef.current?.("flip");
     if (own.includes(i)) setOwn(own.filter((x) => x !== i));
-    else if (using) setOwn([i]);
+    else if (using || pileReplacement) setOwn([i]);
     else if (!remember || own.length < 2) setOwn([...own, i]);
   }
   function hand(p: Seat) {
@@ -734,6 +735,7 @@ export function Table(props: Props) {
     if (b.phase === "peek") return mine ? "Private peek · " + countdown(b.deadline) + "s" : "Using a power…";
     if (draw) return directMatch ? own.length ? "Match the main pile" : "Draw or match" : guideDraw ? "Tap the deck to draw" : "Draw a card";
     if (!held) return b.phase === "held" ? "Choosing a move…" : "Waiting for their move";
+    if (pileReplacement) return "Choose one card to replace";
     if (!using) return "Replace, match or discard your card";
     if (v === "7") return "Pick one of your cards";
     return v === "8" ? "Confirm your peek" : "Choose your card to swap";
@@ -858,6 +860,7 @@ export function Table(props: Props) {
           {held &&
             (!using ? (
               <>
+                {!pileReplacement&&<>
                 <button
                   className="btn discardAction"
                   disabled={pending}
@@ -873,6 +876,7 @@ export function Table(props: Props) {
                   <Layers />
                   Match {own.length || ""}
                 </button>
+                </>}
                 <button
                   className="btn light"
                   disabled={pending || own.length !== 1}

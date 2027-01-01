@@ -142,9 +142,10 @@ function Guide() {
       </p>
       <h3>Draw one</h3>
       <p>
-        On your turn take the hidden top card or the visible discard. Replace
-        one card, discard your draw, use its power, or match. Replaced cards go
-        face up on the pile.
+        Draw from the Deck to replace, discard, match, or use an eligible power.
+        Take the visible card from the Main pile only to replace one of your
+        cards. Replacing ends your turn. You cannot match, discard or activate
+        powers on a card taken from the Main pile. Replaced cards go face up on the pile.
       </p>
       </div>, <div key="matches"><h3>Match by rank</h3>
       <p>Before drawing, select one or more of your cards that match the top of the main pile. Tap Match to discard them and end your turn. No powers activate. If any is wrong, discard all selected cards and take two hidden penalty cards.</p>

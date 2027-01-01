@@ -246,3 +246,14 @@ test("table view identifies the current seat, scores and turns without repeating
   assert.match(html, /data-card-anchor="slot:a:5" class="overviewSlot"/);
   assert.match(html, /data-card-anchor="pile".*class="tableActivity".*b took .* from the main pile/);
 });
+
+
+test("main pile pickup offers only Replace and a single-card instruction",()=>{
+ const room=start();room.pile.push("3D");
+ act(room,"a",{kind:"draw",source:"pile"},8001);
+ const html=render(room);
+ assert.match(html,/Choose one card to replace/);
+ assert.match(html,/data-tutorial-action="replace"/);
+ assert.doesNotMatch(html,/data-tutorial-action="discard"|data-tutorial-action="match"|data-tutorial-action="power"/);
+ assert.match(render(room,"b"),/3/);
+});

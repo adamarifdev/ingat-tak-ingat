@@ -89,7 +89,7 @@ test("Ready requires two different slots and the five-second reveal never expose
 });
 
 test("only the scripted slots can replace, match, or demonstrate a penalty", () => {
-  for (const i of [1, 3, 4]) {
+  for (const i of [1, 2, 3, 4]) {
     const r = tutorialRoom(me, i, 1000);
     act(r, me.id, lessons[i].goals[0].move, 1100);
     if (i === 1)
@@ -105,11 +105,12 @@ test("only the scripted slots can replace, match, or demonstrate a penalty", () 
       assert.equal(r.players[0].misses, 0);
       selected.push(wanted);
     }
-    assert.equal(step().button, i === 1 ? "Replace" : "Match");
+    assert.equal(step().button, i === 1 || i === 2 ? "Replace" : "Match");
     const move = lessons[i].goals[1].move;
     assert.equal(tutorialMoveAllowed(i, 1, { ...move, slots: [3] }), false);
     act(r, me.id, move, 1200);
     if (i === 1) assert.equal(r.players[0].cards[0], "AH");
+    if (i === 2) {assert.equal(r.players[0].cards[0],"KS");assert.equal(r.players[0].turns,1);assert.equal(r.turn,1);}
     if (i === 4) {
       assert.deepEqual(r.last?.penaltySlots, [0, 4]);
       assert.deepEqual(

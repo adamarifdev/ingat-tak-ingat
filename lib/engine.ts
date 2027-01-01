@@ -458,7 +458,7 @@ export function act(r: Room, id: string, a: Play, t: number) {
       cards = open ? r.pile : r.stock;
     check(cards.length, "That pile is empty.");
     r.held = cards.pop()!;
-    if(rank(r.held)==="K")trackKing(p.feats ??= emptyFeats());
+    if(!open&&rank(r.held)==="K")trackKing(p.feats ??= emptyFeats());
     r.open = open;
     r.phase = "held";
     r.last = { actor: id, kind: k, source: open ? "pile" : "stock", ...(open ? {publicCards: [r.held]} : {}) };
@@ -467,6 +467,7 @@ export function act(r: Room, id: string, a: Play, t: number) {
     return;
   }
   check(r.phase === "held" && r.held);
+  check(!r.open || k === "replace", "A card from the main pile can only replace one of your cards.");
   const c = r.held,
     v = rank(c),
     fromStock = !r.open;
