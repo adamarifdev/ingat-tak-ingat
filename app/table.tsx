@@ -25,6 +25,7 @@ import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
 import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
+import { faceArtwork } from "../lib/card-art";
 import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
 import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
@@ -33,7 +34,6 @@ import {
   red,
   value,
   power,
-  suits,
   type Play,
   type Profile,
 } from "../lib/cards";
@@ -74,10 +74,8 @@ function Card({ c, show = false }: { c: string | null; show?: boolean }) {
     <small className="jokerCorner first">JOKER</small><span className="jesterArt" aria-hidden="true"/><small className="jokerCorner last">JOKER</small>{show && <i>{value(c)} pts</i>}
   </span>;
   return (
-    <span className={"card shown " + (red(c) ? "red" : "")}>
-      <small>{rank(c) === "X" ? "★" : rank(c)}</small>
-      <b>{rank(c) === "X" ? "★" : suits[c.at(-1)!]}</b>
-      <small>{rank(c) === "X" ? "Joker" : rank(c)}</small>
+    <span className={"card shown classicFace " + (red(c) ? "red" : "")} aria-label={face(c)}>
+      <span className="faceArtwork" aria-hidden="true" style={{backgroundImage:faceArtwork(c)}}/>
       {show && <i>{value(c)} pts</i>}
     </span>
   );

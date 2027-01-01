@@ -1,3 +1,4 @@
+import { faceArtwork } from "../lib/card-art";
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import { face, rank, red, suits } from "../lib/cards";
@@ -51,11 +52,12 @@ function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duratio
   const back=card==="?", joker=rank(card)==="X";
   node.className = "flyingCard " + (back ? "flyingBack" : joker ? "jokerFace" + (Number(card.slice(1)) % 2 === 0 ? " redJoker" : "") : red(card) ? "flyingRed" : "");
   node.setAttribute("aria-hidden", "true");
-  const middle=document.createElement(joker?"span":"b");
+  const middle=document.createElement(back?"b":"span");
   if(joker) middle.className="jesterArt";
-  else middle.textContent=back?"♥":suits[card.at(-1)!]||rank(card);
+  else if(back) middle.textContent="♥";
+  else {node.classList.add("classicFace");middle.className="faceArtwork";middle.style.backgroundImage=faceArtwork(card);}
   node.appendChild(middle);
-  if(!back){
+  if(joker){
     for (const pos of ["first","last"]) {
       const corner=document.createElement("small");
       corner.className=pos+(joker?" jokerCorner":"");

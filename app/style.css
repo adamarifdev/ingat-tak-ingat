@@ -14,7 +14,7 @@ body {
   background: #073d34;
   color: var(--cream);
   font:
-    750 16px/1.5 "Nunito Variable",
+    750 16px/1.5 system-ui,
     sans-serif;
   overflow-wrap: anywhere;
 }
@@ -98,7 +98,7 @@ header {
   margin: auto;
 }
 .brand {
-  font: 700 21px Fredoka;
+  font: 700 21px system-ui;
   letter-spacing: -0.5px;
 }
 .brand img {
@@ -178,7 +178,7 @@ svg {
 h1,
 h2,
 h3 {
-  font-family: Fredoka, sans-serif;
+  font-family: system-ui, sans-serif;
   line-height: 1.06;
   font-weight: 700;
 }
@@ -416,7 +416,7 @@ textarea {
 .stats strong,
 .partycode strong {
   display: block;
-  font: 700 25px Fredoka;
+  font: 700 25px system-ui;
   color: var(--gold);
 }
 .partycode strong {
@@ -547,7 +547,7 @@ details {
 .card i {
   position: absolute;
   top: 110%;
-  font: 800 12px "Nunito Variable";
+  font: 800 12px system-ui;
   color: var(--cream);
   white-space: nowrap;
 }
@@ -1374,7 +1374,7 @@ main > header { margin: 0 auto; }
     font-size: 3.2cqh; line-height: 1.15; text-shadow: 0 1px 3px #00251d;
   }
   .overviewCenter > b {
-    color: #ffe299; font: 700 4.2cqh/1.2 Fredoka, sans-serif;
+    color: #ffe299; font: 700 4.2cqh/1.2 system-ui, sans-serif;
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .overviewPiles { display: flex; gap: 2.6cqh; }
@@ -1705,3 +1705,88 @@ main > header { margin: 0 auto; }
     --pile-card:min(10.4cqw,22dvh,120px);
   }
 }
+
+/* Tabletop edition: a quieter, card-first visual system. All artwork is local. */
+:root {
+  --gold:#d5b879; --cream:#f6f1e7; --deep:#152e26; --line:#d9e1ce26; --mint:#b1c6b9;
+  --felt-light:#315c45;--felt-mid:#234837;--felt-dark:#17372b;
+  --card-pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff3d7%22%20stroke-opacity%3D%22.48%22%20stroke-width%3D%22.65%22%3E%3Cpath%20d%3D%22M16%200%2032%2016%2016%2032%200%2016Z%20M16%204%2028%2016%2016%2028%204%2016Z%22%2F%3E%3Cpath%20d%3D%22M16%209c4%200%206%203%204%207%202%204%200%207-4%207s-6-3-4-7c-2-4%200-7%204-7Z%20M9%2016c0-4%203-6%207-4%204-2%207%200%207%204s-3%206-7%204c-4%202-7%200-7-4Z%22%2F%3E%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%220%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%220%22%20cy%3D%2232%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+}
+[data-theme="emerald"] {--felt-light:#315c45;--felt-mid:#234837;--felt-dark:#17372b;}
+[data-back="classic"] {--back-base:#943b36;--back-mark:#943b36;--back-line:#f6f1d777;}
+body {background:#17372b;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:500;line-height:1.45;}
+button {font-weight:650;}
+p {font-weight:450;color:#c3d2c9;}
+h1,h2,h3 {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:650;letter-spacing:-.025em;}
+.brand {font:600 21px/1.2 Georgia,serif;letter-spacing:-.025em;}
+.welcome h1 {font:600 clamp(32px,7.5vw,76px)/1.08 Georgia,serif;transform:none;text-shadow:none;letter-spacing:-.045em;}
+.decor, :root[data-theme] .decor {background:radial-gradient(ellipse at 50% 42%,var(--felt-light) 0%,var(--felt-mid) 59%,var(--felt-dark) 100%);}
+.decor:after {background-image:repeating-linear-gradient(35deg,#fff2d608 0 1px,transparent 1px 3px),repeating-linear-gradient(-35deg,#06160f0b 0 1px,transparent 1px 3px);background-size:4px 4px;mix-blend-mode:normal;opacity:.65;}
+.decor i {display:none;}
+.panel {background:#18382e;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 26px #081a1540;}
+.btn {border-radius:9px;box-shadow:0 2px 0 #806b45,0 3px 8px #101a1644;background:#d5b879;color:#182b23;}
+.btn.light {background:#e9e6dc;box-shadow:0 2px #a4a098;color:#24382d;}
+.btn:disabled {opacity:.46;box-shadow:none;}
+.round,.ghost {border-radius:9px;}
+.round {background:#1c392f;}
+.badge {background:#172f27;border:1px solid #e1dac22a;border-radius:7px;color:#e0d5b7;font-weight:600;}
+.links button {background:#203c31;border-radius:10px;}
+input,select,textarea {background:#142e25;border-radius:8px;}
+.avatar {background:#d8c5a1;color:#24342b;font-weight:700;}
+.card:not(.empty),.flyingCard {background-color:#f8f4eb;border-radius:.065em;border:.025em solid #e7e0d3;box-shadow:0 .025em .025em #101b1770,0 .065em .11em #101b1755;}
+.card.classicFace,.flyingCard.classicFace {padding:0;display:grid;place-items:center;}
+.faceArtwork {position:absolute;inset:0;display:block;background-size:100% 100%;background-repeat:no-repeat;background-position:center;pointer-events:none;}
+.card.hiddenCard,.flyingCard.flyingBack {
+ background-color:var(--back-base,#943b36);background-image:var(--card-pattern);background-size:.255em .255em;
+ border:.035em solid #f3ecdf;box-shadow:0 .025em .025em #101b1770,0 .065em .11em #101b1755;
+}
+.hiddenCard:before,.flyingCard.flyingBack:before {content:"";position:absolute;inset:.037em;border:1px solid #f7e9ce9c;border-radius:.025em;pointer-events:none;}
+.hiddenCard b,.flyingCard.flyingBack b,.game.fanGame .myhand .hiddenCard b,.cameraCard.hiddenCard b {
+ width:31%;font-size:.18em;border:1px solid #f7e9cebd;color:#f4e8d4;background:var(--back-mark,#943b36);border-radius:8%;line-height:1;
+}
+.hiddenCard b:after,.game.fanGame .myhand .hiddenCard b:after,.cameraCard.hiddenCard b:after,.overviewPiles .hiddenCard b:after {font-size:1em;}
+/* Most miniature slots keep their number as the primary information. */
+.overviewSlot:not(.vacant) {background-color:var(--back-base,#943b36);background-image:var(--card-pattern);background-size:.26em .26em;border-radius:.075em;box-shadow:inset 0 0 0 .04em #eee8db,0 .035em .06em #111d1780;}
+.overviewSlot:not(.vacant)>span {background:var(--back-mark,#943b36);font-weight:700;border-radius:.16em;}
+.game.fanGame .turnPanel h2.turnMine {color:#eed39b;text-shadow:none;}
+.game.fanGame .turnPanel p {color:#c4d0c6;font-weight:450;}
+.game.fanGame .drawArea .card.empty,.game.fanGame .piles .card.empty {background:#11271f47;box-shadow:inset 0 1px 3px #101d1733;}
+.cinematicResults {background:#1c3d30;}
+.cinematicResults .resultHero h2 {text-shadow:none;}
+.cinematicResults .resultHero > svg {filter:none;}
+.cinematicResults .resultDare {background:#e1c892;border:1px solid #c7ad78;box-shadow:none;}
+@media (orientation:landscape) {
+ .game.fanGame,.game.fanGame:not(.memorizing) {background:none;}
+ .game.fanGame .turnPanel {width:min(100%,360px);background:transparent;border:0;border-radius:0;box-shadow:none;padding:3px 8px;}
+ .game.fanGame .turnPanel h2 {font-size:clamp(18px,5.1dvh,34px);font-weight:650;letter-spacing:-.035em;}
+ .game.fanGame .turnPanel p {font-size:clamp(10px,2.65dvh,16px);margin:4px 0 0;}
+ .game.fanGame .turnPanel h2.turnMine:before {content:"";display:inline-block;width:.25em;height:.25em;border-radius:50%;background:#e1c18a;margin:0 .42em .14em 0;}
+ .game.fanGame .turnPanel.turnArrival {animation:tableTurnArrival .85s ease-out;}
+ @keyframes tableTurnArrival {0%,100%{opacity:1;}35%{opacity:.55;}60%{opacity:1;}}
+ .fanGame .handStats {border-left:1px solid #d9c6a466;padding:.22em .6em;}
+ .fanGame .handStats b {font-weight:650;}
+ .fanGame .handStats span {color:#b1c6b9;font-variant-numeric:tabular-nums;}
+ .game.fanGame > .row {font-weight:550;}
+ .game.fanGame .myhand .hand::before {display:none;}
+ .game.fanGame .myhand .card:not(.empty) {border-width:.035em;box-shadow:0 .025em .03em #10241c99,0 .08em .13em #0c201966;}
+ .game.fanGame .myhand .slot.selected .card {outline:2px solid #e8d09e;outline-offset:2px;}
+ .game.fanGame .myhand .slot > small {font-weight:550;color:#c5d3c9;}
+ .game.fanGame .piles button,.game.fanGame .drawLabel {font-weight:600;letter-spacing:.005em;}
+ .game.fanGame .piles button:enabled .card,.game.fanGame .piles button[data-card-anchor="stock"]:enabled .card {box-shadow:0 0 0 1px #e8d09e88,0 3px 8px #0e201b88;}
+ .game.fanGame .piles button[data-card-anchor="stock"] .hiddenCard {box-shadow:0 2px #ab8d79,0 4px #e9e0d0,0 7px #132b22aa;}
+ .game.fanGame .piles button[data-card-anchor="stock"]:enabled .hiddenCard {box-shadow:0 2px #ab8d79,0 4px #e9e0d0,0 7px #132b22aa,0 0 9px #d5b87966;}
+ .fanGame .tapDeck {border-radius:6px;background:#e2ca98;box-shadow:0 2px 5px #201b1744;font-weight:700;}
+ .game.fanGame .controls button {border-radius:8px;padding:7px 12px;}
+ .game.fanGame .fanHistory {background:transparent;border-top:1px solid #d9e1ce22;border-radius:0;color:#b7c9bd;font-weight:550;}
+ .fanGame .fanHistoryBody {background:#18382e;border-radius:9px;}
+ .tableViewToggle,.testTools {border-radius:8px;background:#20382d;border-color:#e1dac23b;color:#e6d4ad;font-weight:600;}
+ .overviewSurface {background:#493a2e;box-shadow:inset 0 0 0 .32cqh #9a805f,inset 0 0 1cqh #211a14,0 1cqh 0 #2c211a,0 1.8cqh 3cqh #10231aaa;}
+ .overviewSurface::before {border:.35cqh solid #ad926e;box-shadow:inset 0 0 4cqh #142b2077;background:repeating-linear-gradient(35deg,#fff2d608 0 1px,transparent 1px 3px),radial-gradient(ellipse,var(--felt-light),var(--felt-dark));}
+ .overviewSurface::after {border:.2cqh solid #d9c5a42b;box-shadow:none;}
+ .overviewCenter > b {font-family:system-ui,sans-serif;font-weight:650;color:#e2cca2;text-shadow:none;}
+ .seatPlate {background:#203b30;box-shadow:inset 0 0 0 1px #e1dac239,0 .04em .08em #13271f66;}
+ .overviewActive .seatPlate {background:#304635;box-shadow:inset 0 0 0 .018em #dfc58b,0 .04em .08em #13271f66;}
+ .powerHand {background:#203c31;border-color:#e1dac24a;box-shadow:0 .04em .08em #10271f77;}
+ .fanGame .rivalOverlay {background:#18382e;border-color:#d8c39a6b;}
+}
+@media (prefers-reduced-motion:reduce) {.game.fanGame .turnPanel.turnArrival {animation:none;}}
