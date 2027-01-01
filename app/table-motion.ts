@@ -108,7 +108,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
  function capture(){if(scene.current&&(view==="hand"||view==="table"))previous.current=readAnchors(scene.current,view==="table");}
  useLayoutEffect(()=>{
    const events=b.events||[],freshGame=game.current!==b.gameId,changedMode=mode.current!==view;
-   if(freshGame){seen.current.clear();game.current=b.gameId;}
+   if(freshGame){seen.current.clear();game.current=b.gameId;events.forEach(e=>{if(e.id)seen.current.add(e.id);});}
    mode.current=view;
    const pending=events.filter(e=>e.id&&!seen.current.has(e.id));
    // During a camera transition, defer new events to the settled view.
@@ -145,6 +145,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    for(const move of motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor)){
      const from=lookup(move.from,true),to=lookup(move.to,false);
      if(!from||!to)continue;
+     if(move.from===move.to&&!to.exact)continue;
      if(Math.hypot(from.x-to.x,from.y-to.y)<1&&!move.reveal)continue;
      // For a stationary flip, use the settled slot, not an old fan offset.
      const start=move.from===move.to?to:from;

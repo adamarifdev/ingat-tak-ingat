@@ -42,6 +42,7 @@ import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
   testTools?: (overview: boolean) => void;
+  onVisualBusy?: (busy: boolean) => void;
   turnFeedback?: () => void;
   soundEffect?: (kind: GameSound) => void;
   snap: Snapshot;
@@ -676,6 +677,8 @@ export function Table(props: Props) {
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
   const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing);
   const pending = serverPending || motion.busy;
+  const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing";
+  useLayoutEffect(()=>{props.onVisualBusy?.(visualBusy);},[visualBusy,props.onVisualBusy]);
   useEffect(()=>{
     if(motion.busy)return;
     const frame=requestAnimationFrame(()=>{
