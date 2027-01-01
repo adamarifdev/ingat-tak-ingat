@@ -750,7 +750,7 @@ export default function Page() {
     setPast([]);
   };
   const panel = (children: ReactNode) => (
-    <section className="panel">
+    <section className={"panel"+(page==="Friends"?" friendsScreen":"")}>
       <div className="row heading">
         {(!session || me?.handle) && (
           <button
