@@ -10,9 +10,11 @@ export function DealIntro({board,id,done}:{board:Board;id:string;done:()=>void})
    if(matchMedia("(prefers-reduced-motion: reduce)").matches){complete.current();return;}
    const finish=()=>complete.current();
    const zoom=setTimeout(()=>setLeaving(true),1850),end=setTimeout(finish,2250);
-   const skip=()=>{if(document.hidden)finish();};
+   const landscape=matchMedia("(orientation: landscape)");
+   const skip=()=>{if(document.hidden||!landscape.matches)finish();};
+   landscape.addEventListener("change",skip);
    document.addEventListener("visibilitychange",skip);
-   return()=>{clearTimeout(zoom);clearTimeout(end);document.removeEventListener("visibilitychange",skip);};
+   return()=>{clearTimeout(zoom);clearTimeout(end);landscape.removeEventListener("change",skip);document.removeEventListener("visibilitychange",skip);};
  },[]);
  return <div className={"dealIntro"+(leaving?" dealLeaving":"")} role="status" aria-label="Dealing four cards to each player">
   <div className="dealHeading"><b>Round {board.game}</b><span>Dealing cards…</span><button className="ghost" onClick={done}>Skip</button></div>

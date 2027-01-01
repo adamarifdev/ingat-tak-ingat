@@ -877,6 +877,7 @@ export default function Page() {
         ) : page === "My profile" ? (
           panel(
             <>
+              {me.handle && <button className="ghost profileLink" disabled={pending} onClick={()=>viewProfile(me.handle,"My profile")}>View my public profile</button>}
               <Paged label="Profile" items={[
               <div key="profile"><form
                 onSubmit={(e) => {

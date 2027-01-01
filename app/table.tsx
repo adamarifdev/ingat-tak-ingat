@@ -603,6 +603,7 @@ export function Table(props: Props) {
     if(kind) soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
+  const dealtGame=useRef("");
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
     [using, setUsing] = useState(false);
@@ -614,10 +615,19 @@ export function Table(props: Props) {
     draw = b.phase === "draw" && mine;
   useEffect(()=>{
     if(!remember||me.chosen||b.memoryStart||!b.gameId)return;
-    const key="iti.dealt."+b.gameId;
-    try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}
-    if(!document.hidden && matchMedia("(orientation: landscape)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches)setDealGame(b.gameId);
-  },[b.gameId,remember]);
+    const landscape=matchMedia("(orientation: landscape)");
+    const play=()=>{
+      if(document.hidden||!landscape.matches||dealtGame.current===b.gameId)return;
+      const key="iti.dealt."+b.gameId;
+      dealtGame.current=b.gameId;
+      try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setDealGame(b.gameId);
+    };
+    play();
+    landscape.addEventListener("change",play);
+    document.addEventListener("visibilitychange",play);
+    return()=>{landscape.removeEventListener("change",play);document.removeEventListener("visibilitychange",play);};
+  },[b.gameId,remember,me.chosen,b.memoryStart]);
   const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
   // A discarded King grants another draw without incrementing turns.
   const guideDraw = draw && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !pending;

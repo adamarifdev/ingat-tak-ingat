@@ -101,12 +101,12 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for (const id of [a, b]) act(r, id, { kind: "remember", slots: [0, 1] }, 1);
   tick(r, 8000);
   r.turn = 0;
-  r.players[0].cards = ["4D"];
+  r.players[0].cards = ["4D","4H"];
   r.stock.push("4S");
   await commit(3);
   act(r, a, { kind: "draw", source: "stock" }, 7000);
   await commit(4);
-  act(r, a, { kind: "match", slots: [0] }, 9000);
+  act(r, a, { kind: "match", slots: [0,1] }, 9000);
   assert.equal((await commit(5)).version, 6);
   assert.equal((await commit(5)).retry, true);
   const stats = (await rpc("stats")).stats.find(
@@ -126,7 +126,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   );
   assert.equal((await rpc("history", { offset: 0 })).history.length, 1);
   const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
-  assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand"]);
+  assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand","triple_match"]);
   assert.match((await card("save",{back:"royal",theme:"emerald",title:"rookie"})).error,/locked/);
   await card("save",{back:"sapphire",theme:"emerald",title:"sharp"});
   await as(b);
