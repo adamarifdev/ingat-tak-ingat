@@ -31,6 +31,9 @@ import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import {AvatarEditor} from "./avatar-editor";
 import {Leaderboard} from "./leaderboard";
+import {GameHistory} from "./game-history";
+import type {Past} from "../lib/game-history";
+import "./game-history.css";
 import {JoinParty} from "./join-party";
 import "./join-party.css";
 import "./leaderboard.css";
@@ -77,18 +80,6 @@ export type Snapshot = {
   received: number;
 };
 type Stat = Profile & Record<string, number>;
-type Past = {
-  game: string;
-  ended: string;
-  place: number;
-  n: number;
-  total: number;
-  score: number;
-  punished: boolean;
-  dare: string;
-  last_game: boolean;
-  set_place: number;
-};
 type Payload = Partial<Snapshot> & {
   tutorialEligible?: boolean;
   tutorialSaved?: boolean;
@@ -225,6 +216,7 @@ export default function Page() {
   const [stats, setStats] = useState<Stat[]>([]),
     [sort, setSort] = useState<RankingCategory>("wins"),
     [past, setPast] = useState<Past[]>([]);
+  const [historyMore,setHistoryMore]=useState(false);
   const busy = useRef(false),
     ref = useRef<Snapshot | undefined>(undefined),
     syncing = useRef(false),
@@ -569,10 +561,10 @@ export default function Page() {
           setProgress(next);setProgressLoaded(true);saveCosmetics(cosmetics,next);
         }
       }
-      if (d.history)
-        setPast((old) =>
-          "offset" in a && a.offset ? [...old, ...d.history!] : d.history!,
-        );
+      if (d.history){
+        setHistoryMore(d.history.length===50);
+        setPast((old) => "offset" in a && a.offset ? [...old, ...d.history!.filter(g=>!old.some(h=>h.game===g.game))] : d.history!);
+      }
       if (d.board || d.left) {
         accept(d);
         setPage("");
@@ -775,6 +767,7 @@ export default function Page() {
     setPage("");
     setStats([]);
     setPast([]);
+    setHistoryMore(false);
   };
   const panel = (children: ReactNode) => (
     <section className={"panel"+(page==="Friends"?" friendsScreen":"")}>
@@ -1131,34 +1124,7 @@ export default function Page() {
         ) : page === "Global leaderboard" ? (
           <Leaderboard players={stats} user={user} category={sort} onCategory={setSort} back={()=>setPage("")} view={h=>viewProfile(h,"Global leaderboard")} refresh={()=>void send({kind:"stats"})} loading={pending}/>
         ) : page === "Game history" ? (
-          panel(
-            <>
-              {past.length === 0 && (
-                <p>Your finished games will appear here.</p>
-              )}
-              <Paged label="Game history" perPage={3} items={past.map((g) => (
-                <div key={g.game} className="history">
-                  <strong>
-                    #{g.place} · {g.score} points
-                  </strong>
-                  <p>
-                    {new Date(g.ended).toLocaleDateString()} · Game {g.n} · Set
-                    total {g.total}
-                    {g.last_game ? " · Finished #" + g.set_place : ""}
-                  </p>
-                  {g.punished && g.dare}
-                </div>
-              ))}/>
-              {past.length > 0 && past.length % 50 === 0 && (
-                <button
-                  className="ghost"
-                  onClick={() => send({ kind: "history", offset: past.length })}
-                >
-                  Load more
-                </button>
-              )}
-            </>,
-          )
+          <GameHistory games={past} pending={pending} hasMore={historyMore} back={()=>setPage("")} loadMore={()=>void send({kind:"history",offset:past.length})} refresh={()=>void send({kind:"history"})}/>
         ) : snap ? (
           <Table
             inviteFriends={()=>open("Friends")}

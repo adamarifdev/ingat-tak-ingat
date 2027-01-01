@@ -1,0 +1,37 @@
+/* A match record on the felt, without a surrounding dashboard panel. */
+.recordScreen{width:min(100%,430px);padding:12px 20px 8px;display:flex;flex-direction:column;gap:14px;color:#f3ead7;text-align:left;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.recordHeader{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:6px}
+.recordHeader h2{font:600 clamp(27px,7.6vw,36px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.045em;text-align:center;margin:0;white-space:nowrap}
+.recordScreen .recordNav{display:grid;place-items:center;width:42px;height:42px;padding:0;color:#e8dcc4;background:none;border:0;box-shadow:none;border-radius:8px}
+.recordScreen .recordNav:disabled{opacity:.28}
+.recordOrnament{display:flex;justify-content:center;align-items:center;gap:10px;color:#cbb785;margin:-4px 0 1px}
+.recordOrnament i{height:1px;width:48px;background:#cbb78560}
+.recordList{display:flex;flex-direction:column;gap:8px}
+.recordEntry{--record-metal:#c1cdbf;display:flex;flex-direction:column;gap:9px;padding:12px 0 15px;border-bottom:1px solid #e8e3c52b;min-width:0}
+.recordEntry[data-place="1"]{--record-metal:#ebca82}
+.recordEntry[data-place="2"]{--record-metal:#d2d6d1}
+.recordEntry[data-place="3"]{--record-metal:#d5ac89}
+.recordDate{display:flex;justify-content:space-between;gap:8px;color:#c1d0c5;font-size:12px;padding:0 3px}
+.recordDate>span{color:#d6c7a2}
+.recordMain{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px}
+.recordMedal{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;border:1px solid color-mix(in srgb,var(--record-metal) 70%,transparent);background:#f0e5c708;color:var(--record-metal);font:600 24px/1 Georgia,serif}
+.recordEntry[data-place="1"] .recordMedal{background:#dfba7430}
+.recordIdentity{min-width:0;display:flex;flex-direction:column;gap:4px}
+.recordIdentity h3{font-size:18px;font-weight:650;line-height:1.15;margin:0;color:#f3ead7}
+.recordEntry[data-place="1"] .recordIdentity h3{color:var(--record-metal)}
+.recordIdentity>span{font-size:12px;line-height:1.25;color:#bfd0c3;overflow-wrap:anywhere}
+.recordIdentity b{font-weight:650;color:#eadfc8}
+.recordSetFinish{color:#d9c595}
+.recordScore{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:44px}
+.recordScore strong{font:600 32px/1 Georgia,serif;letter-spacing:-.04em;color:var(--record-metal)}
+.recordScore span{font-size:12px;color:#c1d0c5}
+.recordDare{margin:2px 0 0 60px;display:flex;flex-direction:column;gap:3px;line-height:1.25;font-size:12px;color:#e5d5ba;overflow-wrap:anywhere}
+.recordDare b{font-size:11px;color:#dfbca3;font-weight:650}
+.recordEmpty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:24px 10px;color:#d5c39d}
+.recordEmpty h3{font:600 23px/1.2 Georgia,serif;color:#f3ead7;margin:0}
+.recordEmpty p{max-width:260px;font-size:14px;line-height:1.4;color:#c1d0c5;margin:0}
+.recordPager{display:flex;justify-content:center;align-items:center;gap:12px;color:#c1d0c5;font-size:13px}
+.recordScreen .recordOlder{display:flex;align-items:center;justify-content:center;gap:7px;color:#dfc796;background:transparent;border:0;box-shadow:none;min-height:40px;font-size:14px;font-weight:600;padding:5px 10px}
+.recordScreen button:focus-visible{outline:2px solid #e8c77d;outline-offset:2px}
+@media(max-width:360px){.recordScreen{padding-inline:10px;gap:10px}.recordMain{gap:9px;grid-template-columns:42px minmax(0,1fr) auto}.recordMedal{width:40px;height:40px}.recordScore strong{font-size:28px}.recordDare{margin-left:51px}.recordHeader h2{font-size:26px}}
+@media(orientation:landscape) and (max-height:520px){.recordScreen{width:min(100%,780px);padding:4px 10px;gap:5px}.recordHeader h2{font-size:26px}.recordScreen .recordNav{height:34px}.recordOrnament{margin:0}.recordList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.recordEntry{gap:6px;padding:7px 5px 10px}.recordMain{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}.recordMedal{width:32px;height:32px;font-size:19px}.recordMedal svg{width:17px}.recordIdentity h3{font-size:15px}.recordIdentity>span,.recordScore span,.recordDate{font-size:11px}.recordScore strong{font-size:26px}.recordDare{margin-left:0;font-size:11px}.recordEmpty{grid-column:1/-1;padding:10px}.recordPager{gap:8px}.recordScreen .recordOlder{min-height:30px}}
