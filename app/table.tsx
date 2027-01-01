@@ -52,7 +52,9 @@ type Props = {
   pending: boolean;
   notify: (s: string) => void;
 };
-export function Card({ c, show = false }: { c: string | null; show?: boolean }) {
+export function Card({ c, show = false, peekLabel }: { c: string | null; show?: boolean; peekLabel?: string }) {
+  const peekClass=peekLabel?" peekFaceCard":"";
+  const peekStyle:CSSProperties|undefined=peekLabel?{width:"1em",height:"1.4em",fontSize:"inherit",minWidth:"1em",minHeight:"1.4em",position:"relative",display:"grid",margin:0,transform:"none"}:undefined;
   if (!c) return <span className="card empty" aria-label="Empty slot" />;
   if (c === "?")
     return (
@@ -60,11 +62,11 @@ export function Card({ c, show = false }: { c: string | null; show?: boolean }) 
         <b aria-hidden="true" />
       </span>
     );
-  if (rank(c) === "X") return <span className={"card shown jokerFace" + (Number(c.slice(1)) % 2 === 0 ? " redJoker" : "")} aria-label="Joker, minus one point">
+  if (rank(c) === "X") return <span className={"card shown jokerFace" + (Number(c.slice(1)) % 2 === 0 ? " redJoker" : "")+peekClass} style={peekStyle} aria-label={peekLabel||"Joker, minus one point"}>
     <small className="jokerCorner first">JOKER</small><span className="jesterArt" aria-hidden="true"/><small className="jokerCorner last">JOKER</small>{show && <i>{value(c)} pts</i>}
   </span>;
   return (
-    <span className={"card shown classicFace " + (red(c) ? "red" : "")} aria-label={face(c)}>
+    <span className={"card shown classicFace " + (red(c) ? "red" : "")+peekClass} style={peekStyle} aria-label={peekLabel||face(c)}>
       <span className="faceArtwork" aria-hidden="true" style={{backgroundImage:faceArtwork(c)}}/>
       {show && <i>{value(c)} pts</i>}
     </span>
@@ -261,14 +263,12 @@ export function PowerHand({ player, select, disabled, reveal, watching=false }: 
       <span>{watching ? "Remember this card" : "Choose a card"}</span>
     </div>
     <div className="powerSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
-      {cards.map((card, slot) => (
-        <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")+(reveal?.slot===slot?" peekRevealing":"")}
+      {cards.map((card, slot) => reveal?.slot===slot&&card
+        ? <Card key={slot} c={reveal.card} peekLabel={player.name+" slot "+(slot+1)+", "+face(reveal.card)}/>
+        : <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")}
           disabled={disabled || !card}
-          aria-label={`${player.name} slot ${slot + 1}, ${reveal?.slot===slot?face(reveal.card):card ? "hidden card" : "empty"}`}
-          onClick={() => select({ other: player.id, slot })}>
-          {reveal?.slot===slot&&<span className="privatePeekFlip" aria-hidden="true"><span className="privatePeekBack"><Card c="?"/></span><span className="privatePeekFace"><Card c={reveal.card}/></span></span>}
-        </button>
-      ))}
+          aria-label={`${player.name} slot ${slot + 1}, ${card ? "hidden card" : "empty"}`}
+          onClick={() => select({ other: player.id, slot })}/>)}
     </div>
   </div>;
 }

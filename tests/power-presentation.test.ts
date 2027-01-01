@@ -48,21 +48,25 @@ test("jack presentation acknowledges exact fresh swap and retains blind cards an
  assert.ok(SWAP_TRAVEL_MS>=800);
 });
 
-test("in-place peek renders one full-size flat face and keeps other cards hidden",()=>{
- const r=room("8H"),intent={gameId:r.gameId,drawKey:"draw",other:"a",slot:3};
- act(r,"me",{kind:"power",other:"a",slot:3},1200);
- const board=view(r,"me",1300),player=board.players.find(p=>p.id==="a")!;
- const reveal=privateEight(board,"me",intent,1300)!;
- const markup=renderToStaticMarkup(createElement(PowerHand,{player,select:()=>{},disabled:true,reveal,watching:true}));
- assert.equal((markup.match(/class="privatePeekFace"/g)||[]).length,1);
- assert.match(markup,/slot 4, 9/);
- assert.equal((markup.match(/class="card shown/g)||[]).length,1);
- const expired=renderToStaticMarkup(createElement(PowerHand,{player,select:()=>{},disabled:true,reveal:privateEight(board,"me",intent,4200),watching:true}));
- assert.doesNotMatch(expired,/privatePeekFace|class="card shown/);
+test("in-place peek uses one ordinary full-size card as the grid item, with no nested flip layers",()=>{
+ for(const card of ["9S","X1","QH"]){
+   const r=room("8H"),intent={gameId:r.gameId,drawKey:"draw",other:"a",slot:3};
+   r.players[1].cards[3]=card;
+   act(r,"me",{kind:"power",other:"a",slot:3},1200);
+   const board=view(r,"me",1300),player=board.players.find(p=>p.id==="a")!;
+   const reveal=privateEight(board,"me",intent,1300)!;
+   const markup=renderToStaticMarkup(createElement(PowerHand,{player,select:()=>{},disabled:true,reveal,watching:true}));
+   assert.equal((markup.match(/peekFaceCard/g)||[]).length,1);
+   assert.equal((markup.match(/<button/g)||[]).length,3);
+   assert.match(markup,/slot 4,/);
+   assert.match(markup,/width:1em;height:1.4em;font-size:inherit;min-width:1em;min-height:1.4em/);
+   assert.doesNotMatch(markup,/privatePeekFlip|privatePeekBack|privatePeekFace/);
+   const expired=renderToStaticMarkup(createElement(PowerHand,{player,select:()=>{},disabled:true,reveal:privateEight(board,"me",intent,4200),watching:true}));
+   assert.doesNotMatch(expired,/peekFaceCard|class="card shown/);
+   assert.equal((expired.match(/<button/g)||[]).length,4);
+ }
  const css=readFileSync("app/style.css","utf8");
- const flip=css.slice(css.indexOf(" .privatePeekFlip{"),css.indexOf(" .swapStage{",css.indexOf(" .privatePeekFlip{")));
- assert.doesNotMatch(flip,/rotateY|preserve-3d|backface-visibility/);
- assert.match(flip,/100%\{transform:scaleX\(1\)\}/);
- assert.match(flip,/\.privatePeekFlip \.card\{position:absolute;inset:0;width:100%;height:100%/);
- assert.match(flip,/\.privatePeekBack\{z-index:1;visibility:hidden;animation:privatePeekCover 240ms step-end both/);
+ assert.match(css,/\.powerSlots > \.card\.peekFaceCard\{width:1em;height:1.4em;min-width:1em;min-height:1.4em/);
+ assert.match(css,/@keyframes peekFaceAppear\{from\{opacity:.82\}to\{opacity:1\}\}/);
+ assert.doesNotMatch(css,/privatePeekFlip|privatePeekBack|privatePeekFace/);
 });
