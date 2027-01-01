@@ -26,7 +26,7 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
     }
     if (!powerDraw) return;
     const landscape = matchMedia("(orientation: landscape)");
-    const flightMs = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+    const flightMs = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
     let timer: ReturnType<typeof setTimeout> | undefined;
     function preview() {
       clearTimeout(timer);

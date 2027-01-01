@@ -1,0 +1,24 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {motionFlights,handFallback,flightTransform} from "../lib/card-motion";
+test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
+ const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
+ assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
+ assert.equal(motionFlights({kind:"draw",actor:"a",source:"stock"},"?",true)[0].reveal,undefined);
+ assert.equal(motionFlights({kind:"draw",actor:"a",source:"pile",publicCards:["7H"]},"7H",true)[0].from,"pile");
+});
+test("replace, match, penalties and Jack swaps retain their real origins and destinations",()=>{
+ const pairs=(f:ReturnType<typeof motionFlights>)=>f.map(x=>[x.from,x.to]);
+ assert.deepEqual(pairs(motionFlights({kind:"replace",actor:"a",slots:[2]},null,false)),[["slot:a:2","pile"],["held","slot:a:2"]]);
+ const miss=motionFlights({kind:"miss",actor:"a",slots:[1],penaltySlots:[1,4]},null,false);
+ assert.deepEqual(pairs(miss),[["held","pile"],["slot:a:1","pile"],["stock","slot:a:1"],["stock","slot:a:4"]]);
+ assert.ok(miss[2].delay>=miss[1].duration+miss[1].delay);
+ assert.deepEqual(pairs(motionFlights({kind:"swap",actor:"a",target:"b",index:3,slots:[0]},null,false)),[["held","pile"],["slot:a:0","slot:b:3"],["slot:b:3","slot:a:0"]]);
+ assert.equal(handFallback("held"),undefined);assert.equal(handFallback("slot:abc:4"),"player:abc");
+});
+test("flight ends exactly at destination center, angle and size",()=>{
+ const a={x:800,y:250,width:60,height:84,angle:0},b={x:80,y:130,width:90,height:126,angle:-10};
+ assert.equal(flightTransform(a,b,0),"translate3d(0px,0px,0) rotate(0deg) scale(1,1)");
+ const end=flightTransform(a,b,1);
+ assert.equal(end,"translate3d(-720px,-120px,0) rotate(-10deg) scale(1.5,1.5)");
+});

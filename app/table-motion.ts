@@ -1,8 +1,9 @@
 "use client";
 import { faceArtwork } from "../lib/card-art";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank, red } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
+import { motionFlights, handFallback, flightTransform, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
   const self = e.actor === id;
@@ -22,145 +23,130 @@ export function eventLabel(e: TableEvent, players: Board["players"], id: string)
     default: return "";
   }
 }
-type Rects = Map<string, DOMRect>;
-function anchors(): Rects {
-  const m: Rects = new Map();
-  document.querySelectorAll<HTMLElement>("[data-card-anchor]").forEach(el => {
-    const card = el.querySelector<HTMLElement>(".card") || el;
-    const r = card.getBoundingClientRect();
-    if (r.width && r.height) m.set(el.dataset.cardAnchor!, r);
-  });
-  return m;
+type Anchor = MotionPoint & {node:HTMLElement; exact:boolean};
+type Anchors=Map<string,Anchor>;
+function readAnchors(root:HTMLElement, overview:boolean):Anchors {
+ const m:Anchors=new Map();
+ const scope=root.querySelector<HTMLElement>(overview?".tableOverview":".fanGame");
+ if(!scope)return m;
+ const fit=root.closest<HTMLElement>(".fitContent");
+ const scale=fit&&fit.offsetWidth?fit.getBoundingClientRect().width/fit.offsetWidth:1;
+ if(!scale)return m;
+ scope.querySelectorAll<HTMLElement>("[data-card-anchor]").forEach(el=>{
+   const key=el.dataset.cardAnchor!;
+   const node=el.querySelector<HTMLElement>(".card")||el;
+   const r=node.getBoundingClientRect();
+   if(!r.width||!r.height||getComputedStyle(el).display==="none")return;
+   const exact=key!=="held" ? !key.startsWith("player:") : true;
+   // A player marker is a named endpoint, not a giant card-sized rectangle.
+   const width=exact?node.offsetWidth*scale:Math.min(40,r.width);
+   const height=exact?node.offsetHeight*scale:width*1.4;
+   if(!width||!height)return;
+   const slot=el.closest<HTMLElement>(".slot");
+   const angle=slot?Number.parseFloat(slot.style.getPropertyValue("--fan-angle"))||0:0;
+   m.set(key,{x:r.left+r.width/2,y:r.top+r.height/2,width,height,angle,node,exact});
+ });
+ return m;
 }
-function landingCard(key: string) {
-  return [...document.querySelectorAll<HTMLElement>("[data-card-anchor]")].find(el => el.dataset.cardAnchor === key)?.querySelector<HTMLElement>(".card");
+const landings=new WeakMap<HTMLElement,number>();
+function hideLanding(a:Anchor|undefined){
+ if(!a?.exact)return ()=>{};
+ const n=a.node;
+ landings.set(n,(landings.get(n)||0)+1);n.classList.add("cardInFlight");
+ return ()=>{
+   const count=(landings.get(n)||1)-1;
+   if(count>0)landings.set(n,count);
+   else {landings.delete(n);n.classList.remove("cardInFlight");}
+ };
 }
-const landings = new WeakMap<HTMLElement,number>();
-function hideLanding(key?:string) {
-  const node = key ? landingCard(key) : undefined;
-  if (!node) return () => {};
-  landings.set(node,(landings.get(node)||0)+1);
-  node.classList.add("cardInFlight");
-  return () => {
-    const remaining=(landings.get(node)||1)-1;
-    if(remaining>0) landings.set(node,remaining);
-    else {landings.delete(node);node.classList.remove("cardInFlight");}
-  };
+function art(card:string){
+ const node=document.createElement("div");
+ const back=card==="?",joker=rank(card)==="X";
+ node.className="flightFace "+(back?"flyingBack":joker?"jokerFace"+(Number(card.slice(1))%2===0?" redJoker":""):"classicFace");
+ const middle=document.createElement(back?"b":"span");
+ if(joker)middle.className="jesterArt";
+ else if(!back){middle.className="faceArtwork";middle.style.backgroundImage=faceArtwork(card);}
+ node.appendChild(middle);
+ if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
+ return node;
 }
-function flying(from: DOMRect, to: DOMRect, card: string, delay: number, duration = 480, landing?:string) {
-  const node = document.createElement("div");
-  const back=card==="?", joker=rank(card)==="X";
-  node.className = "flyingCard " + (back ? "flyingBack" : joker ? "jokerFace" + (Number(card.slice(1)) % 2 === 0 ? " redJoker" : "") : red(card) ? "flyingRed" : "");
-  node.setAttribute("aria-hidden", "true");
-  const middle=document.createElement(back?"b":"span");
-  if(joker) middle.className="jesterArt";
-  else if(back) middle.textContent="♥";
-  else {node.classList.add("classicFace");middle.className="faceArtwork";middle.style.backgroundImage=faceArtwork(card);}
-  node.appendChild(middle);
-  if(joker){
-    for (const pos of ["first","last"]) {
-      const corner=document.createElement("small");
-      corner.className=pos+(joker?" jokerCorner":"");
-      corner.textContent=joker?"JOKER":rank(card);
-      node.appendChild(corner);
-    }
-  }
-  const w = Math.min(Math.max(from.width, 24), 115), h = w * 1.4;
-  const x = from.left + from.width / 2 - w / 2, y = from.top + from.height / 2 - h / 2;
-  const dx = to.left + to.width / 2 - w / 2 - x, dy = to.top + to.height / 2 - h / 2 - y;
-  Object.assign(node.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px", fontSize: w + "px" });
-  document.body.appendChild(node);
-  const release=hideLanding(landing);
-  const scale = Math.max(.4, Math.min(2.5, to.width / w));
-  const transform=(x:number,y:number,s:number)=>"translate3d("+x+"px,"+y+"px,0) scale("+s+")";
-  const animation = node.animate([
-    {transform:transform(0,0,1),opacity:0,offset:0},
-    {transform:transform(0,0,1),opacity:1,offset:.025},
-    {transform:transform(dx*.52,dy*.52-Math.min(28,Math.max(9,Math.hypot(dx,dy)*.12)),(1+scale)/2),opacity:1,offset:.52},
-    {transform:transform(dx,dy,scale),opacity:1,offset:.96},
-    {transform:transform(dx,dy,scale),opacity:0,offset:1},
-  ], {duration: Math.round(duration * .65), delay: Math.round(delay * .5), easing:"cubic-bezier(.25,.65,.35,1)", fill:"both"});
-  animation.onfinish = animation.oncancel = () => {node.remove();release();};
-  return animation;
+function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string){
+ const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
+ const inner=document.createElement("div");inner.className="flightInner";
+ inner.appendChild(art(card));
+ if(reveal){const front=art(reveal);front.classList.add("flightReveal");inner.appendChild(front);}
+ node.appendChild(inner);
+ Object.assign(node.style,{left:from.x-from.width/2+"px",top:from.y-from.height/2+"px",width:from.width+"px",height:from.height+"px",fontSize:from.width+"px"});
+ document.body.appendChild(node);
+ const release=hideLanding(land?to:undefined);
+ const frames=[0,.5,1].map(p=>({transform:flightTransform(from,to,p),opacity:1,offset:reveal?p*.77:p}));
+ if(reveal)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
+ const total=duration+(reveal?150:0);
+ const animation=node.animate(frames,{duration:total,delay,easing:"cubic-bezier(.25,.1,.25,1)",fill:"forwards"});
+ // Delay hides the overlay until its actual departure; no stacked ghost cards.
+ node.style.visibility="hidden";
+ const depart=inner.animate([{visibility:"visible"},{visibility:"visible"}],{duration:total,delay,fill:"forwards"});
+ // The parent is hidden by default; the child's visibility becomes visible
+ // at departure. Its back turns into the authorized face only at landing.
+ let flip:Animation|undefined;
+ if(reveal)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:150,delay:delay+duration,fill:"forwards",easing:"ease-in-out"});
+ let settled=false;
+ const cleanup=()=>{if(settled)return;settled=true;depart.cancel();flip?.cancel();node.remove();release();};
+ animation.onfinish=animation.oncancel=cleanup;
+ return animation;
 }
-export function useTableMotion(b: Board, id: string, enabled = true) {
-  const seen = useRef(new Set<string>());
-  const previous = useRef<Rects>(new Map());
-  const game = useRef("");
-  const active = useRef<Animation[]>([]);
-  useLayoutEffect(() => {
-    if (!enabled) {
-      active.current.forEach(a => a.cancel());
-      active.current = [];
-      game.current = b.gameId;
-      (b.events || []).forEach(e => { if(e.id) seen.current.add(e.id); });
-      previous.current = new Map();
-      return;
-    }
-    const current = anchors(), old = previous.current;
-    const freshGame = game.current !== b.gameId;
-    if (freshGame) {
-      seen.current.clear();
-      game.current = b.gameId;
-      if (b.phase === "memory" && current.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const target = current.get("player:" + id);
-        const stock = target ? new DOMRect(target.left + target.width/2, target.top - 70, 55,77) : undefined;
-        if (stock) for (let i=0;i<4;i++) {
-          const to=current.get("slot:"+id+":"+i);
-          if(to) active.current.push(flying(stock,to,"?",i*75,370));
-        }
-      }
-    }
-    const events = b.events || [];
-    const pending = events.filter(e => e.id && !seen.current.has(e.id));
-    events.forEach(e => { if(e.id) seen.current.add(e.id); });
-    if (seen.current.size > 500) seen.current = new Set(events.flatMap(e => e.id ? [e.id] : []));
-    previous.current = current.size ? current : old;
-    active.current = active.current.filter(a => a.playState !== "finished" && a.playState !== "idle");
-    if (freshGame || matchMedia("(prefers-reduced-motion: reduce)").matches || !pending.length) return;
-    active.current.forEach(a => a.cancel());
-    active.current = [];
-    const center = new DOMRect(innerWidth/2-35,innerHeight/2-49,70,98);
-    const get = (key:string, before=false) => (before ? old.get(key)||current.get(key) : current.get(key)||old.get(key)) || center;
-    const slot = (player:string,i:number,before=false) => {
-      const key="slot:"+player+":"+i;
-      return (before ? old.get(key)||current.get(key) : current.get(key)||old.get(key)) || get("player:"+player,before);
-    };
-    // Reconnects can deliver multiple historical actions at once; do not
-    // replay a long queue over an already interactive current table.
-    let offset=0;
-    for (const e of pending.slice(-2)) {
-      const play=(from:DOMRect,to:DOMRect,c="?",delay=0,duration=480,landing?:string)=>active.current.push(flying(from,to,c,offset+delay,duration,landing));
-      const stock=get("stock",true), pile=get("pile"), held=get("held");
-      const cards=e.publicCards || [], slots=e.slots || [];
-      if(e.kind==="draw") {
-        play(e.source==="pile"?get("pile",true):stock,held,cards[0]||"?",0,460,b.phase==="held" && b.actor===e.actor?"held":undefined);
-        offset+=440;
-      } else if(e.kind==="replace") {
-        const pos=slots[0] ?? 0;
-        play(slot(e.actor,pos,true),pile,cards[0]||"?");
-        play(get("held",true),slot(e.actor,pos),"?",100,480,"slot:"+e.actor+":"+pos);
-        offset+=540;
-      } else if(e.kind==="match" || e.kind==="miss") {
-        play(get("held",true),pile,cards[0]||"?");
-        slots.forEach((i,j)=>play(slot(e.actor,i,true),pile,cards[j+1]||"?",60+j*55));
-        (e.penaltySlots||[]).forEach((i,j)=>play(stock,slot(e.actor,i),"?",480+j*100,450,"slot:"+e.actor+":"+i));
-        offset+=e.kind==="miss"?950:500;
-      } else if(e.kind==="swap" && e.target && e.index!==undefined) {
-        play(get("held",true),pile,cards[0]||"?");
-        play(slot(e.actor,slots[0]??0,true),slot(e.target,e.index),"?",150);
-        play(slot(e.target,e.index,true),slot(e.actor,slots[0]??0),"?",210);
-        offset+=550;
-      } else if(["discard","king","peek","power"].includes(e.kind)) {
-        play(get("held",true),pile,cards[0]||"?");
-        if(e.kind==="peek" && e.target && e.index!==undefined) {
-          const at=slot(e.target,e.index);
-          play(at,at,"?",160,300);
-        }
-        // A King grants a new draw; animate the actual next draw only when it occurs.
-        offset+=400;
-      }
-    }
-  }, [b.gameId,b.events?.at(-1)?.id,b.phase,id,enabled]);
-  useLayoutEffect(()=>()=>{active.current.forEach(a=>a.cancel());},[]);
+export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true){
+ const seen=useRef(new Set<string>()),previous=useRef<Anchors>(new Map()),game=useRef(""),mode=useRef(view);
+ const active=useRef<Animation[]>([]);
+ const [busy,setBusy]=useState(false);
+ const generation=useRef(0);
+ function stop(){generation.current++;active.current.forEach(a=>a.cancel());active.current=[];}
+ function capture(){if(scene.current&&(view==="hand"||view==="table"))previous.current=readAnchors(scene.current,view==="table");}
+ useLayoutEffect(()=>{
+   const events=b.events||[],freshGame=game.current!==b.gameId,changedMode=mode.current!==view;
+   if(freshGame){seen.current.clear();game.current=b.gameId;}
+   mode.current=view;
+   const pending=events.filter(e=>e.id&&!seen.current.has(e.id));
+   events.forEach(e=>{if(e.id)seen.current.add(e.id);});
+   if(seen.current.size>500)seen.current=new Set(events.flatMap(e=>e.id?[e.id]:[]));
+   const root=scene.current;
+   if(!enabled||!root||view==="opening"||view==="closing"||!["draw","held","peek"].includes(b.phase)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
+     stop();setBusy(false);previous.current=new Map();return;
+   }
+   const old=previous.current,current=readAnchors(root,view==="table");
+   previous.current=current;
+   if(freshGame||changedMode){stop();setBusy(false);return;}
+   if(!pending.length)return;
+   // Only the newest event has a corresponding final snapshot. Do not play
+   // stale flights into positions that no longer exist after a reconnect.
+   stop();setBusy(false);
+   const e=pending.at(-1)!;
+   const lookup=(key:string,source:boolean)=>{
+     const first=source?old:current,second=source?current:old;
+     const exact=source?first.get(key)||second.get(key):first.get(key);
+     if(exact)return exact;
+     const fallback=handFallback(key);
+     return fallback?current.get(fallback)||(source?old.get(fallback):undefined):undefined;
+   };
+   for(const move of motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor)){
+     const from=lookup(move.from,true),to=lookup(move.to,false);
+     if(!from||!to)continue;
+     if(Math.hypot(from.x-to.x,from.y-to.y)<1)continue;
+     active.current.push(flying(from,to,move.card,move.delay,move.duration,!!move.land,move.reveal));
+   }
+   if(active.current.length){
+     const ticket=++generation.current;
+     setBusy(true);
+     void Promise.allSettled(active.current.map(a=>a.finished)).then(()=>{
+       if(generation.current===ticket){active.current=[];setBusy(false);}
+     });
+   }
+ },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene]);
+ useLayoutEffect(()=>{
+   function cancel(){stop();setBusy(false);capture();}
+   window.addEventListener("resize",cancel);document.addEventListener("visibilitychange",cancel);
+   return()=>{window.removeEventListener("resize",cancel);document.removeEventListener("visibilitychange",cancel);};
+ },[view]);
+ useLayoutEffect(()=>()=>{stop();},[]);
+ return {busy,capture};
 }

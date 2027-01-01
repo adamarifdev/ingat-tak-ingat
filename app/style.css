@@ -1909,3 +1909,65 @@ header .brand img {flex:none;}
   .menu .links.featuredMenu button {transition:none;}
   .menu .links.featuredMenu button:not(:disabled):hover,.menu .links.featuredMenu button:not(:disabled):active {transform:none;}
 }
+
+/* Stable geometry: only private memory/peek reveals use the old CSS flip.
+   Gameplay flights have their own animation and reveal at the destination. */
+.game.fanGame:not(.memorizing) .drawArea .card,
+.game.fanGame .piles .card,
+.game.fanGame:not(.memorizing) .myhand .flipSlot .hiddenCard {animation:none;}
+.game.fanGame .piles button:not(:disabled):hover,
+.game.fanGame .piles button:not(:disabled):active {transform:none;}
+.cardInFlight {visibility:hidden!important;}
+.routedFlight.flyingCard {padding:0;border:0;background:transparent;box-shadow:none;perspective:700px;overflow:visible;}
+.flightInner {position:absolute;inset:0;transform-style:preserve-3d;}
+.flightFace {position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:.025em solid #e7e0d3;border-radius:.065em;background:#f8f4eb;box-shadow:0 .025em .025em #101b1770,0 .065em .11em #101b1755;overflow:hidden;}
+.flightFace.flyingBack {background-color:var(--back-base,#943b36);background-image:var(--card-pattern);background-size:.255em .255em;border:.035em solid #f3ecdf;}
+.routedFlight .flightFace.flyingBack b {display:grid;place-items:center;width:31%;aspect-ratio:1;transform:rotate(45deg);border:1px solid #f7e9cebd;background:var(--back-mark,#943b36);color:#f4e8d4;font-size:.18em;border-radius:8%;}
+.routedFlight .flightFace.flyingBack b:after {content:"♥";transform:rotate(-45deg);}
+.flightReveal {transform:rotateY(180deg);}
+@media (orientation:landscape) {
+ .game.fanGame:not(.memorizing) {grid-template-areas:"meta meta meta" "stats title rivals" "held cards piles" ". actions piles" "history history history";}
+ .game.fanGame.hasPowerControls:not(.memorizing) {grid-template-areas:"meta meta meta" "stats title rivals" "held cards piles" "actions actions piles" "history history history";}
+ .motionRivals {grid-area:rivals;align-self:start;justify-self:end;display:flex;flex-direction:column;gap:4px;max-width:100%;padding:0 3px;min-width:0;}
+ .motionRival {display:flex;flex-direction:column;gap:1px;min-width:0;text-align:right;color:var(--cream);line-height:1.15;border-right:1px solid #d5b87955;padding-right:7px;}
+ .motionRivalName {font-size:clamp(11px,3.45dvh,17px);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ .motionRivalCards {font-size:clamp(10px,2.8dvh,14px);color:#d0ddd3;}
+ .game.fanGame,.game.fanGame:not(.memorizing) {grid-template-rows:36px minmax(48px,16dvh) minmax(0,1fr) minmax(46px,auto) 25px;}
+ .game.fanGame > .row {font-size:clamp(14px,4dvh,21px);}
+ .game.fanGame > .row .badge,.game.fanGame .tableViewToggle {font-size:clamp(12px,3.45dvh,18px);line-height:1.15;}
+ .game.fanGame .turnPanel {width:100%;max-width:520px;padding:2px 4px;}
+ .game.fanGame .turnPanel h2 {font-size:clamp(23px,6.6dvh,42px);font-weight:700;}
+ .game.fanGame .turnPanel p {font-size:clamp(13px,3.6dvh,20px);font-weight:550;line-height:1.18;color:#e4ece2;margin:3px 0;}
+ .fanGame .handStats {font-size:clamp(13px,3.9dvh,20px);font-weight:650;padding:.24em .4em;}
+ .fanGame .handStats span {font-size:.92em;color:#d0ddd3;}
+ .game.fanGame .drawLabel,.game.fanGame .piles button {font-size:clamp(13px,3.6dvh,19px);font-weight:650;}
+ .game.fanGame .actionNotice {font-size:clamp(11px,3dvh,16px);font-weight:600;}
+ .game.fanGame .myhand .slot > small {font-size:clamp(13px,3.4dvh,18px);font-weight:650;color:#e0eadf;}
+ .game.fanGame .controls {min-height:46px;gap:8px;align-items:center;flex-wrap:wrap;}
+ .game.fanGame .controls button {font-size:clamp(15px,4.1dvh,22px);font-weight:650;min-height:46px;padding:10px 15px;gap:6px;white-space:nowrap;}
+ .game.fanGame .controls button:disabled {opacity:.63;}
+ .game.fanGame .controls button:disabled.btn.light {background:#aebbb0;color:#24382d;}
+ .game.fanGame .fanHistory {font-size:clamp(13px,3.3dvh,18px);}
+ .fanGame .fanHistoryBody {font-size:clamp(13px,3.4dvh,17px);}
+ .memoryReadyStatus {font-size:clamp(14px,3.7dvh,19px);}
+ .overviewCenter {width:42cqh;}
+ .overviewPiles {gap:1.9cqh;}
+ .overviewPiles .card {font-size:9.8cqh;}
+ .overviewPiles small {font-size:3.1cqh;}
+ .overviewSeat .seatDetails b {font-weight:700;color:var(--cream);}
+ .overviewSeat .seatDetails small {font-weight:600;color:#e1e9df;}
+ .overviewActive .seatDetails b {color:var(--gold);}
+}
+@media (orientation:landscape) and (max-height:420px) {
+ .game.fanGame,.game.fanGame:not(.memorizing) {grid-template-rows:32px minmax(44px,15dvh) minmax(0,1fr) minmax(44px,auto) 22px;}
+ .game.fanGame .controls {gap:6px;min-height:44px;}
+ .game.fanGame .controls button {min-height:44px;padding:7px 10px;font-size:clamp(14px,4dvh,19px);gap:4px;}
+ .game.fanGame .turnPanel p {font-size:clamp(12px,3.65dvh,17px);}
+ .game.fanGame .piles button {font-size:clamp(12px,3.45dvh,17px);}
+ .game.fanGame .handStats {font-size:clamp(12px,3.7dvh,17px);}
+}
+@media (orientation:landscape) and (max-height:340px) {
+ .game.fanGame .controls button {min-height:40px;padding:6px 8px;font-size:14px;}
+ .game.fanGame .controls {min-height:40px;gap:4px;}
+ .game.fanGame,.game.fanGame:not(.memorizing) {grid-template-rows:30px minmax(39px,14dvh) minmax(0,1fr) minmax(40px,auto) 20px;}
+}

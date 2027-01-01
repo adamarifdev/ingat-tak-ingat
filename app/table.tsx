@@ -441,6 +441,7 @@ function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
   const compact = String(p.total).length + String(p.turns).length > 3;
   return <article
     className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")}
+    data-card-anchor={"player:"+p.id}
     aria-label={p.name + (self ? " (you)" : "") + (active ? ", current turn" : "")}
     style={{
       left: 50 + x / 16 + "%", top: 50 + y / 10 + "%",
@@ -462,7 +463,7 @@ function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
     </div>
     <div className="seatSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
       {hiddenSlots(p.cards).map((card, i) => (
-        <span key={i} data-slot={i} className={"overviewSlot" + (card ? "" : " vacant")}
+        <span key={i} data-slot={i} data-card-anchor={"slot:"+p.id+":"+i} className={"overviewSlot" + (card ? "" : " vacant")}
           aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`}>
           <span>{i + 1}</span>
         </span>
@@ -554,8 +555,9 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
             <div className="overviewCenter">
               <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
               <div className="overviewPiles">
-                <div><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
-                <div><small>Main pile</small><Card c={b.top}/></div>
+                <div data-card-anchor="stock"><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
+                <div data-card-anchor="pile"><small>Main pile</small><Card c={b.top}/></div>
+                <div data-card-anchor="held"><small>Draw</small><Card c={b.held}/></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
             </div>
@@ -582,7 +584,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
 });
 
 export function Table(props: Props) {
-  const { snap, id, send, pending, testTools, turnFeedback } = props,
+  const { snap, id, send, pending: serverPending, testTools, turnFeedback } = props,
     b = snap.board;
   const soundRef = useRef(props.soundEffect);
   soundRef.current = props.soundEffect;
@@ -630,7 +632,7 @@ export function Table(props: Props) {
   },[b.gameId,remember,me.chosen,b.memoryStart]);
   const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
   // A discarded King grants another draw without incrementing turns.
-  const guideDraw = draw && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !pending;
+  const guideDraw = draw && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !serverPending;
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
@@ -654,7 +656,9 @@ export function Table(props: Props) {
   const overviewAllowed = b.phase === "draw" || b.phase === "held";
   const powerDraw = rivalPowerDraw(b, id);
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
-  useTableMotion(b, id, !camera.visible);
+  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing);
+  const pending = serverPending || motion.busy;
+  const motionRivals = [...new Set([b.last?.actor,b.last?.target,b.actor].filter((p):p is string=>!!p&&p!==id))].slice(0,2).map(p=>b.players.find(q=>q.id===p)).filter((p):p is Seat=>!!p);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   // A previous power notice must not carry over to a new, undecided draw.
   const actionLabel = event && !(event.powerRank && b.phase === "held")
@@ -813,8 +817,8 @@ export function Table(props: Props) {
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
       <section inert={camera.visible || dealing} onClickCapture={e => {
-        if ((e.target as Element).closest("button:enabled, summary")) camera.cancelAuto();
-      }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "")}>
+        if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
+      }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held && powerName && !using ? " hasPowerControls" : "")}>
         <div className="row between">
           <b>
             {testTools && b.knocker ? "Final turns · " + b.finalTurns : `Game ${b.game} / ${b.settings.games}`}
@@ -831,17 +835,18 @@ export function Table(props: Props) {
           )}
           </div>
         </div>
-        <div className="handStats">
+        <div className="handStats" data-card-anchor={"player:"+id}>
           <b>You · {me.cards.filter(Boolean).length} cards</b>
           <span>{me.turns} {me.turns === 1 ? "turn" : "turns"} · {me.total} pts</span>
         </div>
-        <div className={"turnPanel" + (cue && turnPulse === cue ? " turnArrival" : "")} aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
+        <div className={"turnPanel" + (cue && turnPulse === cue ? " turnArrival" : "")} aria-live="polite">
           <h2 className={mine && !remember ? "turnMine" : ""}>
             {remember ? startingMemory ? String(countdown(b.memoryStart!)) : memorizingNow ? "Memorize" : "Ready up" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
           </h2>
           <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
+        {!remember && motionRivals.length>0 && <div className="motionRivals" aria-label="Other players involved in the move">{motionRivals.map(p=><div className="motionRival" key={p.id} data-card-anchor={"player:"+p.id}><span className="motionRivalName">{p.name}’s hand</span><span className="motionRivalCards">{p.cards.filter(Boolean).length} cards</span></div>)}</div>}
         {!remember && (
           <div className="piles">
             <button
@@ -871,7 +876,7 @@ export function Table(props: Props) {
             <Card c={b.held} />
           </div>
         )}
-        <article data-card-anchor={"player:" + id} className={"myhand " + (mine ? "active" : "")}>
+        <article className={"myhand " + (mine ? "active" : "")}>
           {hand(me)}
         </article>
         {revealedRival && (
