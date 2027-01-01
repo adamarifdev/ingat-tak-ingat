@@ -64,6 +64,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   const social = async (op:string,args:object={},key:string=cap)=>(await db.query<{data:any}>("select public.iti_social($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   const A = await register(a, "amy");
+  assert.equal((await rpc("home")).tutorialEligible,true);
   const r = lobby({ ...A, ready: false });
   const code = "0042",
     network = "local";
@@ -75,6 +76,11 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   );
   // A private identity can use its own Collection but never take an online seat.
   const hidden = await register(tester, "test");
+  assert.equal((await rpc("home")).tutorialEligible,true);
+  assert.equal((await rpc("tutorial",{status:"skipped"})).tutorialSaved,true);
+  assert.equal((await rpc("home")).tutorialEligible,false);
+  assert.equal((await rpc("tutorial",{status:"completed"})).tutorialSaved,true);
+  assert.equal((await rpc("home")).tutorialEligible,false);
   assert.equal((await card("get",{handle:"test"})).playerCard.id,tester);
   assert.equal((await card("look",{})).wardrobe.id,tester);
   assert.deepEqual(await social("list"),{friends:[],invites:[]});

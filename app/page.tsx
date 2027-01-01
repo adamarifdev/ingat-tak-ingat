@@ -58,8 +58,8 @@ const db =
     : null;
 const Practice = lazy(() => import("./practice"));
 const Tutorial = lazy(() => import("./tutorial"));
-import {TutorialWelcome} from "./tutorial";
-import {tutorialPendingKey,type TutorialStatus} from "../lib/tutorial";
+import {TutorialWelcome} from "./tutorial-welcome";
+import {tutorialPendingKey,type TutorialStatus} from "../lib/tutorial-status";
 type Me = Profile & { practiceBots?: string[] };
 export type Snapshot = {
   board: Board;

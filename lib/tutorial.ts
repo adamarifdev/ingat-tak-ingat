@@ -1,6 +1,5 @@
 import {act,deck,join,lobby,tick,view,type Room} from "./engine";
 import type {Play,Profile} from "./cards";
-export type TutorialStatus="completed"|"skipped";
 export type LessonTarget="remember"|"stock"|"pile"|"replace"|"discard"|"match"|"power"|"knock"|"wait"|"done";
 type Goal={move:Play;target:LessonTarget;instruction:string};
 type Lesson={title:string;description:string;success:string;cards:string[];rival:string[];draws:string[];pile?:string;memory?:boolean;knock?:boolean;goals:Goal[]};
@@ -52,4 +51,3 @@ export function tutorialFinalTurn(r:Room,now:number){
  return next;
 }
 export const tutorialSnapshot=(room:Room,now:number)=>({board:view(room,room.host,now),room:"",version:0,code:"",live:room.players.map(p=>p.id),now,received:now});
-export const tutorialPendingKey=(id:string)=>"iti.tutorial-pending."+id;

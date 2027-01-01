@@ -1,15 +1,13 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowRight,BookOpen,Check,SkipForward} from "lucide-react";
+import {ArrowRight,Check,SkipForward} from "lucide-react";
 import {act,Rule,type Room} from "../lib/engine";
 import type {Play,Profile} from "../lib/cards";
-import {lessons,tutorialFinalTurn,tutorialMoveAllowed,tutorialRoom,tutorialSnapshot,tutorialTick,tutorialWait,type TutorialStatus} from "../lib/tutorial";
+import {lessons,tutorialFinalTurn,tutorialMoveAllowed,tutorialRoom,tutorialSnapshot,tutorialTick,tutorialWait} from "../lib/tutorial";
+import type {TutorialStatus} from "../lib/tutorial-status";
 import type {GameSound} from "../lib/game-feedback";
 import {Table} from "./table";
 import "./tutorial.css";
-export function TutorialWelcome({start,skip,pending=false}:{start:()=>void;skip:()=>void;pending?:boolean}){
- return <section className="panel tutorialWelcome"><img className="cat" src="/kucing.svg" alt=""/><h2>First time playing?</h2><p>Learn Ingat Tak Ingat at your own pace. Play a few guided hands with Maya, a practice opponent.</p><button className="btn" disabled={pending} onClick={start}><BookOpen/> Teach me how to play <ArrowRight/></button><button className="ghost" disabled={pending} onClick={skip}>I already know how to play</button><small>Skip whenever you like. Practice never counts toward your stats.</small></section>
-}
 export default function Tutorial({me,finish,notify,feedback,turnFeedback,soundEffect}:{me:Profile;finish:(status:TutorialStatus)=>void;notify:(s:string)=>void;feedback:()=>void;turnFeedback:()=>void;soundEffect:(s:GameSound)=>void}){
  const [index,setIndex]=useState(0),[goal,setGoal]=useState(0),[room,setRoom]=useState<Room>(()=>tutorialRoom(me,0,Date.now())),[visualBusy,setVisualBusy]=useState(false),[summary,setSummary]=useState(false);
  const moving=useRef(false),lesson=lessons[index],step=lesson.goals[goal];

@@ -540,8 +540,9 @@ export function CameraSwitch({view,host,onHand,onTable}:{view:"hand"|"opening"|"
   </div>;
 }
 
-export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel}: {
+export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial}: {
   testTools?: Props["testTools"];
+  tutorial?: boolean;
   select?: TargetAction; pending: boolean; actionLabel: string;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
 }) {
@@ -571,7 +572,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
     if (focused && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
     <div className="overviewHeader">
-      <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : "Party " + snap.code}</span>
+      <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
       <b>{select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
@@ -1080,7 +1081,7 @@ export function Table(props: Props) {
       </section>
       {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
-        pending={pending} actionLabel={actionLabel} testTools={testTools} select={camera.targeting ? chooseTarget : undefined} />}
+        pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} />}
       {overviewAllowed && <CameraSwitch view={camera.view} host={b.host===id}
         onHand={()=>{if(pending)return;camera.cancelAuto();if(camera.view==="table")camera.back();}}
         onTable={()=>{if(!pending&&camera.view==="hand"){motion.capture();camera.open();}}}/>}
