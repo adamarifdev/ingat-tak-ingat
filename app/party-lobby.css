@@ -1,0 +1,621 @@
+/* The lobby shares the table felt. Keep the code and seats on the same
+   surface, with just a pair of rules separating the settings. */
+main:has(.partyLobby, .partySheet) {
+  padding: calc(env(safe-area-inset-top) + clamp(5px, 1.4dvh, 18px))
+    max(16px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+main:has(.partyLobby, .partySheet) > header {
+  max-width: 960px;
+  gap: 4px;
+}
+main:has(.partyLobby, .partySheet) .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+main:has(.partyLobby, .partySheet) .brand img {
+  width: 36px;
+  height: 36px;
+}
+.brand h2 {
+  font:
+    600 clamp(19px, 5.5vw, 26px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 0;
+  white-space: nowrap;
+}
+main:has(.partyLobby, .partySheet) header .row {
+  gap: 2px;
+}
+main:has(.partyLobby, .partySheet) header .round {
+  background: none;
+  border: none;
+  padding: 0;
+  width: 42px;
+  height: 42px;
+}
+.fitContent:has(> .partyLobby) {
+  inset: 0;
+  transform: none;
+  justify-content: center;
+  padding: 0;
+}
+.partyLobby {
+  width: min(100%, 480px);
+  height: min(100%, 830px);
+  container-type: size;
+  display: grid;
+  grid-template-rows: 27% 39% 18% 16%;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--cream);
+}
+:where(.partyLobby, .partySheet) button:not(.btn) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.partyLobby button:focus-visible,
+.partySheet button:focus-visible {
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+.partyLobby h3,
+.partySheet h2 {
+  margin: 0;
+}
+.partyDeal,
+.partyRoster,
+.partyOptions,
+.partyActions {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.partyDeal h3 {
+  font: 600 clamp(12px, 2cqh, 15px)/1.25 system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #f1dfb7;
+}
+.partyLobby .partyDigits {
+  --w: min(17.5cqw, 9.9cqh, 84px);
+  gap: 0.23em;
+  font-size: var(--w);
+  height: 1.68em;
+  line-height: 1;
+  flex: none;
+}
+.partyDigits > span {
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1.34em;
+  position: relative;
+  color: #283129;
+  background: #fff9ea;
+  font:
+    700 1em/1 Georgia,
+    serif;
+  border-radius: 0.096em;
+  box-shadow:
+    inset 0 0 0 1px #d7cdb6,
+    0 0.034em #d7cdb6,
+    0 0.09em 0.14em #0a1d1777;
+  transform: translateY(0.06em) rotate(-8deg);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.partyDigits > span:nth-child(even) {
+  color: #ac302f;
+}
+.partyDigits > span:nth-child(2) {
+  transform: translateY(-0.045em) rotate(-2.5deg);
+}
+.partyDigits > span:nth-child(3) {
+  transform: translateY(-0.045em) rotate(2.5deg);
+}
+.partyDigits > span:last-child {
+  transform: translateY(0.06em) rotate(8deg);
+}
+.partyDigits i {
+  position: absolute;
+  font:
+    normal 0.24em/1 Georgia,
+    serif;
+  top: 0.17em;
+  left: 0.24em;
+}
+.partyShare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 9cqw, 45px);
+  font-size: clamp(13px, 2.05cqh, 16px);
+}
+.partyShare button {
+  height: clamp(36px, 6cqh, 48px);
+}
+.partyShare svg,
+.partyExit svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.partyHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 10px;
+}
+.partyRoster .partyHeading {
+  height: clamp(36px, 5.4cqh, 45px);
+}
+.partyRoster h3 {
+  font-size: clamp(16px, 2.6cqh, 21px);
+  letter-spacing: -0.02em;
+}
+.partyRoster h3 span,
+.partyStakes small {
+  display: inline;
+  font: 500 0.87em/1 system-ui;
+  color: #c6d6c9;
+  margin-left: 0.36em;
+  font-variant-numeric: tabular-nums;
+}
+.partyPages {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.partyPages button {
+  width: 36px;
+  height: 36px;
+}
+.partyPages button:disabled {
+  opacity: 0.34;
+}
+.partySeats {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  padding-bottom: 1cqh;
+  --size: min(16cqw, 8.7cqh, 72px);
+  --name: clamp(13px, 2.15cqh, 17px);
+  --role: clamp(11px, 1.86cqh, 14px);
+}
+.partySeats:has(> button:nth-child(2):last-child) {
+  grid-template-columns: 1fr 1fr;
+}
+.partySeats:not(:has(> button:nth-child(4))) {
+  grid-template-rows: 1fr;
+}
+.partySeats .partySeat,
+.partySeats .partyVacant {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.12;
+  position: relative;
+}
+.partyPhoto,
+.partyPhoto .avatar,
+.partyVacant > span {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.partyPhoto .avatar {
+  object-fit: cover;
+  font-size: calc(var(--size) * 0.36);
+  color: #293c32;
+  background: #e3d3ad;
+  box-shadow: 0 3px 5px #10261c55;
+}
+.partySeat:nth-child(3n + 2) .avatar {
+  background: #bad4c4;
+}
+.partySeat:nth-child(3n) .avatar {
+  background: #e1bea9;
+}
+.partyPhoto > svg {
+  position: absolute;
+  top: -9%;
+  right: -9%;
+  width: 43%;
+  height: 43%;
+  background: #244538;
+  border-radius: 50%;
+  padding: 5%;
+  color: #f0c671;
+  fill: #f0c671;
+  transform: rotate(16deg);
+}
+.partySeat strong {
+  margin: clamp(3px, 0.75cqh, 7px) 0 2px;
+  font-size: var(--name);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 94%;
+}
+.partySeat small {
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--role);
+  color: var(--mint);
+}
+.partySeat[data-status="Host"] small {
+  color: #f2d396;
+}
+.partySeat[data-status="Ready"] small {
+  color: #a2e6bd;
+}
+.partySeat[data-status="Offline"] .avatar {
+  opacity: 0.6;
+}
+.partyVacant > span {
+  border: 1.3px dashed #dbe5cd61;
+  color: #dae5ce9c;
+  background: #0c302526;
+  margin-bottom: calc(
+    var(--name) * 1.12 + var(--role) * 1.12 + clamp(3px, 0.75cqh, 7px) + 2px
+  );
+}
+.partyVacant svg {
+  width: 43%;
+  height: 43%;
+  stroke-width: 1.5;
+}
+.partyOptions {
+  border-top: 1px solid #d3e4d338;
+}
+.partyOptions > button {
+  width: 100%;
+  text-align: left;
+}
+.partyOptions .partyFacts {
+  height: 57%;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.32fr auto;
+  gap: 4px;
+  border-bottom: 1px solid #d3e4d326;
+}
+.partyFacts span {
+  font-weight: 500;
+  line-height: 1.2;
+  color: #c5d6c9;
+  font-size: clamp(12px, 1.94cqh, 15px);
+  white-space: nowrap;
+}
+.partyFacts strong {
+  display: block;
+  color: var(--cream);
+  font-size: clamp(14px, 2.35cqh, 18px);
+  letter-spacing: -0.018em;
+  margin-top: 0.18em;
+  font-weight: 650;
+}
+.partyOptions svg {
+  width: 18px;
+  height: 18px;
+  color: #dec793;
+}
+.partyOptions .partyStakes {
+  height: 43%;
+  justify-content: space-between;
+  font-size: clamp(14px, 2.3cqh, 18px);
+}
+.partyActions {
+  gap: clamp(2px, 0.7cqh, 8px);
+}
+.partyActions .btn {
+  width: 100%;
+  min-height: clamp(40px, 7.5cqh, 58px);
+  padding: 7px 12px;
+  font-size: clamp(15px, 2.7cqh, 20px);
+  line-height: 1.15;
+  max-width: 440px;
+}
+.partyActions .btn:disabled span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.partyActions .btn:disabled {
+  white-space: nowrap;
+  gap: 0.3em;
+  opacity: 1;
+  background: #112f2688;
+  color: #d0dcce;
+  font-weight: 500;
+}
+.partyActions .partyExit {
+  height: clamp(34px, 6cqh, 48px);
+  color: #e0e5da;
+  font-size: clamp(13px, 2.1cqh, 16px);
+}
+@media (orientation: landscape), (min-width: 780px) {
+  .partyLobby {
+    width: min(100%, 940px);
+    height: min(100%, 540px);
+    grid-template-columns: 45% 49%;
+    column-gap: 6%;
+    grid-template-rows: 56% 17% 27%;
+  }
+  .partyDeal {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .partyLobby .partyDigits {
+    --w: min(8.6cqw, 19cqh, 80px);
+  }
+  .partyDeal h3 {
+    font-size: clamp(12px, 3.3cqh, 16px);
+  }
+  .partyShare {
+    gap: 3cqw;
+    font-size: clamp(12px, 1.95cqw, 16px);
+  }
+  .partyRoster {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .partyRoster .partyHeading {
+    height: clamp(36px, 10cqh, 48px);
+  }
+  .partyRoster h3 {
+    font-size: clamp(16px, 4.7cqh, 22px);
+  }
+  .partySeats {
+    --size: min(9.6cqw, 15.5cqh, 76px);
+    --name: clamp(12px, 4.5cqh, 17px);
+    --role: clamp(11px, 3.8cqh, 14px);
+  }
+  .partyOptions {
+    grid-column: 1;
+    grid-row: 2/4;
+  }
+  .partyActions {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .partyActions .btn {
+    min-height: clamp(36px, 12.4cqh, 57px);
+    font-size: clamp(14px, 4.1cqh, 19px);
+  }
+  .partyActions .partyExit {
+    height: clamp(30px, 10cqh, 46px);
+    font-size: clamp(13px, 3.9cqh, 16px);
+  }
+  .partyFacts span {
+    font-size: clamp(11px, min(1.9cqw, 4cqh), 15px);
+  }
+  .partyFacts strong,
+  .partyOptions .partyStakes {
+    font-size: clamp(13px, min(2.35cqw, 4.6cqh), 18px);
+  }
+}
+@media (max-height: 360px) {
+  .partyLobby .partyDigits {
+    --w: min(8.3cqw, 17cqh);
+  }
+  .partyActions .btn {
+    min-height: 33px;
+    padding: 5px;
+  }
+  .partySeats {
+    --size: 14.3cqh;
+  }
+}
+@media (max-height: 300px) and (orientation: landscape) {
+  .partyRoster .partyHeading,
+  .partyPages button {
+    height: 30px;
+  }
+  .partySeats {
+    --size: 13cqh;
+    padding: 0;
+  }
+  .partySeat strong {
+    margin: 2px 0 0;
+  }
+  .partyActions .btn {
+    min-height: 30px;
+  }
+  .partyActions .partyExit {
+    height: 26px;
+  }
+  .partyLobby .partyDigits {
+    --w: 16cqh;
+  }
+}
+@media (max-width: 360px) {
+  main:has(.partyLobby, .partySheet) .brand img {
+    display: none;
+  }
+}
+.partySheet {
+  width: min(100%, 470px);
+  color: var(--cream);
+  font-size: 16px;
+}
+.partySheet .partyHeading {
+  margin-bottom: clamp(12px, 3dvh, 28px);
+  justify-content: flex-start;
+  gap: 12px;
+}
+.partySheet .partyHeading button {
+  height: 44px;
+  min-width: 40px;
+}
+.partySheet .partyHeading button:last-child {
+  margin-left: auto;
+  color: #e9d09e;
+}
+.partySheet h2 {
+  font:
+    600 clamp(22px, 6vw, 31px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.partySheet form {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.partyFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.partyFields label,
+.partyWrite label {
+  font-size: 15px;
+  color: #dbe7de;
+}
+.partyFields select,
+.partyWrite textarea {
+  display: block;
+  font-size: 16px;
+  color: var(--cream);
+  width: 100%;
+  padding: 10px;
+  margin: 4px 0 0;
+  min-height: 44px;
+  font-weight: 500;
+}
+.partyFields select:disabled {
+  appearance: none;
+  opacity: 1;
+}
+.partyWrite textarea {
+  resize: none;
+  line-height: 1.65;
+  min-height: 112px;
+  height: clamp(140px, 31dvh, 330px);
+}
+.partyTotals,
+.partyPerson > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.partyTotals button {
+  color: #f4d394;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.partySheet .btn {
+  min-height: 46px;
+  padding: 10px;
+}
+.partyList ol {
+  list-style: decimal;
+  margin: 0;
+  padding: 0 0 0 1.5em;
+}
+.partyList li {
+  padding: clamp(10px, 2.3dvh, 20px) 0 clamp(10px, 2.3dvh, 20px) 0.45em;
+  line-height: 1.4;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(16px, 4.3vw, 19px);
+}
+.partyList li::marker {
+  font:
+    600 1.12em Georgia,
+    serif;
+  color: #e9cd94;
+}
+.partyList .partyPages {
+  justify-content: center;
+  margin-top: 14px;
+}
+.partyPerson {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: #cbd9cb;
+}
+.partyPerson strong {
+  font-size: 24px;
+  color: var(--cream);
+}
+.partyPerson .avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 24px;
+  margin-bottom: 9px;
+}
+.partyPerson > div {
+  margin-top: 20px;
+  width: 100%;
+  justify-content: space-around;
+  color: var(--cream);
+}
+.partyPerson button {
+  min-height: 44px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .partySheet {
+    width: min(100%, 620px);
+  }
+  .partyFields {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 12px;
+  }
+  .partySheet form {
+    gap: 6px;
+  }
+  .partySheet .partyHeading {
+    margin: 0 0 4px;
+  }
+  .partyFields select,
+  .partySheet .btn {
+    min-height: 36px;
+    padding: 5px 10px;
+  }
+  .partySheet .partyWrite {
+    grid-template-columns: 1fr 36%;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .partyWrite textarea {
+    grid-area: 2/1/4/2;
+    height: clamp(126px, 44dvh, 210px);
+  }
+  .partyWrite .partyTotals {
+    grid-area: 2/2;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .partyWrite .btn {
+    grid-area: 3/2;
+  }
+  .partyList li {
+    padding: 7px 0;
+    font-size: 16px;
+  }
+}

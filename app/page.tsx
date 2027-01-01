@@ -195,7 +195,7 @@ function Guide() {
         J, black Q and K are 10. Red Q is 0 and Joker is −1.
       </p>
       <p>
-        Everyone tied for highest score gets the same silly punishment. Keep it
+        Everyone tied for highest score gets the same punishment. Keep it
         safe and voluntary. Lowest total wins the set, usually five games. No
         extra punishment.
       </p></div>
@@ -867,6 +867,7 @@ export default function Page() {
       {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
+          {!page && snap?.board.phase==="lobby" && <h2>Party lobby</h2>}
         </div>
         <div className="row">
           {displayMe?.handle && !room && (
@@ -1207,6 +1208,7 @@ export default function Page() {
           )
         ) : snap ? (
           <Table
+            inviteFriends={()=>open("Friends")}
             snap={snap}
             id={me.id}
             send={send}

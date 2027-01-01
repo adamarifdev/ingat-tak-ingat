@@ -38,10 +38,10 @@ export const defaults: Settings = {
   minimum: 5,
   limit: 0,
   dares: [
-    "Do your best cat impression",
-    "Sing the chorus of a song",
-    "Tell a terrible joke",
-    "Speak like a robot for a minute",
+    "Stand for the whole next set",
+    "Play the next set with your other hand",
+    "Call the winner “Boss” for the next set",
+    "Bring everyone water before the next set",
   ],
 };
 export type Profile = {

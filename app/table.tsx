@@ -1,14 +1,12 @@
+import { Avatar } from "./avatar";
+export { Avatar } from "./avatar";
+import { PartyLobby } from "./party-lobby";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { pileDepth } from "../lib/card-motion";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
-  Copy,
-  Share2,
-  Crown,
-  UserMinus,
   Check,
-  Settings2,
   LogOut,
   Hand,
   Pointer,
@@ -37,11 +35,11 @@ import {
   value,
   power,
   type Play,
-  type Profile,
 } from "../lib/cards";
 import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
+  inviteFriends?: () => void;
   tutorial?: boolean;
   testTools?: (overview: boolean) => void;
   onVisualBusy?: (busy: boolean) => void;
@@ -53,19 +51,6 @@ type Props = {
   pending: boolean;
   notify: (s: string) => void;
 };
-export function Avatar({ p, localOnly = false }: { p: Pick<Profile, "name" | "avatar">; localOnly?: boolean }) {
-  // Don't download off-page profile photos when opening the table.
-  return p.avatar && (!localOnly || p.avatar.startsWith("data:")) ? (
-    <img
-      className="avatar"
-      src={p.avatar}
-      referrerPolicy="no-referrer"
-      alt=""
-    />
-  ) : (
-    <span className="avatar">{p.name.slice(0, 2).toUpperCase()}</span>
-  );
-}
 export function Card({ c, show = false }: { c: string | null; show?: boolean }) {
   if (!c) return <span className="card empty" aria-label="Empty slot" />;
   if (c === "?")
@@ -98,248 +83,6 @@ export function PileStack({count,children,stock=false}:{count:number;children:Re
    <span className="pileDepth" aria-hidden="true" style={{transform:"scaleY("+pileDepth(count)+")"}}/>
    {children}
  </span>;
-}
-function Lobby({ snap, id, send, pending, notify }: Props) {
-  const b = snap.board,
-    s = b.settings,
-    host = b.host === id,
-    me = b.players.find((p) => p.id === id)!;
-  const [edit, setEdit] = useState(false);
-  async function share(link = false) {
-    const text = link ? location.origin + "/?join=" + snap.code : snap.code;
-    try {
-      if (link && navigator.share)
-        await navigator.share({ title: "Ingat Tak Ingat", url: text });
-      else {
-        await navigator.clipboard.writeText(text);
-        notify(link ? "Invite link copied" : "Code copied");
-      }
-    } catch {
-      notify("Share code " + snap.code);
-    }
-  }
-  return (
-    <section className="panel lobby">
-      <div className="row heading">
-        <h2>Party lobby</h2>
-        <span className="badge">
-          {b.players.length} / {s.max}
-        </span>
-      </div>
-      <div className="partycode">
-        <small>PARTY CODE</small>
-        <strong>{snap.code}</strong>
-        <div className="row">
-          <button className="ghost" onClick={() => share()}>
-            <Copy />
-            Copy
-          </button>
-          <button className="ghost" onClick={() => share(true)}>
-            <Share2 />
-            Invite
-          </button>
-        </div>
-      </div>
-      <Paged label="Players" perPage={3} items={b.players.map((p) => (
-        <div className="line" key={p.id}>
-          <Avatar p={p} />
-          <span>
-            {p.name} {p.id === id ? "(you)" : ""}
-            <small>
-              @{p.handle} ·{" "}
-              {snap.live.includes(p.id) ? "Connected" : "Disconnected"}
-            </small>
-          </span>
-          {p.id === b.host ? (
-            <b>
-              <Crown />
-              Host
-            </b>
-          ) : (
-            <>
-              <b>{p.ready ? "Ready" : "Waiting"}</b>
-              {host && (
-                <>
-                  <button
-                    className="round"
-                    title="Transfer host"
-                    aria-label={"Make " + p.name + " host"}
-                    onClick={() =>
-                      confirm("Make " + p.name + " host?") &&
-                      send({ kind: "transfer", other: p.id })
-                    }
-                  >
-                    <Crown />
-                  </button>
-                  <button
-                    className="round"
-                    title="Remove player"
-                    aria-label={"Remove " + p.name}
-                    onClick={() =>
-                      confirm("Remove " + p.name + "?") &&
-                      send({ kind: "remove", other: p.id })
-                    }
-                  >
-                    <UserMinus />
-                  </button>
-                </>
-              )}
-            </>
-          )}
-        </div>
-      ))}/>
-      <div className="row between">
-        <h3>Party settings</h3>
-        {host && (
-          <button className="ghost" onClick={() => setEdit(!edit)}>
-            <Settings2 />
-            {edit ? "Cancel" : "Edit"}
-          </button>
-        )}
-      </div>
-      {host && edit ? (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            await send({
-              kind: "settings",
-              settings: {
-                max: Number(f.get("max")),
-                decks: Number(f.get("decks")),
-                jokers: Number(f.get("jokers")),
-                games: Number(f.get("games")),
-                minimum: Number(f.get("minimum")),
-                seconds: Number(f.get("seconds")),
-                limit: 0,
-                dares: String(f.get("dares"))
-                  .split("\n")
-                  .map((x) => x.trim())
-                  .filter(Boolean),
-              },
-            });
-            setEdit(false);
-          }}
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <label>
-              Max players
-              <input
-                type="number"
-                name="max"
-                min={Math.max(2, b.players.length)}
-                max="13"
-                defaultValue={s.max}
-                required
-              />
-            </label>
-            <label>
-              Memorize
-              <select name="seconds" defaultValue={s.seconds}>
-                <option value="5">5 seconds</option>
-                <option value="10">10 seconds</option>
-              </select>
-            </label>
-            <label>
-              Standard decks
-              <select name="decks" defaultValue={s.decks ?? 1}>
-                {[1,2,3,4].map(n=><option key={n} value={n}>{n} {n===1?"deck":"decks"} · {52*n} cards</option>)}
-              </select>
-            </label>
-            <label>
-              Total Jokers
-              <select name="jokers" defaultValue={s.jokers ?? 2}>
-                {Array.from({length:9},(_,n)=><option key={n} value={n}>{n} {n===1?"Joker":"Jokers"}</option>)}
-              </select>
-            </label>
-            <label>
-              Games per set
-              <input
-                name="games"
-                type="number"
-                min="1"
-                max="100"
-                defaultValue={s.games}
-                required
-              />
-            </label>
-            <label>
-              Turns to knock
-              <input
-                name="minimum"
-                type="number"
-                min="0"
-                max="100"
-                defaultValue={s.minimum}
-                required
-              />
-            </label>
-          </div>
-          <label>
-            Safe punishments · one per line
-            <textarea
-              name="dares"
-              required
-              rows={5}
-              defaultValue={s.dares.join("\n")}
-            />
-          </label>
-          <button className="btn" disabled={pending}>
-            Save and reset readiness
-          </button>
-        </form>
-      ) : (
-        <>
-          <p>
-            {s.seconds}s to memorize · {s.games} games · Knock after {s.minimum}{" "}
-            turns each · No timer
-          </p>
-          <p className="deckSummary">{s.decks ?? 1} {(s.decks ?? 1)===1?"deck":"decks"} · {s.jokers ?? 2} Jokers · {(s.decks ?? 1)*52+(s.jokers ?? 2)} cards total</p>
-          <details>
-            <summary>{s.dares.length} punishments</summary>
-            <Paged label="Punishments" perPage={2} items={s.dares.map((d, i) => (
-              <p key={i}>{d}</p>
-            ))}/>
-          </details>
-          <button
-            disabled={
-              pending ||
-              (host &&
-                (b.players.length < 2 ||
-                  b.players.some((p) => p.id !== id && !p.ready)))
-            }
-            className="btn"
-            onClick={() => send({ kind: host ? "start" : "ready" })}
-          >
-            {host ? (
-              <>
-                <ArrowRight />
-                Start game
-              </>
-            ) : me.ready ? (
-              "Cancel ready"
-            ) : (
-              <>
-                <Check />
-                I’m ready
-              </>
-            )}
-          </button>
-        </>
-      )}
-      <button
-        className="ghost"
-        onClick={() =>
-          confirm(
-            host ? "Close this party for everyone?" : "Leave this party?",
-          ) && send({ kind: host ? "close" : "leave" })
-        }
-      >
-        <LogOut />
-        {host ? "Close party" : "Leave party"}
-      </button>
-    </section>
-  );
 }
 function AnimatedPoints({score}: {score:number}) {
   const [shown,setShown] = useState(score);
@@ -773,7 +516,7 @@ export function Table(props: Props) {
       if (locked) o.unlock();
     };
   }, [playing]);
-  if (b.phase === "lobby") return <Lobby {...props} />;
+  if (b.phase === "lobby") return <PartyLobby key={snap.room + JSON.stringify(b.settings)} {...props} />;
   if (b.phase === "results") return <Results {...props} />;
   const countdown = (t: number) => Math.max(0, Math.ceil((t - now) / 1000));
   const synchronizedMemory = remember && b.memoryStart !== undefined;

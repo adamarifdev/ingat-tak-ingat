@@ -2,6 +2,7 @@ import {connection} from "next/server";
 import "./style.css";
 import "./materials.css";
 import "./collection.css";
+import "./party-lobby.css";
 export const metadata = {
   title: "Ingat Tak Ingat",
   description:
