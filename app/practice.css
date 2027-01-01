@@ -47,3 +47,9 @@
 .game.fanGame > .row .testTools:is(:hover, :active) { transform: translateX(-50%); }
 .rotateNotice .ghost { margin: .7em auto; }
 .testSizes button { white-space: nowrap; padding-inline: .15em; }
+
+.rivalPowerTools{margin-top:.75em;display:grid;gap:.25em}
+.rivalPowerTools>label{color:var(--cream);font-weight:650;font-size:inherit;margin:0}
+.rivalPowerTools .rivalPowerLine{margin-top:0;grid-template-columns:1fr 1.1fr 1.1fr}
+.rivalPowerLine button{white-space:nowrap;padding-inline:.3em}
+@media(orientation:landscape) and (max-height:500px){.testDialog{width:min(540px,93vw);font-size:clamp(11px,3.7dvh,15px);padding:.65em .85em;max-height:96dvh}.testDialog h2{margin:0}.testDialog .toolLine,.testDialog .toolButtons{margin-top:.45em;gap:.4em}.testDialog .rivalPowerTools{margin-top:.45em}.testDialog .rivalPowerLine{margin-top:0}.testDialog .testNavigation{padding-top:.45em}.testDialog button,.testDialog select{padding-block:.42em}}

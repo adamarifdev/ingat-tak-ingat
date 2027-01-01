@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomInt as secureInt } from "node:crypto";
 import { randomInt } from "#game-random";
 import { withPracticeAccess } from "../lib/practice-access";
-import { advancePractice, newPractice, nextDelay, usePracticeTool, type Tester } from "../lib/practice";
+import { advancePractice, newPractice, nextDelay, usePracticeTool, canForceRivalPower, type Tester } from "../lib/practice";
 import { act, view } from "../lib/engine";
 
 const me = { id: "local", name: "Player", handle: "test", ready: true, avatar: "" };
@@ -78,4 +78,51 @@ test("test powers use normal engine rules, timed reveals and scoring", () => {
   usePracticeTool(r, { kind: "skip" }, 10070);
   assert.equal(r.phase, "results");
   assert.equal(r.outcome.length, 5);
+});
+
+test("forced local rival powers create genuine engine events against the tester, without revealing the face",()=>{
+ for(const power of ["8","J"] as const){
+   const r=newPractice(tester,options,100);
+   const bot=r.players[2],player=r.players[0];
+   player.cards=["AH",null,"6H","9S"];
+   bot.cards=["2C","3D",null,"KC"];
+   const before=[...player.cards],theirs=[...bot.cards];
+   assert.ok(canForceRivalPower(r,bot.id,power));
+   assert.equal(canForceRivalPower(r,r.host,power),false);
+   assert.equal(canForceRivalPower(r,"missing",power),false);
+   usePracticeTool(r,{kind:"rivalPower",player:bot.id,power},101);
+   const e=r.last!;
+   assert.equal(e.actor,bot.id);assert.equal(e.target,r.host);assert.equal(e.powerRank,power);
+   assert.equal(r.events?.at(-2)?.kind,"draw");
+   assert.equal(r.events?.at(-2)?.source,"stock");
+   assert.ok(before[e.index!]);
+   const myView=view(r,r.host,101);
+   assert.ok(myView.players[0].cards.every(c=>c==="?"||c===null));
+   if(power==="8"){
+     assert.equal(e.kind,"peek");assert.equal(r.phase,"peek");
+     assert.equal(view(r,bot.id,101).players[0].cards[e.index!],before[e.index!]);
+     assert.equal(canForceRivalPower(r,bot.id,"8"),false);
+     advancePractice(r,3101);
+     assert.equal(r.phase,"draw");
+   }else{
+     assert.equal(e.kind,"swap");
+     assert.equal(player.cards[e.index!],theirs[e.slots![0]]);
+     assert.equal(bot.cards[e.slots![0]],before[e.index!]);
+   }
+ }
+});
+test("forced rival tools cannot interrupt a held card, memorization, final turns or King bonus",()=>{
+ const r=newPractice(tester,options,100),bot=r.players[1];
+ const tool={kind:"rivalPower",player:bot.id,power:"8"} as const;
+ usePracticeTool(r,{kind:"force",card:"KH"},101);
+ assert.equal(canForceRivalPower(r,bot.id,"8"),false);
+ assert.throws(()=>usePracticeTool(r,tool,102));
+ act(r,r.host,{kind:"power"},103);
+ assert.equal(r.last?.kind,"king");
+ assert.equal(canForceRivalPower(r,bot.id,"8"),false);
+ assert.throws(()=>usePracticeTool(r,tool,104));
+ const memory=newPractice(tester,{...options,memory:true},100);
+ assert.equal(canForceRivalPower(memory,memory.players[1].id,"J"),false);
+ const final=newPractice(tester,options,100);final.knocker=final.host;
+ assert.equal(canForceRivalPower(final,final.players[1].id,"J"),false);
 });

@@ -4,6 +4,7 @@ import { act, deck, view, Rule, type Room } from "../lib/engine";
 import { face, type Play } from "../lib/cards";
 import {
   advancePractice,
+  canForceRivalPower,
   newPractice,
   nextDelay,
   usePracticeTool,
@@ -98,6 +99,7 @@ function Tools({
   const modal = useRef<HTMLDialogElement>(null);
   const [card, setCard] = useState("JH");
   const [player, setPlayer] = useState(room.host);
+  const [rival,setRival]=useState(room.players.find(p=>p.id!==room.host)?.id||"");
   const playing = room.phase === "draw" || room.phase === "held";
   const canDraw = room.phase === "draw" && !room.turn;
   useEffect(() => {
@@ -140,6 +142,17 @@ function Tools({
         >
           Add 2
         </button>
+      </div>
+      <div className="rivalPowerTools">
+        <label htmlFor="rivalPowerPlayer">Rival power on you</label>
+        <div className="toolLine rivalPowerLine">
+          <select id="rivalPowerPlayer" value={rival} onChange={e=>setRival(e.target.value)}>
+            {room.players.filter(p=>p.id!==room.host).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <button disabled={!canForceRivalPower(room,rival,"8")} onClick={()=>apply({kind:"rivalPower",player:rival,power:"8"})}>8 · Peek me</button>
+          <button disabled={!canForceRivalPower(room,rival,"J")} onClick={()=>apply({kind:"rivalPower",player:rival,power:"J"})}>J · Swap me</button>
+        </div>
+        {!canForceRivalPower(room,rival,"8")&&<small>Finish the current move first.</small>}
       </div>
       <div className="toolButtons">
         <button
@@ -242,7 +255,7 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
         notify={notify}
         turnFeedback={turnFeedback}
         soundEffect={soundEffect}
-        testTools={(overview) => setTools(overview ? "table" : "hand")}
+        testTools={(overview) => {if(!visualBusy)setTools(overview ? "table" : "hand");}}
       />
       {tools && (
         <Tools

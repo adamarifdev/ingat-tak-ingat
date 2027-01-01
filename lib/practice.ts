@@ -80,9 +80,18 @@ export function advancePractice(r: Room, now: number) {
   move({ kind: "discard" });
 }
 
+// These forced scenarios deliberately choose the next actor, but only
+// in local practice and before a draw, never during a mandatory bonus.
+export function canForceRivalPower(r:Room,player:string,power:"8"|"J"){
+ const bot=r.players.find(p=>p.id===player&&p.id!==r.host);
+ const me=r.players.find(p=>p.id===r.host);
+ return r.phase==="draw"&&!r.held&&!r.knocker&&r.last?.kind!=="king"&&!!bot&&!!me?.cards.some(Boolean)&&(power==="8"||bot.cards.some(Boolean));
+}
+
 export type PracticeTool =
   | { kind: "force"; card: string }
   | { kind: "penalty"; player: string }
+  | { kind: "rivalPower"; player: string; power:"8"|"J" }
   | { kind: "unlock" | "skip" | "skipMemory" };
 
 // These commands are local only. They never enter the multiplayer move API.
@@ -95,6 +104,19 @@ export function usePracticeTool(r: Room, tool: PracticeTool, now: number) {
       // Inject a test card so any suit can be tried even if already dealt.
       r.stock.push(tool.card);
       return act(r, r.host, { kind: "draw", source: "stock" }, now);
+    case "rivalPower": {
+      check(canForceRivalPower(r,tool.player,tool.power),"Finish the current move before testing a rival power.");
+      const botIndex=r.players.findIndex(p=>p.id===tool.player);
+      const bot=r.players[botIndex],me=r.players.find(p=>p.id===r.host)!;
+      const slots=(cards:(string|null)[])=>cards.flatMap((c,i)=>c?[i]:[]);
+      // Choose occupied slots without using their values.
+      const target=shuffle(slots(me.cards))[0];
+      const own=tool.power==="J"?[shuffle(slots(bot.cards))[0]]:[];
+      r.turn=botIndex;
+      r.stock.push(tool.power+"H");
+      act(r,bot.id,{kind:"draw",source:"stock"},now);
+      return act(r,bot.id,{kind:"power",other:me.id,slot:target,slots:own},now);
+    }
     case "penalty": {
       const p = r.players.find((player) => player.id === tool.player);
       check(p && p.cards.length <= 52 && ["draw", "held"].includes(r.phase));
