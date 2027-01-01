@@ -1741,7 +1741,7 @@ input,select,textarea {background:#142e25;border-radius:8px;}
  .game.fanGame .turnPanel {width:min(100%,360px);background:transparent;border:0;border-radius:0;box-shadow:none;padding:3px 8px;}
  .game.fanGame .turnPanel h2 {font-size:clamp(18px,5.1dvh,34px);font-weight:650;letter-spacing:-.035em;}
  .game.fanGame .turnPanel p {font-size:clamp(10px,2.65dvh,16px);margin:4px 0 0;}
- .game.fanGame .turnPanel h2.turnMine:before {content:"";display:inline-block;width:.25em;height:.25em;border-radius:50%;background:#e1c18a;margin:0 .42em .14em 0;}
+ .game.fanGame .turnPanel h2.turnMine::before {content:none;}
  .game.fanGame .turnPanel.turnArrival {animation:tableTurnArrival .85s ease-out;}
  @keyframes tableTurnArrival {0%,100%{opacity:1;}35%{opacity:.55;}60%{opacity:1;}}
  .fanGame .handStats {border-left:1px solid #d9c6a466;padding:.22em .6em;}
@@ -2226,17 +2226,23 @@ header .brand img {flex:none;}
    as the count changes. Reserve a small, constant space for the depth. */
 .pileStack {
  position:relative;display:block;isolation:isolate;
- --pile-depth-room:clamp(5px,1.5dvh,10px);
+ --pile-depth-room:clamp(12px,5.5dvh,30px);
  margin-bottom:var(--pile-depth-room);
+ overflow:visible;
 }
-.overviewPiles .pileStack {--pile-depth-room:1.9cqh;}
+.overviewPiles .pileStack {--pile-depth-room:5.2cqh;}
 .pileDepth {
- position:absolute;z-index:-1;pointer-events:none;
- top:calc(100% - 2px);left:1px;right:1px;height:var(--pile-depth-room);
+ position:absolute;z-index:0;pointer-events:none;
+ top:calc(100% - 1px);left:1px;right:1px;height:var(--pile-depth-room);
  transform-origin:top center;border-radius:0 0 4px 4px;
- background:repeating-linear-gradient(to bottom,#e5d7b9 0 1px,#a79b84 1px 1.8px);
- box-shadow:0 2px 3px #101e17aa;
+ background:
+   linear-gradient(90deg,#735c4b55,transparent 10%,#fff3d033 55%,#735c4b44),
+   repeating-linear-gradient(to bottom,#f3e6cc 0 2px,#8f7e67 2px 2.8px);
+ border:1px solid #b1a18b;border-top:0;
+ box-shadow:0 2px 4px #101e17aa;
 }
+.pileStack > .card {position:relative;z-index:1;}
+.pileStack .tapDeck {z-index:2;}
 .pileStack .card:not(.empty) {
  box-shadow:0 1px 2px #0a201b77,0 0 0 1px #d8c7ad55;
 }
