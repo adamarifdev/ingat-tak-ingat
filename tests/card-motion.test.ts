@@ -119,11 +119,11 @@ test("targeted Eight notifications are queued even when a later event arrives, w
  assert.equal(needsPublicTable(peek,"b"),false);
 });
 
-test("only the acting player's replace and discard get a half-second settled hand pause",()=>{
- assert.equal(HAND_LANDING_PAUSE_MS,500);
+test("only the acting player's replace and discard get a 1.2-second settled hand pause",()=>{
+ assert.equal(HAND_LANDING_PAUSE_MS,1200);
  for(const kind of ["replace","discard"]){
    const e={kind,actor:"a"};
-   assert.equal(postLandingPauseMs(e,"a","hand"),500);
+   assert.equal(postLandingPauseMs(e,"a","hand"),1200);
    assert.equal(postLandingPauseMs(e,"b","hand"),0);
    for(const view of ["table","opening","closing"])assert.equal(postLandingPauseMs(e,"a",view),0);
  }
