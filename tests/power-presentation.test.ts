@@ -1,5 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {PowerHand} from "../app/table";
 import {act,lobby,join,view,tick} from "../lib/engine";
 import {privateEight,sameEight,acknowledgedSwap,swapFrames,SWAP_TRAVEL_MS} from "../lib/power-presentation";
 const profile=(id:string)=>({id,name:id,handle:id,avatar:"",ready:true});
@@ -42,4 +46,23 @@ test("jack presentation acknowledges exact fresh swap and retains blind cards an
  assert.match(String(frames.at(-1)?.transform),/50px,-100px/);
  assert.notEqual(swapFrames(0,100,1,1,1)[1].transform,swapFrames(0,100,1,1,-1)[1].transform);
  assert.ok(SWAP_TRAVEL_MS>=800);
+});
+
+test("in-place peek renders one full-size flat face and keeps other cards hidden",()=>{
+ const r=room("8H"),intent={gameId:r.gameId,drawKey:"draw",other:"a",slot:3};
+ act(r,"me",{kind:"power",other:"a",slot:3},1200);
+ const board=view(r,"me",1300),player=board.players.find(p=>p.id==="a")!;
+ const reveal=privateEight(board,"me",intent,1300)!;
+ const markup=renderToStaticMarkup(createElement(PowerHand,{player,select:()=>{},disabled:true,reveal,watching:true}));
+ assert.equal((markup.match(/class="privatePeekFace"/g)||[]).length,1);
+ assert.match(markup,/slot 4, 9/);
+ assert.equal((markup.match(/class="card shown/g)||[]).length,1);
+ const expired=renderToStaticMarkup(createElement(PowerHand,{player,select:()=>{},disabled:true,reveal:privateEight(board,"me",intent,4200),watching:true}));
+ assert.doesNotMatch(expired,/privatePeekFace|class="card shown/);
+ const css=readFileSync("app/style.css","utf8");
+ const flip=css.slice(css.indexOf(" .privatePeekFlip{"),css.indexOf(" .swapStage{",css.indexOf(" .privatePeekFlip{")));
+ assert.doesNotMatch(flip,/rotateY|preserve-3d|backface-visibility/);
+ assert.match(flip,/100%\{transform:scaleX\(1\)\}/);
+ assert.match(flip,/\.privatePeekFlip \.card\{position:absolute;inset:0;width:100%;height:100%/);
+ assert.match(flip,/\.privatePeekBack\{z-index:1;visibility:hidden;animation:privatePeekCover 240ms step-end both/);
 });

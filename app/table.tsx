@@ -266,7 +266,7 @@ export function PowerHand({ player, select, disabled, reveal, watching=false }: 
           disabled={disabled || !card}
           aria-label={`${player.name} slot ${slot + 1}, ${reveal?.slot===slot?face(reveal.card):card ? "hidden card" : "empty"}`}
           onClick={() => select({ other: player.id, slot })}>
-          {reveal?.slot===slot&&<span className="privatePeekFlip" aria-label={face(reveal.card)}><span className="privatePeekBack"><Card c="?"/></span><span className="privatePeekFace"><Card c={reveal.card}/></span></span>}
+          {reveal?.slot===slot&&<span className="privatePeekFlip" aria-hidden="true"><span className="privatePeekBack"><Card c="?"/></span><span className="privatePeekFace"><Card c={reveal.card}/></span></span>}
         </button>
       ))}
     </div>

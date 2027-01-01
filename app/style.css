@@ -2311,13 +2311,19 @@ header .brand img {flex:none;}
 /* The authorized Eight face turns in the selected opponent slot. No other
    card in the expanded hand can ever contain a private face. */
 @media (orientation:landscape){
- .powerSlots .overviewSlot.peekRevealing{position:relative;background:none;box-shadow:none;opacity:1;perspective:700px;overflow:visible}
+ /* A flat, two-dimensional flip avoids Safari's nested 3D/backface
+    compositing bug in the transformed, scaled opponent dialog.
+    Both layers have the full slot dimensions; the face is the safe
+    resting state, even when animations are disabled or interrupted. */
+ .powerSlots .overviewSlot.peekRevealing{position:relative;background:none;box-shadow:none;opacity:1;overflow:visible}
  .powerSlots .overviewSlot:disabled:not(.vacant){opacity:1}
- .privatePeekFlip{position:absolute;inset:0;display:block;transform-style:preserve-3d;animation:privatePeekTurn .48s cubic-bezier(.42,0,.25,1) both}
- .privatePeekBack,.privatePeekFace{position:absolute;inset:0;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden}
- .privatePeekFace{transform:rotateY(180deg)}
- .privatePeekFlip .card{width:100%;height:100%;font-size:inherit;animation:none;margin:0}
- @keyframes privatePeekTurn{from{transform:rotateY(0deg)}to{transform:rotateY(180deg)}}
+ .privatePeekFlip{position:absolute;inset:0;display:block;transform-origin:center;animation:privatePeekTurn 480ms ease-in-out both}
+ .privatePeekBack,.privatePeekFace{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+ .privatePeekFace{z-index:0}
+ .privatePeekBack{z-index:1;visibility:hidden;animation:privatePeekCover 240ms step-end both}
+ .privatePeekFlip .card{position:absolute;inset:0;width:100%;height:100%;display:grid;font-size:inherit;animation:none;transform:none;margin:0}
+ @keyframes privatePeekTurn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.035)}}
+ @keyframes privatePeekCover{from{visibility:visible}to{visibility:hidden}}
  .swapStage{position:absolute;inset:0;z-index:12;isolation:isolate;container-type:size;display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto;gap:5px;padding:7px 3%;background:radial-gradient(ellipse at center,#2b5141,#1d3d31);color:var(--cream);text-align:center;overflow:hidden;animation:swapStageIn .22s ease-out both}
  @keyframes swapStageIn{from{opacity:0}to{opacity:1}}
  .swapHeader{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:6px}
@@ -2339,4 +2345,4 @@ header .brand img {flex:none;}
  .swapFooter small{font-size:clamp(11px,3.1dvh,15px);color:#c9d8c9}
  .swapTravel{position:absolute;z-index:5;pointer-events:none;transform-origin:center;will-change:transform}
 }
-@media(prefers-reduced-motion:reduce){.privatePeekFlip{animation:none;transform:rotateY(180deg)}.swapStage{animation:none}}
+@media(prefers-reduced-motion:reduce){.privatePeekFlip{animation:none;transform:none}.privatePeekBack{animation:none;visibility:hidden}.swapStage{animation:none}}
