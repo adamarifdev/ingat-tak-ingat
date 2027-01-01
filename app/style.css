@@ -2203,3 +2203,16 @@ header .brand img {flex:none;}
 /* Action captions must not shift pile/seat anchors during a flight. */
 .overviewActionNotice {position:absolute;top:100%;margin-top:.8cqh;max-width:100%;padding:.5cqh 1.2cqh;border:1px solid #e2cca255;border-radius:1.2cqh;background:#052e25;color:#fff3d7;font-size:2.65cqh;line-height:1.2;text-align:center;pointer-events:none;animation:actionPop .25s ease-out;}
 @media(prefers-reduced-motion:reduce){.overviewActionNotice{animation:none;}}
+
+/* A draw is held beside its owner, on the inward edge of the seat. The
+   invisible empty anchor remains measurable for the next physical flight. */
+@media (orientation:landscape){
+ .seatDraw {position:absolute;left:calc(50% + var(--draw-x));top:calc(50% + var(--draw-y));transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.035em;pointer-events:none;z-index:3;visibility:hidden;}
+ .seatDrawVisible {visibility:visible;}
+ .seatDraw .card {font-size:.34em;animation:none;box-shadow:0 .035em .08em #00150e99;}
+ .seatDraw small {font-size:.12em;line-height:1;white-space:nowrap;color:#f4dfae;text-shadow:0 1px 3px #001b13;}
+ .seatSlots .overviewSlot.vacant,.powerSlots .overviewSlot.vacant {visibility:hidden;}
+}
+.routedFlight {transform-origin:center;}
+
+@media(orientation:landscape){.overviewSeat:has(.seatDrawVisible){z-index:4}.seatDraw .card.empty{visibility:hidden}}

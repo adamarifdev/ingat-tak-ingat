@@ -33,3 +33,15 @@ test("match compares the public cards, flips them at their seats, then discards 
  assert.ok(discard.delay>=second.duration+(second.flipMs||0)+(second.hold||0));
  assert.ok(moves.filter(x=>x.from==="stock").every(x=>x.card==="?"&&!x.reveal));
 });
+
+test("replacement exposes only the discarded card and moves the known draw face down to its exact slot",()=>{
+ const e={kind:"replace",actor:"a",slots:[3],publicCards:["9H"]};
+ const [old,incoming]=motionFlights(e,null,false,"7S");
+ assert.deepEqual([old.from,old.to,old.card,old.departFlip],["slot:a:3","pile","?","9H"]);
+ assert.deepEqual([incoming.from,incoming.to,incoming.card,incoming.reveal],["held","slot:a:3","7S","?"]);
+ assert.ok(incoming.delay>=(old.flipMs||0));
+ assert.equal(motionFlights(e,null,false,"?")[1].card,"?");
+ assert.equal(motionFlights(e,null,false,"?")[1].reveal,undefined);
+ const [discard]=motionFlights({kind:"discard",actor:"a",publicCards:["KH"]},null,false,"?");
+ assert.deepEqual([discard.from,discard.to,discard.card,discard.departFlip],["held","pile","?","KH"]);
+});

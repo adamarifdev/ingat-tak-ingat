@@ -28,7 +28,7 @@ import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
 import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
-import { hiddenSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
+import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
 import {
   rank,
   face,
@@ -432,12 +432,14 @@ function Results({ snap, id, send, pending, testTools }: Props) {
     </section>
   );
 }
-function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
+function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held }: {
   choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
-  x: number; y: number;
+  x: number; y: number; held: string|null;
 }) {
-  const { columns, size } = slotGrid(p.cards.length);
+  const cards=visibleCardSlots(hiddenSlots(p.cards));
+  const { columns, size } = slotGrid(cards.length);
+  const distance=Math.hypot(x,y)||1;
   const status = online ? "Connected" : "Disconnected";
   const compact = String(p.total).length + String(p.turns).length > 3;
   return <article
@@ -464,12 +466,17 @@ function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
       {knocked && <Hand className="seatKnock" aria-label="Knocked" />}
     </div>
     <div className="seatSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
-      {hiddenSlots(p.cards).map((card, i) => (
+      {cards.map((card, i) => (
         <span key={i} data-slot={i} data-card-anchor={"slot:"+p.id+":"+i} className={"overviewSlot" + (card ? "" : " vacant")}
           aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`}>
           <span>{i + 1}</span>
         </span>
       ))}
+    </div>
+    <div className={"seatDraw"+(held?" seatDrawVisible":"")} data-card-anchor={"held:"+p.id}
+      style={{"--draw-x":(-x/distance*.91)+"em","--draw-y":(-y/distance*.82)+"em"} as CSSProperties}
+      aria-hidden={!held}>
+      <Card c={held}/><small>Draw</small>
     </div>
     {choose && (self || p.cards.some(Boolean)) && (
       <button className={"chooseSeat" + (self ? " returnSeat" : "")}
@@ -487,7 +494,8 @@ type TargetAction = (target: PowerTarget) => void;
 function PowerHand({ player, select, disabled }: {
   player: Seat; select: TargetAction; disabled: boolean;
 }) {
-  const { columns, size } = slotGrid(player.cards.length, 1.48, .72);
+  const cards=visibleCardSlots(hiddenSlots(player.cards));
+  const { columns, size } = slotGrid(cards.length, 1.48, .72);
   return <div className="powerHand" data-back={player.back} role="group" aria-label={player.name + "’s hand"}>
     <div className="powerHandTitle">
       <Avatar p={player} localOnly />
@@ -495,7 +503,7 @@ function PowerHand({ player, select, disabled }: {
       <span>Choose a card</span>
     </div>
     <div className="powerSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
-      {hiddenSlots(player.cards).map((card, slot) => (
+      {cards.map((card, slot) => (
         <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")}
           disabled={disabled || !card}
           aria-label={`${player.name} slot ${slot + 1}, ${card ? "hidden card" : "empty"}`}
@@ -572,14 +580,13 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
               <div className="overviewPiles">
                 <div data-card-anchor="stock"><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
                 <div data-card-anchor="pile"><small>Main pile</small><Card c={b.top}/></div>
-                <div data-card-anchor="held" data-back={actor?.back}><small>Draw</small><Card c={b.held}/></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
               {actionLabel && <span className="overviewActionNotice" role="status">{actionLabel}</span>}
             </div>
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker}
+            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker} held={p.id===b.actor?b.held:null}
             choose={p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
@@ -772,11 +779,12 @@ export function Table(props: Props) {
     const self = p.id === id,
       can = self && chooseSelf;
     const action = b.last;
-    const pageSize = self && p.cards.length > 4 ? 6 : 4;
+    const cards=visibleCardSlots(p.cards);
+    const pageSize = self && cards.length > 4 ? 6 : 4;
     return (
-      <div data-back={p.back} className={"hand pagedHand" + (self && p.cards.length > 4 ? " wideHand" : "")}>
-        <Paged label="Card slots" perPage={pageSize} focusIndex={b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={p.cards.map((c, i) => {
-          const count = Math.min(pageSize, p.cards.length - Math.floor(i / pageSize) * pageSize);
+      <div data-back={p.back} className={"hand pagedHand" + (self && cards.length > 4 ? " wideHand" : "")}>
+        <Paged label="Card slots" perPage={pageSize} focusIndex={b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={cards.map((c, i) => {
+          const count = Math.min(pageSize, cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
           const chosen = self
             ? (can && own.includes(i)) || (synchronizedMemory && me.chosen && !memorizingNow && !me.until && !!b.memorySelected?.includes(i))

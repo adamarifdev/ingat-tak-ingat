@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rivalPowerDraw, seatedPlayers, hiddenSlots, tableLayout, slotGrid } from "../lib/table-overview";
+import { rivalPowerDraw, seatedPlayers, hiddenSlots, visibleCardSlots, tableLayout, slotGrid } from "../lib/table-overview";
 
 for (let count = 2; count <= 13; count++) {
   test(`${count} players fit around the piles in turn order from every seat`, () => {
@@ -57,4 +57,10 @@ test("every penalty slot fits its seat and the expanded hand, up to a full deck"
       assert.ok((rows * 1.5 - .1) * size <= height);
     }
   }
+});
+
+test("matched temporary slots disappear without renumbering fixed cards",()=>{
+ assert.deepEqual(visibleCardSlots(["?","?","?","?",null]),["?","?","?","?"]);
+ assert.deepEqual(visibleCardSlots(["?",null,"?","?",null,"?",null]),["?",null,"?","?",null,"?"]);
+ assert.deepEqual(visibleCardSlots([null,null,null,null]),[null,null,null,null]);
 });
