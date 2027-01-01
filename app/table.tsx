@@ -975,12 +975,11 @@ export function Table(props: Props) {
             (!using ? (
               <>
                 <button
-                  className="btn light"
-                  disabled={pending || own.length !== 1}
-                  onClick={() => send({ kind: "replace", slots: own })}
+                  className="btn discardAction"
+                  disabled={pending}
+                  onClick={() => send({ kind: "discard" })}
                 >
-                  <Repeat2 />
-                  Replace
+                  Discard
                 </button>
                 <button
                   className="btn light"
@@ -992,10 +991,11 @@ export function Table(props: Props) {
                 </button>
                 <button
                   className="btn light"
-                  disabled={pending}
-                  onClick={() => send({ kind: "discard" })}
+                  disabled={pending || own.length !== 1}
+                  onClick={() => send({ kind: "replace", slots: own })}
                 >
-                  Discard
+                  <Repeat2 />
+                  Replace
                 </button>
                 {powerName && (
                   <button

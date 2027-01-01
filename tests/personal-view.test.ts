@@ -158,3 +158,23 @@ test("the shared table labels the stock Deck and puts the count on the card itse
   assert.match(stock,count===0?/stockFace empty/:/stockFace hiddenCard/);
  }
 });
+
+
+test("held actions appear in Discard, Match, Replace order with distinct discard styling",()=>{
+ const room=start();room.stock.push("3D");
+ act(room,"a",{kind:"draw",source:"stock"},8001);
+ const html=render(room);
+ const discard=html.indexOf('class="btn discardAction"');
+ const match=html.indexOf('Match ',discard);
+ const replace=html.indexOf('Replace',match);
+ assert.ok(discard>=0&&match>discard&&replace>match);
+ assert.match(html,/<button class="btn discardAction"[^>]*>Discard<\/button>/);
+});
+
+test("deck counter cannot inherit anywhere wrapping and expands to fit its digits",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const css=await readFile(new URL("../app/style.css",import.meta.url),"utf8");
+ const rule=css.match(/\.stockFace \.deckRemaining\s*\{([^}]+)\}/)?.[1];
+ assert.ok(rule);
+ for(const declaration of ["width:max-content","white-space:nowrap","overflow-wrap:normal","word-break:normal"])assert.ok(rule.includes(declaration));
+});
