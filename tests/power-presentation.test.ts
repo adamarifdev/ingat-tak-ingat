@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {PowerHand,SwapStage,ReceivedPeekStage} from "../app/table";
+import {PowerHand,SwapStage,ReceivedPeekNotice} from "../app/table";
 import {act,lobby,join,view,tick} from "../lib/engine";
 import {privateEight,sameEight,acknowledgedSwap,receivedSwapPresentation,receivedPeekPresentation,RECEIVED_PEEK_MS,swapFrames,SWAP_TRAVEL_MS,SWAP_PREVIEW_MS,SWAP_SETTLE_MS,SWAP_TOTAL_MS,swapSlotSummary} from "../lib/power-presentation";
 const profile=(id:string)=>({id,name:id,handle:id,avatar:"",ready:true});
@@ -135,12 +135,25 @@ test("the target of an Eight sees only their own masked cards, exact slot and pe
    assert.equal(receivedPeekPresentation(b,target,{...e,powerRank:"7"}),undefined);
    const later={...b,phase:"results" as const,players:b.players.map(p=>({...p,cards:p.cards.map(c=>c?"6H":null)}))};
    const masked=receivedPeekPresentation(later,target,e)!;
-   const markup=renderToStaticMarkup(createElement(ReceivedPeekStage,{peek:masked,done:()=>{}}));
-   assert.match(markup,new RegExp("me peeked at your card "+(slot+1)));
-   assert.match(markup,/Only me can see its value/);
-   assert.equal((markup.match(/data-peeked="true"/g)||[]).length,1);
-   assert.equal((markup.match(/class="card hiddenCard"/g)||[]).length,4);
-   assert.doesNotMatch(markup,/class="card shown|faceArtwork|6H/);
+   assert.ok(masked.player.cards.every(c=>c==="?"||c===null));
+   const markup=renderToStaticMarkup(createElement(ReceivedPeekNotice,{peek:masked,done:()=>{}}));
+   assert.match(markup,new RegExp("me is peeking at your card "+(slot+1)));
+   assert.match(markup,/me is peeking at your card\./);
+   assert.doesNotMatch(markup,/role="dialog"|<svg|class="card shown|faceArtwork|6H/);
    assert.equal(RECEIVED_PEEK_MS,3000);
  }
+});
+
+test("recipient peek uses the original fanned hand and starts its timer after camera return",()=>{
+ const table=readFileSync("app/table.tsx","utf8"),css=readFileSync("app/style.css","utf8");
+ assert.doesNotMatch(table,/ReceivedPeekStage|receivedPeekEye/);
+ assert.match(table,/hand\(receivedPeek\?\.player\?\?me\)/);
+ assert.match(table,/self&&receivedPeek \? c&&"\?"/);
+ assert.match(table,/self&&receivedPeek\?receivedPeek.slot/);
+ assert.match(table,/highlightingPeek&&receivedPeek\?<ReceivedPeekNotice/);
+ assert.match(table,/if\(receivedPeek&&camera.view==="table"\)\{camera.cancelAuto\(\);camera.back\(\);\}/);
+ assert.match(table,/data-received-peek=\{isPeeked\?"true":undefined\}/);
+ assert.match(css,/\.slot\[data-received-peek="true"\]\{translate:0/);
+ assert.match(css,/\.receivedPeekNotice\{[^}]+text-shadow:/);
+ assert.doesNotMatch(css,/receivedPeekStage|receivedPeekEye|receivedPeekHand/);
 });

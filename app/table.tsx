@@ -370,7 +370,9 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
 });
 
 // This is the target's own private notification, not the peeker's reveal.
-export function ReceivedPeekStage({peek,done}:{peek:ReceivedPeek;done:()=>void}){
+// Keep the recipient in the normal hand view. The notice starts its
+// timer only after the camera has finished returning to that hand.
+export function ReceivedPeekNotice({peek,done}:{peek:ReceivedPeek;done:()=>void}){
  const finish=useRef(done);finish.current=done;
  useEffect(()=>{
    const timer=setTimeout(()=>finish.current(),RECEIVED_PEEK_MS);
@@ -378,15 +380,7 @@ export function ReceivedPeekStage({peek,done}:{peek:ReceivedPeek;done:()=>void})
    document.addEventListener("visibilitychange",hidden);
    return()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",hidden);};
  },[peek.eventId]);
- const cards=visibleCardSlots(hiddenSlots(peek.player.cards));
- const {columns,size}=slotGrid(cards.length,2.0,.47);
- return <section className="receivedPeekStage" role="dialog" aria-modal="true" aria-label={peek.actorName+" peeked at your card "+(peek.slot+1)}>
-   <header className="receivedPeekHeading"><Eye size={25}/><h2>{peek.actorName} peeked at your card</h2></header>
-   <div className="receivedPeekHand" data-back={peek.player.back} style={{"--peek-card":size*100+"cqh",gridTemplateColumns:`repeat(${columns},1em)`} as CSSProperties}>
-    {cards.map((c,i)=><div key={i} className="receivedPeekSlot" data-peeked={i===peek.slot} aria-label={"Your card "+(i+1)+(i===peek.slot?", peeked at":"")+(c?", hidden":", empty")}><Card c={c}/>{i===peek.slot&&<span className="receivedPeekEye" aria-hidden="true"><Eye size={19}/></span>}</div>)}
-   </div>
-   <div className="receivedPeekCaption" role="status"><b>Card {peek.slot+1}</b><span>Only {peek.actorName} can see its value.</span></div>
- </section>;
+ return <span className="receivedPeekNotice" role="status" aria-label={peek.actorName+" is peeking at your card "+(peek.slot+1)}>{peek.actorName} is peeking at your card.</span>;
 }
 
 export function SwapStage({me,rival,target,own,choose,confirm,change,cancel,locked,eventId,done,receiving=false}:{
@@ -541,6 +535,10 @@ export function Table(props: Props) {
   useLayoutEffect(()=>{if(motion.wantsTable&&camera.view==="hand"&&!peekLocked&&!activeSwap&&!showSwap&&!document.hidden){camera.open();}},[motion.wantsTable,camera.view,peekLocked,activeSwap,showSwap]);
   const receivedSwap=motion.receivedSwap;
   const receivedPeek=motion.receivedPeek;
+  const highlightingPeek=!!receivedPeek&&camera.view==="hand";
+  useLayoutEffect(()=>{
+    if(receivedPeek&&camera.view==="table"){camera.cancelAuto();camera.back();}
+  },[receivedPeek,camera.view,camera.back]);
   const pending = serverPending || motion.busy || powerSending;
   const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing"||!!activeSwap;
   useEffect(()=>{
@@ -645,13 +643,14 @@ export function Table(props: Props) {
     const pageSize = self && cards.length > 4 ? 6 : 4;
     return (
       <div data-back={p.back} className={"hand pagedHand" + (self && cards.length > 4 ? " wideHand" : "")}>
-        <Paged label="Card slots" perPage={pageSize} focusIndex={b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={cards.map((c, i) => {
+        <Paged label="Card slots" perPage={pageSize} focusIndex={self&&receivedPeek?receivedPeek.slot:b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={cards.map((c, i) => {
           const count = Math.min(pageSize, cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
           const chosen = self
             ? (can && own.includes(i)) || (synchronizedMemory && me.chosen && !memorizingNow && !me.until && !!b.memorySelected?.includes(i))
             : target?.other === p.id && target.slot === i;
-          const shown = synchronizedMemory
+          const isPeeked=!!c&&self&&highlightingPeek&&receivedPeek?.slot===i;
+          const shown = self&&receivedPeek ? c&&"?" : synchronizedMemory
             ? (self && memorizingNow ? b.memoryPreview?.[i] || (c && "?") : c && "?")
             : (remember && now >= me.until) || (b.phase === "peek" && now >= b.deadline)
               ? c && "?"
@@ -664,6 +663,7 @@ export function Table(props: Props) {
             <button
               key={i}
               data-card-anchor={"slot:" + p.id + ":" + i}
+              data-received-peek={isPeeked?"true":undefined}
               className={
                 "slot " +
                 (chosen ? "selected " : "") +
@@ -676,7 +676,8 @@ export function Table(props: Props) {
                 " slot " +
                 (i + 1) +
                 " " +
-                (!shown ? "empty" : shown === "?" ? "hidden" : face(shown))
+                (!shown ? "empty" : shown === "?" ? "hidden" : face(shown)) +
+                (isPeeked ? ", being peeked at" : "")
               }
               aria-pressed={chosen}
               onClick={() => select(i)}
@@ -691,7 +692,7 @@ export function Table(props: Props) {
     );
   }
   const rivals = b.players.filter(p => p.id !== id);
-  const revealedRival = !peekingInPlace && b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
+  const revealedRival = !receivedPeek && !peekingInPlace && b.phase === "peek" && mine && now < b.deadline ? rivals.find(p => p.cards.some(c => c && c !== "?")) : undefined;
   async function commitPower(move:Play){
     if(powerLock.current)return;
     powerLock.current=true;setPowerSending(true);
@@ -745,7 +746,7 @@ export function Table(props: Props) {
         {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
-      <section inert={camera.visible || dealing || showSwap || !!receivedSwap || !!receivedPeek} onClickCapture={e => {
+      <section inert={camera.visible || dealing || showSwap || !!receivedSwap} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held ? " hasHeldControls" : "") + (held && powerName && !using ? " hasPowerControls" : "") + (held && using ? " confirmingPower" : "")}>
         <div className="row between">
@@ -770,7 +771,7 @@ export function Table(props: Props) {
             {remember ? startingMemory ? String(countdown(b.memoryStart!)) : memorizingNow ? "Memorize" : "Ready up" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
           </h2>
           <p>{turnInstruction()}</p>
-          {!remember && <div className="actionSpace">{actionLabel && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
+          {!remember && <div className="actionSpace">{highlightingPeek&&receivedPeek?<ReceivedPeekNotice key={receivedPeek.eventId} peek={receivedPeek} done={motion.finishReceivedPeek}/>:actionLabel && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
         {!remember && motionRivals.length>0 && <div className="motionRivals" aria-hidden="true">{motionRivals.map(p=><div className="motionRival rivalMotionAnchor" data-back={p.back} key={p.id} data-card-anchor={"player:"+p.id}/>)}</div>}
         {!remember && (
@@ -803,7 +804,7 @@ export function Table(props: Props) {
           </div>
         )}
         <article className={"myhand " + (mine ? "active" : "")}>
-          {hand(me)}
+          {hand(receivedPeek?.player??me)}
         </article>
         {revealedRival && (
           <div className="rivalOverlay" role="dialog" aria-label={revealedRival.name + " cards"}>
@@ -945,13 +946,12 @@ export function Table(props: Props) {
           </details>
         )}
       </section>
-      {receivedPeek&&<ReceivedPeekStage key={receivedPeek.eventId} peek={receivedPeek} done={motion.finishReceivedPeek}/>}
       {receivedSwap&&<SwapStage key={"received:"+receivedSwap.eventId} me={receivedSwap.me} rival={receivedSwap.rival} target={receivedSwap.target} own={receivedSwap.own} choose={()=>{}} confirm={()=>{}} change={()=>{}} cancel={()=>{}} locked eventId={receivedSwap.eventId} done={motion.finishReceivedSwap} receiving/>}
       {!receivedSwap&&!receivedPeek&&showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>setOwn([i])} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
       {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
-      {camera.visible && !receivedSwap && !receivedPeek && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
+      {camera.visible && !receivedSwap && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked} publicAction={motion.publicAction}/>}
-      {overviewAllowed && !showSwap && !receivedSwap && !receivedPeek && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}
+      {overviewAllowed && !showSwap && !receivedSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}
         onHand={()=>{if(pending)return;camera.cancelAuto();if(camera.view==="table")camera.back();}}
         onTable={()=>{if(!pending&&camera.view==="hand"){motion.capture();camera.open();}}}/>}
       </div>
