@@ -1048,7 +1048,7 @@ export default function Page() {
             const d=await res.json();if(!res.ok||typeof d.avatar!=="string")throw Error(d.error||"Could not save photo.");
             setMe(old=>old?.id===me.id?{...old,avatar:d.avatar}:old);
             setProfileCard(old=>old?.id===me.id?{...old,avatar:d.avatar}:old);
-            setStats(old=>old.map(p=>p.id===me.id?{...p,avatar:d.avatar}:p));
+            setStats(old=>old.map(p=>p.id===me.id?Object.assign({},p,{avatar:d.avatar}):p));
           }}/>
         ) : page === "My profile" ? (
           panel(
