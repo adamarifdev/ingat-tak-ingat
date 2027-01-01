@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {PowerHand} from "../app/table";
+import {PowerHand,SwapStage} from "../app/table";
 import {act,lobby,join,view,tick} from "../lib/engine";
-import {privateEight,sameEight,acknowledgedSwap,swapFrames,SWAP_TRAVEL_MS} from "../lib/power-presentation";
+import {privateEight,sameEight,acknowledgedSwap,receivedSwapPresentation,swapFrames,SWAP_TRAVEL_MS,RECEIVED_SWAP_PAUSE_MS} from "../lib/power-presentation";
 const profile=(id:string)=>({id,name:id,handle:id,avatar:"",ready:true});
 function room(card:string){
  const r=lobby(profile("me"));join(r,profile("a"));join(r,profile("b"));
@@ -78,4 +78,31 @@ test("in-place peek uses one ordinary full-size card as the grid item, with no n
  assert.match(css,/@keyframes flip\s*\{\s*from\s*\{\s*transform:\s*rotateY\(90deg\)/);
  assert.doesNotMatch(css,/peekFaceAppear/);
  assert.doesNotMatch(css,/privatePeekFlip|privatePeekBack|privatePeekFace/);
+});
+
+test("only the confirmed swap recipient gets the mirrored, locked two-hand presentation",()=>{
+ for(const [target,slot,own] of [["a",3,0],["b",1,2]] as const){
+   const r=room("JH");
+   assert.equal(receivedSwapPresentation(view(r,target,1100),target,r.last!),undefined);
+   act(r,"me",{kind:"power",other:target,slot,slots:[own]},1200);
+   const b=view(r,target,1200),e=r.last!;
+   const s=receivedSwapPresentation(b,target,e)!;
+   assert.equal(s.me.id,target);assert.equal(s.rival.id,"me");
+   assert.equal(s.own,slot);assert.equal(s.target,own);
+   assert.equal(receivedSwapPresentation(view(r,"me",1200),"me",e),undefined);
+   const observer=target==="a"?"b":"a";
+   assert.equal(receivedSwapPresentation(view(r,observer,1200),observer,e),undefined);
+   assert.equal(receivedSwapPresentation(b,target,{...e,index:99}),undefined);
+   const markup=renderToStaticMarkup(createElement(SwapStage,{me:s.me,rival:s.rival,target:s.target,own:s.own,choose:()=>{},confirm:()=>{},change:()=>{},cancel:()=>{},locked:true,eventId:s.eventId,done:()=>{},receiving:true}));
+   assert.match(markup,/me is swapping with you/);
+   assert.equal((markup.match(/data-swap-selected="true"/g)||[]).length,2);
+   assert.equal((markup.match(/<button[^>]+disabled=""/g)||[]).length,8);
+   assert.doesNotMatch(markup,/Change target|Discard &amp; swap|Cancel|class="card shown/);
+   // Final snapshots can legitimately reveal scores and faces; the swap
+   // presentation must still never mount any face.
+   const final={...b,phase:"results" as const,players:b.players.map(p=>({...p,cards:p.cards.map(c=>c?"QH":null)}))};
+   const last=receivedSwapPresentation(final,target,e)!;
+   assert.ok([last.me,last.rival].every(p=>p.cards.every(c=>c==="?"||c===null)));
+   assert.ok(RECEIVED_SWAP_PAUSE_MS>=250);
+ }
 });

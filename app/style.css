@@ -2344,3 +2344,9 @@ header .brand img {flex:none;}
  .overviewActionSeat .seatPlate{outline:2px solid #e7c77f;outline-offset:2px;box-shadow:0 0 14px #e7c75d55}
  .overviewActionSeat .seatDetails b{color:#f1d49a}
 }
+
+@media(orientation:landscape){
+ .swapStage[data-receiving="true"] .swapHeader{display:flex;justify-content:center;min-height:34px}
+ .swapStage[data-receiving="true"] .swapHeader>b{max-width:100%;text-align:center}
+ .receivedSwapStatus{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gold);font-size:clamp(13px,3.8dvh,19px);font-weight:650;min-height:40px}
+}

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,nextMotionEvent} from "../lib/card-motion";
+import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent} from "../lib/card-motion";
 test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
  const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
  assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
@@ -97,4 +97,13 @@ test("unseen spectator actions keep the table mounted until played, even on a fi
  assert.equal(waitingPublicMotion([swap],new Set(),"a"),false);
  assert.equal(waitingPublicMotion([swap],new Set(["last-swap"]),"b"),false);
  assert.equal(waitingPublicMotion([{kind:"draw",actor:"a",source:"stock",id:"stock"}],new Set(),"b"),false);
+});
+
+test("recipient stays on dedicated swap view while spectators route to the table",()=>{
+ const swap={kind:"swap",actor:"a",target:"b",index:2,slots:[1],id:"s"};
+ assert.equal(needsPublicTable(swap,"a"),false);
+ assert.equal(needsPublicTable(swap,"b"),false);
+ assert.equal(needsPublicTable(swap,"c"),true);
+ assert.equal(needsPublicTable({kind:"draw",source:"pile",actor:"a"},"b"),true);
+ assert.equal(needsPublicTable({kind:"draw",source:"stock",actor:"a"},"b"),false);
 });

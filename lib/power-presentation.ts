@@ -18,7 +18,20 @@ export function acknowledgedSwap(b:Board,self:string,intent:SwapIntent|undefined
  const candidates=previous>=0?events.slice(previous+1):b.last&&b.last.id!==intent.after?[b.last]:[];
  return candidates.find(e=>e.id&&e.kind==="swap"&&e.actor===self&&e.target===intent.other&&e.index===intent.slot&&e.slots?.length===1&&e.slots[0]===intent.own);
 }
+export type ReceivedSwap={gameId:string;eventId:string;me:Board["players"][number];rival:Board["players"][number];own:number;target:number};
+// Only the recipient gets this presentation. Freeze the two hands with
+// all faces masked, including when a swap immediately ends the game.
+export function receivedSwapPresentation(board:Board,self:string,event:TableEvent):ReceivedSwap|undefined{
+ if(event.kind!=="swap"||!event.id||event.target!==self||event.actor===self||event.slots?.length!==1||!Number.isInteger(event.index)||!Number.isInteger(event.slots[0]))return;
+ const own=event.index!,target=event.slots[0];
+ if(own<0||target<0)return;
+ const me=board.players.find(p=>p.id===self),rival=board.players.find(p=>p.id===event.actor);
+ if(!me?.cards[own]||!rival?.cards[target])return;
+ const masked=(player:typeof me)=>({...player,cards:player.cards.map(c=>c?"?":null)});
+ return {gameId:board.gameId,eventId:event.id,me:masked(me),rival:masked(rival),own,target};
+}
 export const SWAP_TRAVEL_MS=900;
+export const RECEIVED_SWAP_PAUSE_MS=300;
 export function swapFrames(dx:number,dy:number,scaleX:number,scaleY:number,side:number):Keyframe[]{
  return [{transform:"translate3d(0,0,0) scale(1)"},
  {transform:`translate3d(${dx*.5+side*30}px,${dy*.5}px,0) rotate(${side*7}deg) scale(${(1+scaleX)/2},${(1+scaleY)/2})`,offset:.5},

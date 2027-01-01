@@ -3,7 +3,8 @@ import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
-import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, nextMotionEvent, type MotionPoint } from "../lib/card-motion";
+import {receivedSwapPresentation,type ReceivedSwap} from "../lib/power-presentation";
+import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
   const self = e.actor === id;
@@ -116,8 +117,12 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
  const [cycle,setCycle]=useState(0);
  const [busy,setBusy]=useState(false);
  const [publicAction,setPublicAction]=useState<TableEvent>();
+ const [receivedSwap,setReceivedSwap]=useState<ReceivedSwap>();
+ const receiving=receivedSwap?.gameId===b.gameId?receivedSwap:undefined;
+ const finishReceivedSwap=()=>{setReceivedSwap(undefined);setBusy(false);setCycle(n=>n+1);};
  const queuedPublic=sharedPresentation&&game.current===b.gameId&&waitingPublicMotion(b.events||[],seen.current,id);
- const wantsTable=queuedPublic&&view!=="table"&&!busy;
+ const nextPublic=(b.events||[]).find(e=>e.id&&!seen.current.has(e.id)&&publicTableAction(e));
+ const wantsTable=queuedPublic&&view!=="table"&&!busy&&!receiving&&needsPublicTable(nextPublic,id);
  const generation=useRef(0);
  function stop(){generation.current++;active.current.forEach(a=>a.cancel());active.current=[];}
  function capture(){if(scene.current&&(view==="hand"||view==="table"))previous.current=readAnchors(scene.current,view==="table");}
@@ -125,6 +130,10 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    const events=b.events||[],freshGame=game.current!==b.gameId,changedMode=mode.current!==view;
    if(freshGame){seen.current.clear();game.current=b.gameId;events.forEach(e=>{if(e.id)seen.current.add(e.id);});}
    mode.current=view;
+   // The dedicated recipient animation owns presentation until it settles.
+   // Other incoming public events remain queued rather than interrupting it.
+   if(receiving&&!document.hidden&&!freshGame)return;
+   if(receivedSwap&&!receiving)setReceivedSwap(undefined);
    const pending=events.filter(e=>e.id&&!seen.current.has(e.id));
    // During a camera transition, defer new events to the settled view.
    if(view==="opening"||view==="closing"){stop();setBusy(false);previous.current=new Map();return;}
@@ -136,11 +145,11 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(!enabled||!root||(!["draw","held","peek"].includes(b.phase)&&!finalPublic)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
      if(active.current.length&&b.phase==="results"&&!freshGame&&!document.hidden)return;
      events.forEach(e=>{if(e.id)seen.current.add(e.id);});
-     stop();setBusy(false);setPublicAction(undefined);previous.current=new Map();previousBoard.current=b;if(queuedPublic)setCycle(n=>n+1);return;
+     stop();setBusy(false);setPublicAction(undefined);setReceivedSwap(undefined);previous.current=new Map();previousBoard.current=b;if(queuedPublic)setCycle(n=>n+1);return;
    }
    // Don't consume a public spectator event in the personal hand view.
    // Wait for the camera to settle, then measure the real table slots.
-   if(sharedPresentation&&view==="hand"&&pending.some(e=>e.actor!==id&&publicTableAction(e)))return;
+   if(sharedPresentation&&view==="hand"&&needsPublicTable(pending.find(publicTableAction),id))return;
    const prior=previousBoard.current;previousBoard.current=b;
    const current=readAnchors(root,view==="table"),old=changedMode||!previous.current.size?current:previous.current;
    previous.current=current;
@@ -156,6 +165,10 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(seen.current.size>500){const ids=new Set(events.map(event=>event.id));seen.current=new Set([...seen.current].filter(key=>ids.has(key)));}
    const more=consumed<pending.length-1;
    if(e.id===handledEvent){setPublicAction(undefined);if(more)setCycle(n=>n+1);return;}
+   if(sharedPresentation){
+     const stage=receivedSwapPresentation(b,id,e)||(prior.gameId===b.gameId?receivedSwapPresentation(prior,id,e):undefined);
+     if(stage){setPublicAction(undefined);setReceivedSwap(stage);setBusy(true);return;}
+   }
    setPublicAction(publicTableAction(e)?e:undefined);
    const lookup=(key:string,source:boolean)=>{
      if(key.startsWith("compare:")){
@@ -253,13 +266,13 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        if(generation.current===ticket){active.current=[];setBusy(false);setPublicAction(undefined);setCycle(n=>n+1);}
      });
    }else{setPublicAction(undefined);if(more)setCycle(n=>n+1);}
- },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle,handledEvent,sharedPresentation]);
+ },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle,handledEvent,sharedPresentation,receiving]);
  useLayoutEffect(()=>{
-   function cancel(){stop();setBusy(false);setPublicAction(undefined);capture();setCycle(n=>n+1);}
+   function cancel(){stop();setBusy(false);setPublicAction(undefined);setReceivedSwap(undefined);capture();setCycle(n=>n+1);}
    window.addEventListener("resize",cancel);document.addEventListener("visibilitychange",cancel);
    return()=>{window.removeEventListener("resize",cancel);document.removeEventListener("visibilitychange",cancel);};
  },[view]);
  useLayoutEffect(()=>()=>{stop();},[]);
  // Keep the table mounted even when the final swap immediately scores the game.
- return {busy:busy||queuedPublic,capture,wantsTable,publicAction};
+ return {busy:busy||queuedPublic||!!receiving,capture,wantsTable,publicAction,receivedSwap:receiving,finishReceivedSwap};
 }

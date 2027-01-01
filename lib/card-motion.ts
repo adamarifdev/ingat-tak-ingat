@@ -6,6 +6,9 @@ export function publicTableAction(e:TableEvent){return e.kind==="swap"||(e.kind=
 export function waitingPublicMotion(events:TableEvent[],seen:ReadonlySet<string>,viewer:string){
  return events.some(e=>!!e.id&&!seen.has(e.id)&&e.actor!==viewer&&publicTableAction(e));
 }
+export function needsPublicTable(event:TableEvent|undefined,viewer:string){
+ return !!event&&event.actor!==viewer&&publicTableAction(event)&&!(event.kind==="swap"&&event.target===viewer);
+}
 export function nextMotionEvent(events:TableEvent[],shared:boolean){
  return shared?(events.find(publicTableAction)||events.at(-1)):events.at(-1);
 }
