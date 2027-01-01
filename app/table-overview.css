@@ -79,11 +79,11 @@
   }
   .tableOverview .overviewCenter {
     width: min(33cqw, 75cqh);
-    height: 44cqh;
+    height: 48cqh;
     z-index: 1;
     gap: 0;
     align-items: center;
-    grid-template-rows: 7cqh 28cqh 9cqh;
+    grid-template-rows: 7cqh 32cqh 9cqh;
     font-size: clamp(10px, 3.5cqh, 17px);
     color: #fbf5e8;
     text-shadow: 0 1px 3px #061a15;
@@ -108,7 +108,7 @@
   }
   .tableOverview .overviewPiles > div {
     gap: 1cqh;
-    width: 14cqh;
+    width: 16.1cqh;
   }
   .tableOverview .overviewPiles small {
     font-size: clamp(10px, 3.7cqh, 19px);
@@ -117,7 +117,7 @@
     color: #f5f0df;
   }
   .tableOverview .overviewPiles .card {
-    font-size: 14cqh;
+    font-size: 16.1cqh;
   }
   .tableOverview .overviewPiles .pileStack {
     --pile-depth-room: 3.1cqh;
@@ -286,7 +286,7 @@
      Keep its geometry measurable even when empty for outgoing/incoming flights. */
   .tableOverview .overviewPiles > .overviewDraw {
     position: absolute;
-    left: calc(100% + 5.5cqh);
+    left: calc(100% + 3.4cqh);
     top: 0;
     width: 15cqh;
     gap: 1cqh;
