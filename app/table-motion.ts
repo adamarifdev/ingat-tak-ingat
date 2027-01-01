@@ -71,7 +71,7 @@ function art(card:string){
  if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
  return node;
 }
-function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false,waitVisible=false,prominent=false,arc?:number){
+function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false,waitVisible=false,prominent=false,arc?:number,revealDelay=0){
  const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
  // Flights are portalled to body, outside the destination seat's CSS scope.
  if(card==="?"||reveal==="?"){
@@ -89,7 +89,7 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  const release=hideLanding(land?(landing||to):undefined);
  const waiting=waitVisible?delay:0;
  const pre=waiting+(departFlip?flipMs:0);
- const total=pre+duration+(reveal?flipMs:0)+hold;
+ const total=pre+duration+(reveal?revealDelay+flipMs:0)+hold;
  const emphasis=prominent?{minWidth:Math.min(76,window.innerHeight*.20),arc}:undefined;
  const frames:Keyframe[]=[{transform:flightTransform(from,to,0,emphasis),opacity:1,offset:0}];
  if(pre)frames.push({transform:flightTransform(from,to,0),opacity:1,offset:pre/total});
@@ -104,7 +104,7 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  const animation=node.animate(frames,{duration:total,delay:waitVisible?0:delay,easing:"linear",fill:"forwards"});
  // The back turns into the authorized face only at landing.
  let flip:Animation|undefined;
- if(flipped)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:flipMs,delay:delay+(departFlip?0:duration),fill:"forwards",easing:"cubic-bezier(.42,0,.25,1)"});
+ if(flipped)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:flipMs,delay:delay+(departFlip?0:duration+revealDelay),fill:"forwards",easing:"cubic-bezier(.42,0,.25,1)"});
  let settled=false;
  const cleanup=()=>{if(settled)return;settled=true;flip?.cancel();node.remove();release();};
  animation.onfinish=animation.oncancel=cleanup;
@@ -198,11 +198,13 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      return fallback?current.get(fallback)||(source?old.get(fallback):undefined):undefined;
    };
    const priorHeld=prior.gameId===b.gameId&&prior.actor===e.actor?prior.held:undefined;
-   const moves=motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor,priorHeld);
+   const privateReplacement=e.kind==="replace"&&e.actor===id&&view==="hand";
+   const moves=motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor,priorHeld,privateReplacement);
+   let elapsedAfterLanding=0;
    // Keep the previous public discard visible beneath incoming flights.
    // A hidden stock draw never supplies a face to spectators.
    const pile=current.get("pile");
-   const arrival=(m:typeof moves[number])=>m.delay+m.duration+((m.departFlip||m.reveal)?m.flipMs||150:0)+(m.hold||0);
+   const arrival=(m:typeof moves[number])=>m.delay+m.duration+((m.departFlip||m.reveal)?m.flipMs||150:0)+(m.hold||0)+(m.revealDelay||0);
    const arrivals=moves.filter(m=>m.to==="pile").sort((a,b)=>arrival(a)-arrival(b));
    if(pile&&arrivals.length){
      const first=arrival(arrivals[0]);
@@ -241,7 +243,10 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      // A removed fifth card may no longer exist in the new layout. Reveal
      // at its pre-action rectangle, not at a neighboring surviving slot.
      const end=move.from===move.to?from:to;
-     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible,move.prominent,move.arc));
+     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible,move.prominent,move.arc,move.revealDelay));
+     // Only count a real private replacement flight. Its face stays visible
+     // for 1.5s after landing, then the flip consumes part of the 2s beat.
+     if(privateReplacement&&move.from==="held"&&move.reveal==="?"&&move.revealDelay)elapsedAfterLanding=move.revealDelay+(move.flipMs||150);
    }
    // If a temporary slot disappears or penalties expand a seat, glide
    // surviving cards to their new rectangles instead of snapping the layout.
@@ -282,7 +287,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
          landingPause.current=undefined;
          setBusy(false);setPublicAction(undefined);setCycle(n=>n+1);
        };
-       const pause=postLandingPauseMs(e,id,view);
+       const pause=postLandingPauseMs(e,id,view,elapsedAfterLanding);
        // The existing flights have finished and their real landing slots
        // are restored. Keep busy true only for the local presentation beat,
        // so neither automatic camera path interrupts the settled hand.

@@ -1,6 +1,6 @@
 import type {TableEvent} from "./engine";
 import {isReceivedEight} from "./power-presentation";
-export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;hold?:number;departFlip?:string;waitVisible?:boolean;prominent?:boolean;arc?:number};
+export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;revealDelay?:number;hold?:number;departFlip?:string;waitVisible?:boolean;prominent?:boolean;arc?:number};
 // Public actions are safe to replay from the event stream, even when a
 // later snapshot has already advanced the turn.
 export function publicTableAction(e:TableEvent){return e.kind==="swap"||(e.kind==="draw"&&e.source==="pile");}
@@ -14,13 +14,14 @@ export function nextMotionEvent(events:TableEvent[],shared:boolean,viewer?:strin
  return shared?(events.find(e=>publicTableAction(e)||!!viewer&&isReceivedEight(e,viewer))||events.at(-1)):events.at(-1);
 }
 // Let the player see the final landed card before the camera zooms out.
-export const HAND_LANDING_PAUSE_MS=1200;
-export function postLandingPauseMs(event:TableEvent,viewer:string,view:string){
- return view==="hand"&&event.actor===viewer&&(event.kind==="replace"||event.kind==="discard")?HAND_LANDING_PAUSE_MS:0;
+export const HAND_LANDING_PAUSE_MS=2000;
+export const REPLACEMENT_FACE_HOLD_MS=1500;
+export function postLandingPauseMs(event:TableEvent,viewer:string,view:string,elapsedAfterLanding=0){
+ return view==="hand"&&event.actor===viewer&&(event.kind==="replace"||event.kind==="discard")?Math.max(0,HAND_LANDING_PAUSE_MS-elapsedAfterLanding):0;
 }
 export const handSlot=(player:string,i:number)=>"slot:"+player+":"+i;
 // Explicit logical routes. No center-screen or invented hand positions.
-export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:boolean,priorHeld?:string|null):Flight[]{
+export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:boolean,priorHeld?:string|null,privateHandReplacement=false):Flight[]{
  const out:Flight[]=[];
  const add=(from:string,to:string,card="?",delay=0,duration=460,land=true,reveal?:string)=>out.push({from,to,card,delay,duration,land,reveal});
  const cards=e.publicCards||[], slots=e.slots||[], own=(i:number)=>handSlot(e.actor,i);
@@ -38,7 +39,7 @@ export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:bool
    // The old card turns over at its original position and travels to the
    // discard pile. The replacement moves from the drawn card's actual place.
    out.push({from:own(slots[0]),to:"pile",card:"?",departFlip:cards[0],flipMs:220,delay:0,duration:470,land:true});
-   out.push({from:"held",to:own(slots[0]),card:heldFace||"?",reveal:heldFace?"?":undefined,flipMs:180,delay:235,duration:480,land:true,waitVisible:true});
+   out.push({from:"held",to:own(slots[0]),card:heldFace||"?",reveal:heldFace?"?":undefined,flipMs:180,revealDelay:privateHandReplacement&&heldFace?REPLACEMENT_FACE_HOLD_MS:0,delay:235,duration:480,land:true,waitVisible:true});
  }else if(e.kind==="match"||e.kind==="miss"){
    if(!slots.length)return out;
    if(e.direct){

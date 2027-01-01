@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent,postLandingPauseMs,HAND_LANDING_PAUSE_MS} from "../lib/card-motion";
+import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent,postLandingPauseMs,HAND_LANDING_PAUSE_MS,REPLACEMENT_FACE_HOLD_MS} from "../lib/card-motion";
 test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
  const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
  assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
@@ -119,14 +119,36 @@ test("targeted Eight notifications are queued even when a later event arrives, w
  assert.equal(needsPublicTable(peek,"b"),false);
 });
 
-test("only the acting player's replace and discard get a 1.2-second settled hand pause",()=>{
- assert.equal(HAND_LANDING_PAUSE_MS,1200);
+test("only the acting player's replace and discard get a two-second settled hand pause",()=>{
+ assert.equal(HAND_LANDING_PAUSE_MS,2000);
  for(const kind of ["replace","discard"]){
    const e={kind,actor:"a"};
-   assert.equal(postLandingPauseMs(e,"a","hand"),1200);
+   assert.equal(postLandingPauseMs(e,"a","hand"),2000);
    assert.equal(postLandingPauseMs(e,"b","hand"),0);
    for(const view of ["table","opening","closing"])assert.equal(postLandingPauseMs(e,"a",view),0);
  }
  for(const kind of ["draw","king","peek","swap","match","miss","knock"])
    assert.equal(postLandingPauseMs({kind,actor:"a"},"a","hand"),0);
+});
+
+test("private replacement stays face-up for 1.5 seconds after landing, flips, then zooms at 2 seconds total",()=>{
+ const e={kind:"replace",actor:"a",slots:[2],publicCards:["9H"]};
+ const [outgoing,incoming]=motionFlights(e,null,false,"3D",true);
+ assert.equal(incoming.card,"3D");
+ assert.equal(incoming.reveal,"?");
+ assert.equal(incoming.revealDelay,1500);
+ assert.equal(REPLACEMENT_FACE_HOLD_MS,1500);
+ assert.equal(incoming.duration,480);
+ assert.equal(outgoing.duration,470);
+ const flip=incoming.flipMs!;
+ const remaining=postLandingPauseMs(e,"a","hand",incoming.revealDelay!+flip);
+ assert.equal(remaining,320);
+ assert.equal(incoming.revealDelay!+flip+remaining,2000);
+ // Never add a private face hold to the public table animation or an
+ // unknown card. No additional reveal can be inferred from a hidden draw.
+ const spectator=motionFlights(e,null,false,"?",false)[1];
+ assert.equal(spectator.card,"?");assert.equal(spectator.reveal,undefined);assert.equal(spectator.revealDelay,0);
+ assert.equal(motionFlights(e,null,false,"3D")[1].revealDelay,0);
+ assert.equal(motionFlights(e,null,false,"?",true)[1].revealDelay,0);
+ assert.equal(postLandingPauseMs(e,"b","hand",1680),0);
 });
