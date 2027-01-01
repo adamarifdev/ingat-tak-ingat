@@ -407,7 +407,7 @@ test("direct match is unavailable on empty piles, out of turn, in bonus King dra
  for(const slots of [[],[0,0],[1],[9],[-1]]){const before=JSON.stringify(r);assert.throws(()=>move(r,{kind:"match",slots}));assert.equal(JSON.stringify(r),before);}
  assert.throws(()=>move(r,{kind:"match",slots:[0]},"b"));
  r.last={kind:"king",actor:"a"};assert.throws(()=>move(r,{kind:"match",slots:[0]}));
- r.last=null;move(r,{kind:"match",slots:[0]});assert.equal(r.phase,"draw");assert.equal(r.turn,1);assert.equal(r.last?.powerRank,undefined);
+ r.last=null;move(r,{kind:"match",slots:[0]});assert.equal(r.phase,"draw");assert.equal(r.turn,1);assert.equal(view(r,"b",1001).last?.powerRank,undefined);
 });
 test("direct matches support Jokers, empty-hand wins, and penalties with an exhausted deck",()=>{
  const r=game();r.pile=["X1"];r.players[0].cards=[null,"X2",null,null];
