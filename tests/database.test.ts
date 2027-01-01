@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -297,5 +297,24 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec("reset role");
   await signup();
   await assert.rejects(signup(),/registration unavailable/);
+  // Inactivity cleanup uses real server presence and never writes history.
+  await db.exec("reset role");
+  const ledgerBefore=(await db.query("select count(*) n from iti.ledger")).rows[0];
+  for(const [i,phase,age,seated] of [[1,"lobby",31,true],[2,"draw",121,true],[3,"results",16,true],[4,"lobby",6,false],[5,"draw",1,true],[6,"lobby",29,true],[7,"results",14,true],[8,"draw",119,true],[9,"lobby",4,false]] as const){
+    const code="8"+String(i).padStart(3,"0");
+    const room=(await db.query<{id:string}>("insert into iti.rooms(code,body,touched) values($1,$2,now()-make_interval(mins=>$3)) returning id",[code,JSON.stringify({phase}),age])).rows[0].id;
+    await db.query("insert into public.iti_changes values($1,1)",[room]);
+    if(seated){const player=randomUUID();
+      await db.exec("alter table auth.users disable trigger iti_authorize_signup");
+      await db.query("insert into auth.users(id) values($1)",[player]);
+      await db.exec("alter table auth.users enable trigger iti_authorize_signup");
+      await db.query("insert into iti.profiles(id,handle) values($1,$2)",[player,"cleanup"+i]);
+      await db.query("insert into iti.seats(player,room,seen) values($1,$2,now()-make_interval(mins=>$3))",[player,room,age]);
+    }
+  }
+  assert.equal((await db.query<{n:number}>("select iti.cleanup_parties() n")).rows[0].n,4);
+  assert.deepEqual((await db.query("select code from iti.rooms order by code")).rows.map((x:any)=>x.code),["8005","8006","8007","8008","8009"]);
+  assert.deepEqual((await db.query("select count(*) n from iti.ledger")).rows[0],ledgerBefore);
+  assert.equal((await db.query("select count(*)::int n from public.iti_changes")).rows[0].n,5);
   await db.close();
 });
