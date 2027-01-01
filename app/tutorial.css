@@ -334,6 +334,9 @@ main.learning .decor:after {
   width: 22px;
   height: 22px;
 }
+.learnRotate {
+  display: none;
+}
 .learnScene .learnTable {
   position: absolute;
   inset: 0;
@@ -510,31 +513,26 @@ main.learning .decor:after {
   font-size: 1.2em;
 }
 @media (orientation: portrait) {
-  .learnTop {font-size:14px;gap:7px;height:48px;}
-  .learnTop div {gap:2px;}
-  .learnTop i {width:7px;}
-  .learnGame .learnTop .ghost {padding:0 4px;}
-  .learnStage {grid-template-rows:22% minmax(0,1fr) 16%;}
-  .learnStage[data-side="left"]:not([data-wide]) .learnPrompt,.learnStage[data-side="right"] .learnPrompt {padding:0;}
-  .learnPersonal {grid-template-columns:100%;grid-template-rows:1fr 1fr;}
-  .learnScene .myhand.learnHand {--size:min(19cqw,20cqh,110px);}
-  .learnScene .learnHand[data-count="5"] {--size:min(16cqw,20cqh,95px);}
-  .learnStage[data-wide] .myhand.learnHand {grid-row:1/-1;--size:min(19cqw,23cqh,110px);}
-  .learnGame .learnPiles .card {font-size:min(20cqw,18cqh,100px);}
-  .learnGame .learnPiles button>span:last-child,.learnSlot small {font-size:12px;margin-top:7px;}
-  .learnStage[data-spot="button"]:not([data-wide]) .learnActions {padding:0;}
-  .learnGame .learnActions .btn {font-size:16px;padding-inline:14px;}
-  .learnTable .overviewSurface {inset:4% 2%;}
-  .learnTable .seatSlots .card {font-size:min(16cqw,12cqh);}
-  .learnGame .learnSeat .card {font-size:min(18cqw,16cqh);}
-  .learnPersonal[data-swap] {grid-template-columns:100%;grid-template-rows:1fr auto 1fr;}
-  .learnPersonal[data-swap] .learnHand {--size:min(17cqw,14cqh,100px);}
-  .learnPersonal[data-swap] .learnPiles {grid-column:1;grid-row:3;}
-  .learnPersonal[data-swap] .learnPiles .card {font-size:min(17cqw,14cqh,100px);}
-  .learnGame .learnSwap {grid-column:1;grid-row:2;}
-  .learnScores {flex-direction:column;align-items:center;gap:14px;}
-  .learnScores .card {font-size:min(17cqw,13cqh);}
-  .learnValues {grid-template-columns:1fr;font-size:17px;}
+  .learnGame .learnStage {
+    display: none;
+  }
+  .learnRotate {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+  .learnRotate svg {
+    width: 55px;
+    height: 55px;
+    color: var(--golden);
+  }
+  .learnValues {
+    grid-template-columns: 1fr;
+    font-size: 17px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .learnPrompt strong,

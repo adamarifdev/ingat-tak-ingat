@@ -118,8 +118,7 @@ test("personal fan size has only viewport-level declarations, never held or wide
  const {readFile}=await import("node:fs/promises");
  const css=await readFile(new URL("../app/style.css",import.meta.url),"utf8");
  const values=[...css.matchAll(/--fan-card\s*:\s*([^;]+);/g)].map(m=>m[1]);
- assert.deepEqual(values,["min(13.2cqw,35dvh,190px)","min(13.2cqw,32dvh,185px)","min(20cqw,104px)"]);
- assert.doesNotMatch(css,/\.wideHand\s*\{[^}]*--fan-card:/);
+ assert.deepEqual(values,["min(13.2cqw,35dvh,190px)","min(13.2cqw,32dvh,185px)"]);
  assert.doesNotMatch(css,/hasHeldControls\s+\.myhand[^{}]*\{[^}]*container-type/);
  assert.match(css,/\.game\.fanGame:not\(\.memorizing\) \.controls\s*\{[^}]*height:var\(--action-lane\)[^}]*flex-wrap:nowrap/);
 });

@@ -45,6 +45,7 @@
 .overviewHeader > span:has(.testTools) { padding-right: 0; }
 .testTools:hover { filter: brightness(1.18); }
 .game.fanGame > .row .testTools:is(:hover, :active) { transform: translateX(-50%); }
+.rotateNotice .ghost { margin: .7em auto; }
 .testSizes button { white-space: nowrap; padding-inline: .15em; }
 
 .rivalPowerTools{margin-top:.75em;display:grid;gap:.25em}

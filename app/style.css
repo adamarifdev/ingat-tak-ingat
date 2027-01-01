@@ -791,6 +791,17 @@ details {
     transition: none !important;
   }
 }
+.rotateNotice {
+  display: none;
+  text-align: center;
+  max-width: 360px;
+}
+.rotateNotice svg {
+  width: 54px;
+  height: 54px;
+  color: var(--gold);
+  margin: 0 auto 20px;
+}
 .flipSlot {
   display: block;
 }
@@ -808,6 +819,14 @@ details {
 }
 .results .hand {
   row-gap: 30px;
+}
+@media (orientation: portrait) {
+  .rotateNotice {
+    display: block;
+  }
+  .matchScene, .game {
+    display: none;
+  }
 }
 @media (orientation: landscape) and (max-height: 750px),
   (orientation: landscape) and (pointer: coarse) {
@@ -1131,7 +1150,7 @@ main > header { margin: 0 auto; }
 .game .drawArea .card { margin:auto; flex:none; }
 .game .actionSpace { min-height:26px; display:flex; align-items:center; justify-content:center; }
 .game .actionNotice { font-size:12px; padding:3px 8px; }
-@media all {
+@media (orientation:landscape) {
   .game:not(.memorizing) {
     display:grid; width:100%; max-width:1220px;
     grid-template-columns:minmax(0,31%) minmax(0,16%) minmax(0,1fr);
@@ -1183,7 +1202,7 @@ main > header { margin: 0 auto; }
 }
 
 /* Fanned hand: landscape-first, compact player HUD and no extra assets. */
-@media all {
+@media (orientation: landscape) {
   .game.fanGame, .game.fanGame:not(.memorizing) {
     
     --table-card: min(7.2cqw, 15dvh, 86px);
@@ -1288,7 +1307,7 @@ main > header { margin: 0 auto; }
 @media (orientation: landscape) and (max-height: 520px) { .gameUpdate { font-size: 10px; padding: 1px 6px; } .gameUpdate .btn { min-height: 28px; padding: 4px 10px; font-size: 11px; } }
 
 /* A lightweight full-table view; all hands use the same existing CSS cards. */
-@media all {
+@media (orientation: landscape) {
   .gameMetaActions { display:flex; align-items:center; gap:5px; margin-left:auto; }
   .game.fanGame > .row .gameMetaActions .ghost { margin:0; padding:4px 6px; }
   .tableViewToggle { border:1px solid #ffcb5675; background:#0a4a3d; color:var(--gold); border-radius:99px; padding:4px 9px; gap:4px; white-space:nowrap; font-size:clamp(10px,1.4vw,14px); }
@@ -1469,7 +1488,7 @@ main > header { margin: 0 auto; }
 
 /* Keep the two draw piles in the lower-right of the personal hand view.
    Table overview and the drawn-card slot keep their existing sizes. */
-@media all {
+@media (orientation: landscape) {
   .game.fanGame:not(.memorizing) {
     
     grid-template-columns: minmax(0, 17%) minmax(0, 1fr) minmax(0, 23%);
@@ -1543,7 +1562,7 @@ main > header { margin: 0 auto; }
 }
 
 /* Penalty cards should overlap rather than shrink the hand. */
-@media all {
+@media (orientation:landscape) {
 
 
  .game.fanGame .myhand .hand .slot { flex:0 0 auto; }
@@ -1669,7 +1688,7 @@ main > header { margin: 0 auto; }
 }
 .game.fanGame .drawArea .card { outline:none; }
 .game.fanGame .drawArea .jokerFace .jokerCorner { font-size:.108em; }
-@media all {
+@media (orientation:landscape) {
   .game.fanGame .drawArea,
   .game.fanGame .drawArea.powerDraw {
     width:100%; max-width:none; justify-self:center;
@@ -1705,7 +1724,7 @@ main > header { margin: 0 auto; }
 .game.fanGame .piles button:focus-visible {
   outline:2px solid var(--gold);outline-offset:4px;border-radius:8px;
 }
-@media all {
+@media (orientation:landscape) {
   .game.fanGame:not(.memorizing) .piles {
     --pile-card:min(10.4cqw,23dvh,126px);
     max-width:280px; gap:clamp(5px,1cqw,12px);
@@ -1765,7 +1784,7 @@ input,select,textarea {background:#142e25;border-radius:8px;}
 .cinematicResults .resultHero h2 {text-shadow:none;}
 .cinematicResults .resultHero > svg {filter:none;}
 .cinematicResults .resultDare {background:#e1c892;border:1px solid #c7ad78;box-shadow:none;}
-@media all {
+@media (orientation:landscape) {
  .game.fanGame,.game.fanGame:not(.memorizing) {background:none;}
  .game.fanGame .turnPanel {width:min(100%,360px);background:transparent;border:0;border-radius:0;box-shadow:none;padding:3px 8px;}
  .game.fanGame .turnPanel h2 {font-size:clamp(18px,5.1dvh,34px);font-weight:650;letter-spacing:-.035em;}
@@ -1934,7 +1953,7 @@ header .brand img {flex:none;}
 .routedFlight .flightFace.flyingBack b {display:grid;place-items:center;width:31%;aspect-ratio:1;transform:rotate(45deg);border:1px solid #f7e9cebd;background:var(--back-mark,#943b36);color:#f4e8d4;font-size:.18em;border-radius:8%;}
 .routedFlight .flightFace.flyingBack b:after {content:"♥";transform:rotate(-45deg);}
 .flightReveal {transform:rotateY(180deg);}
-@media all {
+@media (orientation:landscape) {
  .game.fanGame:not(.memorizing) {grid-template-areas:"meta meta meta" "stats title rivals" "held cards piles" ". actions piles" "history history history";}
  .game.fanGame.hasPowerControls:not(.memorizing) {grid-template-areas:"meta meta meta" "stats title rivals" "held cards piles" "actions actions piles" "history history history";}
  .motionRivals {grid-area:rivals;align-self:start;justify-self:end;display:flex;flex-direction:column;gap:4px;max-width:100%;padding:0 3px;min-width:0;}
@@ -1981,7 +2000,7 @@ header .brand img {flex:none;}
 }
 
 /* Confirmation controls share the normal, fixed-height action lane. */
-@media all {
+@media (orientation:landscape) {
  .confirmActionLabel {white-space:nowrap;}
  .confirmTarget {display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%;white-space:nowrap;font-size:.84em;}
  .confirmTarget .targetName {min-width:0;max-width:min(12cqw,110px);overflow:hidden;text-overflow:ellipsis;}
@@ -2000,7 +2019,7 @@ header .brand img {flex:none;}
 
 /* A single view-switch location, shared by the hand and table headers.
    Reserve the host exit slot in both views so it never moves horizontally. */
-@media all {
+@media (orientation:landscape) {
   .game.fanGame > .row .tableViewToggle,
   .overviewHeader .tableViewToggle {
     width:11.9em; flex:none; justify-content:center;
@@ -2033,7 +2052,7 @@ header .brand img {flex:none;}
 /* One persistent camera switch, outside both animated camera layers.
    The selected gold segment slides while the table itself zooms. */
 .cameraSwitchDock {display:none;}
-@media all {
+@media (orientation:landscape) {
  .cameraSwitchDock {
    position:absolute;top:0;right:86px;height:36px;
    display:flex;align-items:center;z-index:5;
@@ -2084,7 +2103,7 @@ header .brand img {flex:none;}
 
 /* Keep the hand ready under the overview instead of making Safari paint an
    entire newly-visible subtree at the start of the return transition. */
-@media all {
+@media(orientation:landscape) {
  .matchScene[data-view="table"] .fanGame {visibility:visible;opacity:0;pointer-events:none;will-change:transform,opacity;}
  .matchScene[data-view="closing"] .fanGame {will-change:transform,opacity;}
  .matchScene[data-view="closing"] .myhand .slot {visibility:visible;opacity:0;}
@@ -2147,7 +2166,7 @@ header .brand img {flex:none;}
 
 /* A draw is held beside its owner, on the inward edge of the seat. The
    invisible empty anchor remains measurable for the next physical flight. */
-@media all{
+@media (orientation:landscape){
  .seatDraw {position:absolute;left:calc(50% + var(--draw-x));top:calc(50% + var(--draw-y));transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.035em;pointer-events:none;z-index:3;visibility:hidden;}
  .seatDrawVisible {visibility:visible;}
  .seatDraw .card {font-size:.34em;animation:none;box-shadow:0 .035em .08em #00150e99;}
@@ -2156,13 +2175,13 @@ header .brand img {flex:none;}
 }
 .routedFlight {transform-origin:center;}
 
-@media all{.overviewSeat:has(.seatDrawVisible){z-index:4}.seatDraw .card.empty{visibility:hidden}}
+@media(orientation:landscape){.overviewSeat:has(.seatDrawVisible){z-index:4}.seatDraw .card.empty{visibility:hidden}}
 
 /* Single source of truth for the personal hand. The reference is the
    original large draw-turn hand, not the height of the remaining grid row.
    Card count, power buttons, notices, pagination and selection never set
    this value. Only the actual landscape viewport can change it. */
-@media all {
+@media (orientation:landscape) {
  .game.fanGame {
    --fan-card:min(13.2cqw,35dvh,190px);
    --action-lane:46px;
@@ -2236,7 +2255,7 @@ header .brand img {flex:none;}
  text-shadow:none;box-shadow:0 .06em .15em #10241c55;pointer-events:none;
 }
 .stockFace.empty .deckRemaining {background:#203b31;color:#c6d3c7;border-color:#8da99a88;box-shadow:none;}
-@media all {
+@media (orientation:landscape) {
  .overviewPiles {gap:2.6cqh;}
  .overviewPiles > div {gap:1.2cqh;}
  .fanGame .stockCard .tapDeck {top:83%;font-size:clamp(9px,2.1dvh,13px);white-space:nowrap;}
@@ -2290,7 +2309,7 @@ header .brand img {flex:none;}
 
 /* The authorized Eight face turns in the selected opponent slot. No other
    card in the expanded hand can ever contain a private face. */
-@media all{
+@media (orientation:landscape){
  /* Keep the revealed face as a full-size grid item. Reuse the exact
     memorization flip on the card itself, not a nested 3D wrapper. */
  .powerSlots .overviewSlot:disabled:not(.vacant){opacity:1}
@@ -2319,13 +2338,13 @@ header .brand img {flex:none;}
 @media(prefers-reduced-motion:reduce){.powerSlots > .card.peekFaceCard{animation:none;opacity:1}.swapStage{animation:none}}
 
 /* Public card movements remain readable even at a crowded table. */
-@media all{
+@media(orientation:landscape){
  .publicMoveNotice{position:absolute;z-index:4;top:clamp(35px,12dvh,58px);left:50%;transform:translateX(-50%);max-width:76%;width:max-content;background:#112e25f2;color:#f1dfb4;border:1px solid #d7ba7866;border-radius:8px;padding:5px 12px;font-size:clamp(12px,3.5dvh,18px);line-height:1.2;font-weight:650;text-align:center;pointer-events:none;box-shadow:0 3px 10px #0a231b55}
  .overviewActionSeat .seatPlate{outline:2px solid #e7c77f;outline-offset:2px;box-shadow:0 0 14px #e7c75d55}
  .overviewActionSeat .seatDetails b{color:#f1d49a}
 }
 
-@media all{
+@media(orientation:landscape){
  .swapStage[data-receiving="true"] .swapHeader{display:flex;justify-content:center;min-height:34px}
  .swapStage[data-receiving="true"] .swapHeader>b{max-width:100%;text-align:center}
  .receivedSwapStatus{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gold);font-size:clamp(13px,3.8dvh,19px);font-weight:650;min-height:40px}
@@ -2336,7 +2355,7 @@ header .brand img {flex:none;}
 .game.fanGame .handStats.handMotionAnchor{visibility:hidden;pointer-events:none;border:0;padding:0;width:8em;height:2.6em;}
 
 /* Keep the two exchanged positions unmistakable throughout the close-up. */
-@media all{
+@media(orientation:landscape){
  .swapConfirmedStatus{display:flex;align-items:center;justify-content:center;gap:12px;min-height:40px;max-width:100%;min-width:0}
  .swapConfirmedStatus .receivedSwapStatus{flex:none}
  .swapConfirmedStatus small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ecdbb7;font-variant-numeric:tabular-nums}
@@ -2346,7 +2365,7 @@ header .brand img {flex:none;}
 
 /* Recipient peek: the original fanned hand stays on screen. Translate
    the single slot independently of its existing fan rotation/drop. */
-@media all{
+@media(orientation:landscape){
  .game.fanGame .myhand .hand .slot{transition:transform .18s ease,translate .3s cubic-bezier(.22,.61,.36,1)}
  .game.fanGame .myhand .slot[data-received-peek="true"]{translate:0 clamp(-16px,-3.6dvh,-9px);z-index:5;opacity:1}
  .game.fanGame .myhand .slot[data-received-peek="true"] .card.hiddenCard{outline:2px solid #f4d58f;outline-offset:2px;box-shadow:0 0 14px #edc87599,0 .08em .13em #0c201966}
@@ -2354,70 +2373,3 @@ header .brand img {flex:none;}
  @keyframes receivedPeekText{from{opacity:0}to{opacity:1}}
 }
 @media(prefers-reduced-motion:reduce){.game.fanGame .myhand .hand .slot{transition:none}.game.fanGame .receivedPeekNotice{animation:none}.game.fanGame .myhand .slot[data-received-peek="true"]{translate:none}}
-
-
-/* Portrait fallback: no blocking rotate screen. Keep the actual hand,
-   camera and card-flight anchors mounted; only their geometry changes.
-   Landscape continues to use the established full-size layout. */
-@media (orientation: portrait) {
- main:has(.matchScene) {padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));}
- main:has(.matchScene)>header,main:has(.matchScene)>footer {display:none;}
- .matchScene {width:100%;max-width:560px;}
- .matchScene .game.fanGame,.matchScene .game.fanGame:not(.memorizing) {
-   --fan-card:min(20cqw,104px);--table-card:min(20cqw,100px);--action-lane:88px;
-   width:100%;height: min(calc(100dvh - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),780px);
-   min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));
-   grid-template-rows:80px 75px minmax(0,1fr) minmax(0,1fr) 88px 24px;
-   grid-template-areas:"meta meta meta" "title title title" "held piles piles" "cards cards cards" "actions actions actions" "history history history";
-   padding:0 6px;gap:4px;align-items:center;
- }
- .matchScene .game.fanGame.memorizing {grid-template-rows:80px 85px minmax(0,1fr) 0 70px 0;grid-template-areas:"meta meta meta" "title title title" "cards cards cards" ". . ." "actions actions actions" ". . .";}
- .matchScene .game.fanGame > .row,.matchScene .game.fanGame > .row:has(.testTools) {align-self:start;height:38px;min-height:38px;margin:0;font-size:14px;gap:5px;}
- .matchScene .game.fanGame > .row .badge,.matchScene .game.fanGame > .row .testTools {position:static;transform:none;left:auto;font-size:12px;}
- .matchScene .game.fanGame > .row .testTools:is(:hover,:active){transform:none;}
- .matchScene .gameMetaActions {margin-left:0;}
- .matchScene .game.fanGame .turnPanel {align-self:center;max-width:100%;padding:0 4px;}
- .matchScene .game.fanGame .turnPanel h2 {font-size:clamp(24px,7cqw,35px);}
- .matchScene .game.fanGame .turnPanel p {font-size:14px;}
- .matchScene .game.fanGame .actionNotice,.matchScene .game.fanGame .receivedPeekNotice {font-size:12px;}
- .matchScene .game.fanGame .handStats,.matchScene .motionRivals {position:absolute;top:98px;left:5px;}
- .matchScene .motionRivals {left:auto;right:5px;}
- .matchScene .game.fanGame .drawArea,.matchScene .game.fanGame .drawArea.powerDraw {--table-card:min(21cqw,100px);align-self:center;max-width:100%;padding:0;}
- .matchScene .game.fanGame:not(.memorizing) .piles {--pile-card:min(20cqw,98px);align-self:center;justify-self:center;max-width:100%;margin:0;padding:0 3px;gap:6px;}
- .matchScene .game.fanGame .drawLabel,.matchScene .game.fanGame .piles button {font-size:12px;gap:6px;}
- .matchScene .game.fanGame .myhand,.matchScene .game.fanGame.memorizing .myhand {padding:0;grid-column:1/-1;min-width:0;}
- .matchScene .game.fanGame:not(.memorizing) .controls,.matchScene .game.fanGame.hasPowerControls:not(.memorizing) .controls,.matchScene .game.fanGame.confirmingPower:not(.memorizing) .controls {grid-column:1/-1;padding:0;height:auto;max-height:88px;flex-wrap:wrap;gap:6px;}
- .matchScene .game.fanGame .controls button,.matchScene .game.fanGame:not(.memorizing) .controls button {font-size:13px;min-height:38px;height:38px;padding:6px 9px;}
- .matchScene .game.fanGame .confirmTarget .targetName {max-width:24cqw;}
- .matchScene .game.fanGame .fanHistory {font-size:12px;}
- .matchScene .game.fanGame .fanHistoryBody {font-size:13px;left:0;width:100%;}
- .matchScene .cameraSwitchDock,.matchScene .cameraSwitchDock.cameraSwitchHost {top:40px;right:0;left:0;height:36px;justify-content:center;}
- .matchScene .cameraSwitch {width:160px;font-size:13px;}
- .matchScene .tableOverview {grid-template-rows:80px minmax(0,1fr);}
- .matchScene .tableOverview .overviewHeader {height:38px;margin:0 4px;align-self:start;font-size:12px;}
- .matchScene .tableOverview .overviewHeader > b {left:auto;right:0;transform:none;font-size:13px;gap:6px;}
- .matchScene .tableOverview .overviewMeta,.matchScene .overviewHeader .overviewFocusBack {font-size:12px;}
- .matchScene .tableOverview .overviewHeader .gameMetaActions {display:none;}
- .matchScene .tableOverview .seatRing {width:100cqw;height:min(100cqh,145cqw);}
- .matchScene .tableOverview .overviewCenter {width:43cqw;height:40cqw;grid-template-rows:7cqw 25cqw 8cqw;font-size:12px;}
- .matchScene .tableOverview .overviewCenter>b {font-size:clamp(12px,4cqw,20px);}
- .matchScene .tableOverview .overviewPiles {gap:3cqw;}
- .matchScene .tableOverview .overviewPiles>div {width:14cqw;gap:1cqw;}
- .matchScene .tableOverview .overviewPiles .card {font-size:13cqw;}
- .matchScene .tableOverview .overviewPiles small {font-size:clamp(9px,3cqw,13px);}
- .matchScene .tableOverview .overviewPiles .pileStack {--pile-depth-room:3cqw;}
- .matchScene .tableOverview .tableActivity {font-size:clamp(9px,2.7cqw,13px);}
- .matchScene .handZoom {inset:24% 2%;font-size: min(85cqw,85cqh);}
- .matchScene .powerHand {grid-template-rows:auto minmax(0,1fr);padding:10px 5px;gap:8px;}
- .matchScene .powerHandTitle {font-size:14px;gap:5px;}
- .matchScene .powerHandTitle>span:last-child {font-size:11px;white-space:normal;}
- .matchScene .swapStage {padding:10px 6px;gap:8px;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto;}
- .matchScene .swapRow {grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:8px;}
- .matchScene .swapIdentity {justify-content:center;font-size:15px;}
- .matchScene .swapSlots {font-size:min(var(--swap-card),18cqw);}
- .matchScene .swapHeader>b {font-size:15px;white-space:normal;}
- .matchScene .swapHeader .ghost {font-size:11px;}
- .matchScene .swapFooter,.matchScene .swapConfirmedStatus {flex-wrap:wrap;gap:5px;}
- .matchScene .swapConfirmedStatus small {font-size:12px;white-space:normal;}
- .matchScene .swapFooter .btn {font-size:15px;}
-}
