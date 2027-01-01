@@ -1,4 +1,5 @@
 import {createClient} from "@supabase/supabase-js";
+import {completeReset} from "../../../lib/complete-reset";
 import {digest,InvalidRequest,networkId,readJson} from "../../../lib/http-guard";
 import {verified} from "../../../lib/verify-turnstile";
 import {genericRecovery,normalizeEmail,recoveryConfigured,sendRecovery,tokenDigest,validRecoveryPassword} from "../../../lib/recovery-server";
@@ -56,7 +57,10 @@ export async function POST(req:Request){
    return !error&&data?.verified?reply({message:"Recovery email verified. Return to the game."}):reply({error:"Invalid or expired recovery link."},400);
   }
   if(!validRecoveryPassword(a.password))return reply({error:"Use at least 8 characters and at most 72 bytes."},400);
-  const response=await fetch(url+"/functions/v1/reset-player-password",{method:"POST",headers:{"Content-Type":"application/json",apikey:key},body:JSON.stringify({cap,digest:hash,network,password:a.password}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
-  return response.status===200?reply({message:"Password reset. Sign in with your username and new password."}):response.status===400?reply({error:"Invalid or expired recovery link. Request another."},400):unavailable();
+  // No public privileged edge endpoint: this server-only client is created
+  // only after origin, CAPTCHA, token format and password checks succeed.
+  const admin=createClient(url,process.env.RECOVERY_SUPABASE_SERVICE_KEY!,{auth});
+  const status=await completeReset(admin,cap,hash,network,a.password);
+  return status===200?reply({message:"Password reset. Sign in with your username and new password."}):status===400?reply({error:"Invalid or expired recovery link. Request another."},400):unavailable();
  }catch(e){return e instanceof InvalidRequest?reply({error:e.message},e.status):unavailable();}
 }

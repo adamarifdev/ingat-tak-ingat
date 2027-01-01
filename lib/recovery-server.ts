@@ -10,7 +10,7 @@ export function normalizeEmail(value:unknown){
 }
 export function tokenDigest(token:string){return createHash("sha256").update(token).digest("hex");}
 export function validRecoveryPassword(value:unknown):value is string{return typeof value==="string"&&value.length>=8&&Buffer.byteLength(value)<=72&&!value.includes("\0");}
-export function recoveryConfigured(){return !!(process.env.RESEND_API_KEY&&process.env.RECOVERY_FROM&&process.env.TURNSTILE_SECRET_KEY&&process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);}
+export function recoveryConfigured(){return !!(process.env.RESEND_API_KEY&&process.env.RECOVERY_FROM&&process.env.RECOVERY_SUPABASE_SERVICE_KEY&&process.env.TURNSTILE_SECRET_KEY&&process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);}
 export async function sendRecovery(db:SupabaseClient,cap:string,network:string,email:string,kind:"link"|"request",username?:string){
  if(!recoveryConfigured())return false;
  const token=randomBytes(32).toString("base64url");
