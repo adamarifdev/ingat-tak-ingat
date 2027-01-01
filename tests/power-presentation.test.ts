@@ -67,6 +67,15 @@ test("in-place peek uses one ordinary full-size card as the grid item, with no n
  }
  const css=readFileSync("app/style.css","utf8");
  assert.match(css,/\.powerSlots > \.card\.peekFaceCard\{width:1em;height:1.4em;min-width:1em;min-height:1.4em/);
- assert.match(css,/@keyframes peekFaceAppear\{from\{opacity:.82\}to\{opacity:1\}\}/);
+ // The same existing reveal animation is used for opening memorization
+ // and rival peeks; no alternate flip layers or geometry changes.
+ const shared=css.match(/\.shown\s*\{\s*animation:\s*([^;]+);/);
+ assert.ok(shared);
+ assert.equal(shared[1],"flip 0.32s ease-out");
+ const peekRule=css.match(/\.powerSlots > \.card\.peekFaceCard\{([^}]+)\}/);
+ assert.ok(peekRule);
+ assert.ok(peekRule[1].includes("animation:"+shared[1]+";"));
+ assert.match(css,/@keyframes flip\s*\{\s*from\s*\{\s*transform:\s*rotateY\(90deg\)/);
+ assert.doesNotMatch(css,/peekFaceAppear/);
  assert.doesNotMatch(css,/privatePeekFlip|privatePeekBack|privatePeekFace/);
 });

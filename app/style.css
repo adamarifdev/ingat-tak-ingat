@@ -2311,12 +2311,10 @@ header .brand img {flex:none;}
 /* The authorized Eight face turns in the selected opponent slot. No other
    card in the expanded hand can ever contain a private face. */
 @media (orientation:landscape){
- /* The revealed face itself is the grid item, just like an ordinary card.
-    Never animate its width, height, or rotation: the rank must remain
-    readable even if Safari drops an animation frame. */
+ /* Keep the revealed face as a full-size grid item. Reuse the exact
+    memorization flip on the card itself, not a nested 3D wrapper. */
  .powerSlots .overviewSlot:disabled:not(.vacant){opacity:1}
- .powerSlots > .card.peekFaceCard{width:1em;height:1.4em;min-width:1em;min-height:1.4em;font-size:inherit;position:relative;display:grid;place-items:center;transform:none;opacity:1;animation:peekFaceAppear 180ms ease-out both;align-self:center;justify-self:center}
- @keyframes peekFaceAppear{from{opacity:.82}to{opacity:1}}
+ .powerSlots > .card.peekFaceCard{width:1em;height:1.4em;min-width:1em;min-height:1.4em;font-size:inherit;position:relative;display:grid;place-items:center;transform:none;opacity:1;animation:flip 0.32s ease-out;align-self:center;justify-self:center}
  .swapStage{position:absolute;inset:0;z-index:12;isolation:isolate;container-type:size;display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto;gap:5px;padding:7px 3%;background:radial-gradient(ellipse at center,#2b5141,#1d3d31);color:var(--cream);text-align:center;overflow:hidden;animation:swapStageIn .22s ease-out both}
  @keyframes swapStageIn{from{opacity:0}to{opacity:1}}
  .swapHeader{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:6px}
