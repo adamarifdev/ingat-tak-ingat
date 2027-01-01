@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CameraSwitch, Table } from "../app/table";
+import { CameraSwitch, Table, OverviewSeat, PowerHand } from "../app/table";
 import { act, join, lobby, tick, view, type Room } from "../lib/engine";
 
 function start() {
@@ -112,4 +112,33 @@ test("personal fan size has only viewport-level declarations, never held or wide
  assert.deepEqual(values,["min(13.2cqw,35dvh,190px)","min(13.2cqw,32dvh,185px)"]);
  assert.doesNotMatch(css,/hasHeldControls\s+\.myhand[^{}]*\{[^}]*container-type/);
  assert.match(css,/\.game\.fanGame:not\(\.memorizing\) \.controls\s*\{[^}]*height:var\(--action-lane\)[^}]*flex-wrap:nowrap/);
+});
+
+
+test("personal cards keep accessible slot identities but have no visible slot-number labels",()=>{
+ const html=render(start());
+ const hand=html.match(/<article class="myhand[^"]*">([\s\S]*?)<\/article>/)?.[1];
+ assert.ok(hand);
+ assert.equal((hand.match(/data-card-anchor="slot:a:/g)||[]).length,4);
+ assert.match(hand,/aria-label="a slot 1 hidden"/);
+ assert.doesNotMatch(hand,/<small>\d+<\/small>/);
+});
+
+test("each viewer sees the owner's chosen unnumbered back on table and power-target cards",()=>{
+ const room=start();
+ const backs={a:"midnight",b:"sapphire"};
+ for(const viewer of ["a","b"]){
+  const board=view(room,viewer,8000,backs);
+  for(const player of board.players){
+   const seat=renderToStaticMarkup(createElement(OverviewSeat,{p:player,self:player.id===viewer,online:true,active:false,knocked:false,x:0,y:300,held:null}));
+   assert.match(seat,new RegExp('data-back="'+backs[player.id as keyof typeof backs]+'"'));
+   assert.equal((seat.match(/class="overviewSlot"/g)||[]).length,4);
+   assert.doesNotMatch(seat,/<span>\d+<\/span>/);
+   const target=renderToStaticMarkup(createElement(PowerHand,{player,disabled:false,select:()=>{}}));
+   assert.match(target,new RegExp('data-back="'+backs[player.id as keyof typeof backs]+'"'));
+   assert.match(target,/aria-label="[^"]+ slot 4, hidden card"/);
+   assert.doesNotMatch(target,/<span>\d+<\/span>/);
+   assert.doesNotMatch(target,/classicFace|faceArtwork/);
+  }
+ }
 });

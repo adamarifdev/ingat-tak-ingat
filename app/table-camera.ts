@@ -95,6 +95,9 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
       const copy = card.cloneNode(true) as HTMLElement;
       copy.classList.remove("cardInFlight");
       copy.classList.add("cameraCard");
+      // The camera layer sits outside the hand; retain the owner’s skin.
+      const back=card.closest<HTMLElement>("[data-back]")?.dataset.back;
+      if(back)copy.dataset.back=back;
       copy.setAttribute("aria-hidden", "true");
       copy.style.fontSize = width + "px";
       if (!opening) {
@@ -146,7 +149,7 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
         {opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.96)",offset:.5},{opacity:0,offset:1},
       ]);
       // Keep the real slots mounted. At the end of the flight they crossfade
-      // with the already-aligned copies, including the slot number labels.
+      // with the already-aligned copies, preserving their equipped artwork.
       root.querySelectorAll(".myhand .slot").forEach(el=>closeMove(el,CLOSE_HAND_REVEAL));
       const batch=document.createDocumentFragment();
       for(const {copy,start,end} of moves){

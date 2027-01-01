@@ -1415,12 +1415,7 @@ main > header { margin: 0 auto; }
     color: #fff8e2; box-shadow: inset 0 0 0 .06em #ffebcd, 0 .07em .08em #00150e77;
     background: repeating-linear-gradient(45deg, #ffca972b 0 .055em, transparent .055em .16em), #bb3934;
   }
-  .overviewSlot > span {
-    font-size: .59em; font-weight: 1000; line-height: 1.18; min-width: 1.18em;
-    background: #952c29; border-radius: 1em; letter-spacing: -.04em;
-  }
   .overviewSlot.vacant { background: #052820; box-shadow: none; outline: 1px dashed #aad5bd88; outline-offset: -1px; }
-  .overviewSlot.vacant > span { color: #b1d2c4; background: none; }
 
   /* Only a private power draw supplies buttons on the otherwise read-only table. */
   .tableSeats { position: absolute; inset: 0; transition: opacity .3s, transform .34s ease; }
@@ -1584,7 +1579,6 @@ main > header { margin: 0 auto; }
 .hiddenCard,.flyingCard.flyingBack { background-color:var(--back-base,#cc473e);background-image:linear-gradient(45deg,transparent 46%,var(--back-line,#ffa79480) 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,var(--back-line,#ffa79480) 46% 54%,transparent 54%); }
 .hiddenCard b,.flyingCard.flyingBack b { background:var(--back-mark,#c53633); }
 .overviewSlot:not(.vacant) { background:repeating-linear-gradient(45deg,var(--back-line,#ffca972b) 0 .055em,transparent .055em .16em),var(--back-base,#bb3934); }
-.overviewSlot:not(.vacant)>span {background:var(--back-mark,#952c29);}
 [data-theme="emerald"] {--felt-light:#259b68;--felt-mid:#0d704d;--felt-dark:#024331;}
 [data-theme="ocean"] {--felt-light:#347fa4;--felt-mid:#164f75;--felt-dark:#0a304e;}
 [data-theme="plum"] {--felt-light:#9b527c;--felt-mid:#663354;--felt-dark:#351c36;}
@@ -1736,7 +1730,6 @@ input,select,textarea {background:#142e25;border-radius:8px;}
 .hiddenCard b:after,.game.fanGame .myhand .hiddenCard b:after,.cameraCard.hiddenCard b:after,.overviewPiles .hiddenCard b:after {font-size:1em;}
 /* Most miniature slots keep their number as the primary information. */
 .overviewSlot:not(.vacant) {background-color:var(--back-base,#943b36);background-image:var(--card-pattern);background-size:.26em .26em;border-radius:.075em;box-shadow:inset 0 0 0 .04em #eee8db,0 .035em .06em #111d1780;}
-.overviewSlot:not(.vacant)>span {background:var(--back-mark,#943b36);font-weight:700;border-radius:.16em;}
 .game.fanGame .turnPanel h2.turnMine {color:#eed39b;text-shadow:none;}
 .game.fanGame .turnPanel p {color:#c4d0c6;font-weight:450;}
 .game.fanGame .drawArea .card.empty,.game.fanGame .piles .card.empty {background:#11271f47;box-shadow:inset 0 1px 3px #101d1733;}
@@ -2087,7 +2080,8 @@ header .brand img {flex:none;}
 }
 .card.hiddenCard:before,.flyingCard.flyingBack:before {display:none;}
 .card.hiddenCard b,.flyingCard.flyingBack b,.routedFlight .flightFace.flyingBack b {visibility:hidden;}
-.overviewSlot:not(.vacant){background-image:var(--back-art,var(--card-pattern));background-size:100% 100%;background-repeat:no-repeat;}
+/* Unmarked table and power-target backs use the owning seat's equipped artwork. */
+.overviewSlot:not(.vacant){background-image:var(--back-art,var(--card-pattern));background-size:100% 100%;background-repeat:no-repeat;background-position:center;}
 [data-theme="emerald"]{--rim:#493a2e;--rim-edge:#ad926e;--table-texture:repeating-linear-gradient(35deg,#fff2d608 0 1px,transparent 1px 3px);}
 [data-theme="ocean"]{--felt-light:#405d82;--felt-mid:#283e60;--felt-dark:#172941;--rim:#635447;--rim-edge:#b9a893;--table-texture:repeating-linear-gradient(90deg,#e7ebf010 0 1px,transparent 1px 4px);}
 [data-theme="plum"]{--rim:#503744;--rim-edge:#bba19b;--table-texture:repeating-linear-gradient(45deg,#ead4ed0d 0 1px,transparent 1px 3px);}
