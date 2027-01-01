@@ -4,6 +4,7 @@ export type Cosmetics = { back: string; theme: string; title: string };
 export type Progress = {
   games: number;
   wins: number;
+  collectionTest?: boolean;
   longest?: number;
   bestMatch?: number;
   bestChain?: number;
@@ -106,8 +107,8 @@ export const lists: Record<Category, readonly CosmeticItem[]> = {
 export function isOwned(item: CosmeticItem, progress: Progress) {
   return (
     !item.description &&
-    item.wins <= progress.wins &&
-    item.games <= progress.games
+    (progress.collectionTest === true || (item.wins <= progress.wins &&
+    item.games <= progress.games))
   );
 }
 export function unlockLabel(i: CosmeticItem) {

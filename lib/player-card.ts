@@ -1,6 +1,7 @@
 import type { Cosmetics } from "./cosmetics";
 export type PlayerCard = {
   fresh?: string[];
+  collectionTest?: boolean;
   reveals?: string[];
   id: string;
   handle: string;

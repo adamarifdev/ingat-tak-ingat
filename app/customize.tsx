@@ -183,7 +183,7 @@ export function Customize({
     view = views[key];
   const equipped = category === "badges" ? "" : selected[category];
   const owned = (i: CosmeticItem) =>
-    category === "badges" ? badges.includes(i.id) : isOwned(i, progress);
+    category === "badges" ? progress.collectionTest===true || badges.includes(i.id) : isOwned(i, progress);
   const items = lists[category],
     filtered = items.filter(
       (i) =>
@@ -273,7 +273,9 @@ export function Customize({
               )}
               <div className="progressLine">
                 {loaded
-                  ? unit === "Default"
+                  ? progress.collectionTest===true
+                    ? "Test access"
+                    : unit === "Default"
                     ? unit
                     : Math.min(now, total) + " / " + total + " " + unit
                   : "…"}

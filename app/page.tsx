@@ -547,13 +547,14 @@ export default function Page() {
         if(a.kind==="social" && "op" in a && a.op==="request")setMsg("Friend request sent or already pending.");
       }
       if(d.wardrobe && d.wardrobe.id===user){
-        const {games,wins,selected}=d.wardrobe;
-        setProgress({games,wins});
-        saveCosmetics(selected||cachedLook.current||defaultCosmetics,{games,wins});
+        const {games,wins,selected,collectionTest}=d.wardrobe;
+        const next={games,wins,collectionTest:collectionTest===true};
+        setProgress(next);
+        saveCosmetics(selected||cachedLook.current||defaultCosmetics,next);
       }
       if(d.playerCard) {
         setProfileCard(d.playerCard);
-        if(d.playerCard.id===user){const next=d.playerCard.stats;setProgress(next);setProgressLoaded(true);saveCosmetics(d.playerCard.appearanceSaved?d.playerCard.appearance:cosmetics,next);}
+        if(d.playerCard.id===user){const next={...d.playerCard.stats,collectionTest:d.playerCard.collectionTest===true};setProgress(next);setProgressLoaded(true);saveCosmetics(d.playerCard.appearanceSaved?d.playerCard.appearance:cosmetics,next);}
       }
       if(d.appearance) {if(a.kind==="saveAppearance" && "reward" in a && a.reward)setRewards(old=>old.filter(id=>id!==a.reward)); saveCosmetics(d.appearance);setProfileCard(old=>old&&old.id===user?{...old,appearance:d.appearance!,appearanceSaved:true}:old);}
       if (d.stats) {
@@ -596,8 +597,9 @@ export default function Page() {
     const timer=setTimeout(()=>{
       void request("playerCard",{handle:me.handle,result:resultId}).then(({playerCard:card})=>{
         if(stopped||!card||card.id!==user)return;
-        setProgress(card.stats);
-        saveCosmetics(card.appearanceSaved?card.appearance:cosmetics,card.stats);
+        const next={...card.stats,collectionTest:card.collectionTest===true};
+        setProgress(next);
+        saveCosmetics(card.appearanceSaved?card.appearance:cosmetics,next);
         setRewards(previous=>[...new Set([...previous,...(card.reveals||[])])]);
       }).catch(()=>{/* The next profile load can still show uninspected items. */});
     },550);

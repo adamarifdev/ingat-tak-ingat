@@ -89,3 +89,15 @@ test("previews and validated loadouts agree at every progression boundary", () =
     }
   }
 });
+
+
+test("test collection access unlocks all catalog IDs without changing progress or accepting unknown IDs",()=>{
+ const p={games:0,wins:0,collectionTest:true};
+ for(const kind of ["back","theme","title"] as const)for(const item of lists[kind]){
+   const loadout={...defaultCosmetics,[kind]:item.id};
+   assert.deepEqual(validCosmetics(loadout,p),loadout);
+ }
+ assert.deepEqual(validCosmetics({back:"fake",theme:"fake",title:"fake"},p),defaultCosmetics);
+ assert.deepEqual(validCosmetics({back:"memory",theme:"kingdom",title:"timeless"},{games:0,wins:0}),defaultCosmetics);
+ assert.equal(p.games,0);assert.equal(p.wins,0);
+});

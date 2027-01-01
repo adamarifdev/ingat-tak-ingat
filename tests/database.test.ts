@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -83,6 +83,21 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.equal((await rpc("home")).tutorialEligible,false);
   assert.equal((await card("get",{handle:"test"})).playerCard.id,tester);
   assert.equal((await card("look",{})).wardrobe.id,tester);
+  const testLook=(await card("look",{})).wardrobe;
+  assert.equal(testLook.collectionTest,true);
+  assert.equal(testLook.games,0);assert.equal(testLook.wins,0);
+  const rare={back:"memory",theme:"kingdom",title:"timeless"};
+  assert.deepEqual((await card("save",rare)).appearance,rare);
+  assert.match((await card("save",{...rare,back:"invalid"})).error,/locked/);
+  const testCard=(await card("get",{handle:"test"})).playerCard;
+  assert.equal(testCard.collectionTest,true);
+  assert.deepEqual(testCard.appearance,rare);
+  assert.equal(testCard.stats.wins,0);assert.equal(testCard.stats.games,0);
+  assert.deepEqual(testCard.badges,[]);
+  await as(a);
+  assert.equal((await card("look",{})).wardrobe.collectionTest,false);
+  assert.match((await card("save",{...rare,collectionTest:true})).error,/locked/);
+  await as(tester);
   assert.deepEqual(await social("list"),{friends:[],invites:[]});
   for (const op of ["request","accept","invite","remove"])
     assert.ok((await social(op,{handle:"amy"})).error);
