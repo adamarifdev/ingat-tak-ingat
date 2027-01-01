@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CameraSwitch, Table, OverviewSeat, PowerHand, StockCard, TableOverview, PileStack } from "../app/table";
+import { rankedPlayers, StandingsRows } from "../app/standings";
 import { act, join, lobby, tick, view, type Room } from "../lib/engine";
 
 function start() {
@@ -222,7 +223,7 @@ test("turn heading has no decorative bullet and both stacks have visibly sized f
  assert.match(css,/\.pileStack > \.card \{position:relative;z-index:1;\}/);
 });
 
-test("table view identifies the current seat, scores and turns without repeating the local name", () => {
+test("table view keeps the current seat free of statistics and the local name", () => {
   const room = start();
   const board = view(room, "a", 8000);
   const snap = { room: "test", code: "1234", version: 1, board, live: ["a"], now: 8000, received: 8000 };
@@ -240,8 +241,7 @@ test("table view identifies the current seat, scores and turns without repeating
   assert.match(html, /aria-label="You, current turn"/);
   assert.match(html, />Your turn</);
   assert.doesNotMatch(html, /SecretLocalName| pts| · |publicMoveNotice/);
-  assert.match(html, /aria-label="-2 points"/);
-  assert.match(html, /aria-label="1 completed turn"/);
+  assert.doesNotMatch(html, /-2 points|completed turn|lucide-sigma|<small class="shortStats"/);
   assert.match(html, /data-card-anchor="slot:a:1" class="overviewSlot vacant"/);
   assert.match(html, /data-card-anchor="slot:a:5" class="overviewSlot"/);
   assert.match(html, /data-card-anchor="pile".*class="tableActivity".*b took .* from the main pile/);
@@ -256,4 +256,47 @@ test("main pile pickup offers only Replace and a single-card instruction",()=>{
  assert.match(html,/data-tutorial-action="replace"/);
  assert.doesNotMatch(html,/data-tutorial-action="discard"|data-tutorial-action="match"|data-tutorial-action="power"/);
  assert.match(render(room,"b"),/3/);
+});
+
+test("standings rank only set totals, preserve seat order and share tied places", () => {
+  const players = [7, -2, 4, 4].map((total, i) => ({
+    id: String(i), name: "Name" + i, total, turns: 10 - i, cards: ["SECRET"],
+  }));
+  const rows = rankedPlayers(players);
+  assert.deepEqual(rows.map(p => [p.id, p.rank]), [["1", 1], ["2", 2], ["3", 2], ["0", 3]]);
+  assert.deepEqual(players.map(p => p.id), ["0", "1", "2", "3"]);
+  assert.ok(rows.every(row => !("cards" in row)));
+  const html = renderToStaticMarkup(createElement(StandingsRows, { players, id: "3" }));
+  assert.match(html, /data-self="true"><td>2<\/td><th scope="row">You<\/th><td>4<\/td><td>7<\/td>/);
+  assert.doesNotMatch(html, /SECRET|Name3/);
+});
+
+test("standings lists every player once through thirteen seats, with one shared ranking", () => {
+  for (let count = 2; count <= 13; count++) {
+    const players = Array.from({ length: count }, (_, i) => ({
+      id: String(i), name: "Player" + i, turns: i, total: Math.floor(i / 2),
+    }));
+    const html = renderToStaticMarkup(createElement(StandingsRows, { players, id: "0" }));
+    assert.equal(html.match(/scope="row"/g)?.length, count);
+    assert.equal(html.match(/<table /g)?.length, count > 7 ? 2 : 1);
+    assert.equal(html.match(/data-self="true"/g)?.length, 1);
+    assert.ok(html.includes("<td>" + Math.ceil(count / 2) + "</td><th"));
+  }
+});
+
+test("knock countdown respects the slowest seat, custom rules and King bonus draws", () => {
+  const room = start();
+  room.settings.minimum = 3;
+  room.players[0].turns = 2;
+  room.players[1].turns = 1;
+  assert.match(render(room), /Knock in 2 rounds/);
+  assert.match(render(room), /aria-label="Standings"/);
+  room.players[1].turns = 2;
+  assert.match(render(room), /Knock in 1 round</);
+  room.players.forEach(p => p.turns = 3);
+  assert.match(render(room), />Knock</);
+  room.stock.push("KH");
+  act(room, "a", { kind: "draw", source: "stock" }, 8001);
+  act(room, "a", { kind: "power" }, 8002);
+  assert.doesNotMatch(render(room), /data-tutorial-action="knock"|Knock in 0/);
 });

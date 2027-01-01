@@ -1,5 +1,6 @@
 import { Avatar } from "./avatar";
 export { Avatar } from "./avatar";
+import { StandingsButton } from "./standings";
 import { PartyLobby } from "./party-lobby";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { pileDepth, publicTableAction } from "../lib/card-motion";
@@ -7,7 +8,6 @@ import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
   Users,
-  Sigma,
   Check,
   LogOut,
   Hand,
@@ -206,7 +206,6 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
   const { columns, size } = slotGrid(cards.length, 1.34, .50);
   const name = self ? "You" : p.name;
   const status = online ? "Connected" : "Disconnected";
-  const compact = String(p.total).length + String(p.turns).length > 5;
   return <article
     className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")+(featured?" overviewActionSeat":"")}
     data-back={p.back}
@@ -225,10 +224,6 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
       </span>
       <div className="seatDetails">
         <b title={name}>{name}</b>
-        <small className={compact ? "shortStats" : undefined}>
-          <span title="Total points (lower is better)" aria-label={p.total+" points"}><Sigma aria-hidden="true"/>{p.total}</span>
-          <span title="Completed turns" aria-label={p.turns+(p.turns===1?" completed turn":" completed turns")}><RotateCw aria-hidden="true"/>{p.turns}</span>
-        </small>
       </div>
       {knocked && <Hand className="seatKnock" aria-label="Knocked" />}
     </div>
@@ -276,10 +271,11 @@ export function PowerHand({ player, select, disabled, reveal, watching=false }: 
   </div>;
 }
 
-export function CameraSwitch({view,host,onHand,onTable,locked=false}:{view:"hand"|"opening"|"table"|"closing";host:boolean;onHand:()=>void;onTable:()=>void;locked?:boolean}) {
+export function CameraSwitch({view,host,onHand,onTable,locked=false,standings}:{standings?:ReactNode;view:"hand"|"opening"|"table"|"closing";host:boolean;onHand:()=>void;onTable:()=>void;locked?:boolean}) {
   const table = view === "opening" || view === "table";
   const moving = view === "opening" || view === "closing";
   return <div className={"cameraSwitchDock"+(host?" cameraSwitchHost":"")}>
+    {standings}
     <div className="cameraSwitch" role="group" aria-label="Camera view" data-selected={table?"table":"hand"}>
       <span className="cameraSwitchIndicator" aria-hidden="true"/>
       <button type="button" data-camera-view="hand" aria-pressed={!table} disabled={moving||locked} onClick={onHand}><Layers size={15}/> Hand</button>
@@ -506,6 +502,7 @@ export function Table(props: Props) {
   },[b.gameId,remember,me.chosen,b.memoryStart]);
   const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
   // A discarded King grants another draw without incrementing turns.
+  const knockRounds = Math.max(0, b.settings.minimum - Math.min(...b.players.map(p=>p.turns)));
   const guideDraw = draw && !own.length && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !serverPending;
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
@@ -841,20 +838,14 @@ export function Table(props: Props) {
               <Layers/> Match {own.length}
             </button>
           )}
-          {draw && !b.knocker && !(directMatch && own.length) && (
+          {draw && !b.knocker && b.last?.kind !== "king" && !(directMatch && own.length) && (
             <button
               className="btn"
               disabled={pending || !b.canKnock}
               data-tutorial-action="knock" onClick={() => send({ kind: "knock" })}
             >
               <Hand />
-              {b.canKnock
-                ? "Knock"
-                : "Knock · " +
-                  Math.min(...b.players.map((p) => p.turns)) +
-                  "/" +
-                  b.settings.minimum +
-                  " turns each"}
+              {b.canKnock ? "Knock" : `Knock in ${knockRounds} ${knockRounds===1?"round":"rounds"}`}
             </button>
           )}
           {held &&
@@ -962,6 +953,9 @@ export function Table(props: Props) {
       {camera.visible && !receivedSwap && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked} publicAction={motion.publicAction}/>}
       {overviewAllowed && !showSwap && !receivedSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}
+        standings={!tutorial && b.phase !== "results" && <StandingsButton key={b.gameId+":"+b.actor} players={b.players}
+          game={b.game} games={b.settings.games} id={id}
+          disabled={pending || !!receivedPeek || !!powerDraw || peekLocked || camera.view==="opening" || camera.view==="closing"}/>}
         onHand={()=>{if(pending)return;camera.cancelAuto();if(camera.view==="table")camera.back();}}
         onTable={()=>{if(!pending&&camera.view==="hand"){motion.capture();camera.open();}}}/>}
       </div>

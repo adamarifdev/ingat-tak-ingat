@@ -193,7 +193,7 @@
   .tableOverview .seatInfo::before {
     position: absolute;
     content: "";
-    inset: -0.14em -0.27em;
+    inset: -0.1em -0.25em;
     background: radial-gradient(
       ellipse closest-side,
       #0b1614ed 12%,
@@ -250,7 +250,7 @@
   }
   .tableOverview .seatDetails b {
     color: #fffaf0;
-    font-size: 0.231em;
+    font-size: 0.244em;
     letter-spacing: -0.018em;
     font-weight: 700;
     line-height: 1.06;
@@ -258,34 +258,12 @@
   .tableOverview .overviewActive .seatDetails b {
     color: #ffdc88;
   }
-  .tableOverview .seatDetails small {
-    display: flex;
-    align-items: center;
-    gap: 0.75em;
-    font-size: 0.18em;
-    font-weight: 550;
-    line-height: 1;
-    margin-top: 0.11em;
-    color: #e1eae0;
-    font-variant-numeric: tabular-nums;
-  }
-  .tableOverview .seatDetails small span {
-    display: flex;
-    align-items: center;
-    gap: 0.2em;
-  }
-  .tableOverview .seatDetails small svg {
-    width: 1em;
-    height: 1em;
-    stroke-width: 2.2;
-    opacity: 0.9;
-  }
-  .tableOverview .seatDetails .shortStats {
-    font-size: 0.153em;
-    gap: 0.44em;
-  }
   .tableOverview .seatInfo:has(.seatKnock) {
-    padding-right: 0.19em;
+    padding-right: 0.21em;
+  }
+  .tableOverview .seatKnock {
+    top: 50%;
+    transform: translateY(-50%);
   }
   .tableOverview .seatInfo:has(.seatKnock) b {
     padding: 0;
@@ -333,5 +311,218 @@
 @container (max-width: 670px) {
   .tableOverview .overviewHeader > b {
     left: 42%;
+  }
+}
+
+/* The switch keeps its right anchor. Reserve space to its left for standings. */
+.cameraSwitchDock .standingsButton {
+  pointer-events: auto;
+  background: transparent;
+  border: 0;
+  padding: 0 9px;
+  height: 100%;
+  min-width: 40px;
+  gap: 6px;
+  margin-right: 4px;
+  font-size: clamp(12px, 3.5dvh, 16px);
+  font-weight: 650;
+  color: var(--cream);
+}
+.standingsButton svg {
+  width: 19px;
+  height: 19px;
+  color: var(--gold);
+}
+.standingsButton:focus-visible,
+.setStandings button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+@container (max-width: 749px) {
+  .standingsButton span {
+    display: none;
+  }
+}
+@container (max-width: 1160px) {
+  .matchScene:has(.standingsButton) .overviewHeader > b,
+  .matchScene:has(.standingsButton) .game.fanGame > .row .badge {
+    left: 39%;
+  }
+}
+@container (max-width: 600px) {
+  .matchScene:has(.standingsButton) .overviewHeader > b,
+  .matchScene:has(.standingsButton) .game.fanGame > .row .badge {
+    left: 38%;
+  }
+  .tableOverview .overviewHeader > b {
+    font-size: 12px;
+    gap: 0.62em;
+  }
+  .cameraSwitchDock .standingsButton {
+    margin-right: 0;
+    padding-inline: 5px;
+    min-width: 35px;
+  }
+}
+
+/* One column for a small party, two reading downwards for a full table. */
+.setStandings {
+  pointer-events: auto;
+  color: #fbf5e8;
+  background: #102e26;
+  border: 1px solid #e1cea636;
+  border-radius: 18px;
+  box-shadow: 0 14px 44px #0006;
+  padding: 0;
+  margin: auto;
+  width: min(
+    435px,
+    100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
+  max-width: none;
+  max-height: calc(
+    100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  font-size: clamp(13px, min(2.45vw, 4.3dvh), 18px);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.setStandings:has(table + table) {
+  width: min(
+    850px,
+    100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
+}
+.setStandings::backdrop {
+  background: #02140fc2;
+}
+.setStandings section {
+  padding: 0 1em 0.7em;
+}
+.setStandings .standingsHeading {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  height: clamp(42px, 15dvh, 72px);
+}
+.setStandings h2 {
+  font:
+    bold 1.48em/1 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: #faf3df;
+}
+.setStandings .standingsHeading span {
+  color: #bbccc1;
+  font-size: 0.9em;
+}
+.setStandings .standingsHeading button {
+  margin-left: auto;
+  margin-right: -0.45em;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+.setStandings .standingsHeading svg {
+  width: 21px;
+  height: 21px;
+}
+.standingsLists {
+  display: flex;
+  gap: 1.35em;
+  align-items: flex-start;
+}
+.standingsLists table {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.standingsLists th,
+.standingsLists td {
+  padding: 0 0.32em;
+  text-align: right;
+  white-space: nowrap;
+}
+.standingsLists thead th {
+  color: #b5c9bd;
+  font-size: 0.85em;
+  font-weight: 550;
+  height: clamp(22px, 8dvh, 36px);
+  border-bottom: 1px solid #c7d7bf36;
+}
+.standingsLists th:first-child {
+  width: 12%;
+  text-align: center;
+}
+.standingsLists th:nth-child(2) {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.standingsLists th:nth-child(3) {
+  width: 23%;
+}
+.standingsLists th:nth-child(4) {
+  width: 20%;
+}
+.standingsLists tbody tr {
+  height: min(
+    48px,
+    (
+        100dvh - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom) -
+          clamp(42px, 15dvh, 72px) - clamp(22px, 8dvh, 36px)
+      ) /
+      7
+  );
+}
+.standingsLists tbody tr + tr {
+  border-top: 1px solid #eaf7ed12;
+}
+.standingsLists tbody th {
+  font-weight: 600;
+}
+.standingsLists tbody td:first-child {
+  text-align: center;
+  color: #ccddce;
+  font-size: 0.9em;
+}
+.standingsLists tbody td:nth-child(3) {
+  font-weight: 700;
+}
+.standingsLists tbody td:last-child {
+  color: #c4d5c9;
+}
+.standingsLists tr[data-self] {
+  background: #d6b66c1c;
+  box-shadow: inset 3px 0 #e3c57d;
+}
+.standingsLists tr[data-self] > * {
+  color: #ffe1a0;
+}
+@media (max-width: 700px) {
+  .standingsLists {
+    gap: 0.8em;
+  }
+  .setStandings section {
+    padding-inline: 0.65em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setStandings[open] {
+    animation: standingsEnter 0.16s ease-out both;
+  }
+  @keyframes standingsEnter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
 }
