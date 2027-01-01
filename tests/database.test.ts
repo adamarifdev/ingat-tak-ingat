@@ -315,6 +315,6 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.equal((await db.query<{n:number}>("select iti.cleanup_parties() n")).rows[0].n,4);
   assert.deepEqual((await db.query("select code from iti.rooms order by code")).rows.map((x:any)=>x.code),["8005","8006","8007","8008","8009"]);
   assert.deepEqual((await db.query("select count(*) n from iti.ledger")).rows[0],ledgerBefore);
-  assert.equal((await db.query("select count(*)::int n from public.iti_changes")).rows[0].n,5);
+  assert.equal((await db.query<{n:number}>("select count(*)::int n from public.iti_changes")).rows[0].n,5);
   await db.close();
 });
