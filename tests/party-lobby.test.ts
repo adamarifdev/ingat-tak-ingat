@@ -87,5 +87,50 @@ test("new punishments pass host settings validation and existing custom lists su
   const html = render(r);
   assert.match(html, /1 game</);
   assert.match(html, /Anytime/);
-  assert.match(html, /Next players/);
+  assert.match(html, /Page 3 of 3/);
+});
+
+test("swipe dots follow the party limit, even when only the host is present", () => {
+  const r = room();
+  for (let max = 2; max <= 13; max++) {
+    act(
+      r,
+      r.host,
+      { kind: "settings", settings: { ...r.settings, max } },
+      1000 + max,
+    );
+    const html = render(r);
+    assert.doesNotMatch(html, /Previous players|Next players|Cosmetic pages/);
+    if (max <= 6) assert.doesNotMatch(html, /Player pages|shelfDots/);
+    else {
+      const count = max <= 12 ? 2 : 3;
+      assert.match(html, /aria-label="Player pages"/);
+      assert.equal(html.match(/aria-label="Page \d of \d"/g)?.length, count);
+      assert.match(html, /aria-label="Page 1 of [23]" aria-current="page"/);
+      assert.match(html, /class="shelfGrid" inert/);
+    }
+    // The shared pager mounts only the current and adjacent pages.
+    assert.equal(
+      html.match(/class="partyVacant"/g)?.length,
+      Math.min(max, 12) - 1,
+    );
+  }
+});
+
+test("joins and departures do not change the page count or hide open seats", () => {
+  const r = room();
+  r.settings.max = 7;
+  for (let i = 2; i <= 7; i++) join(r, player("Guest" + i));
+  assert.match(render(r), /Guest7/);
+  act(r, r.host, { kind: "remove", other: "Guest7" }, 2000);
+  const html = render(r);
+  assert.match(html, /Page 2 of 2/);
+  assert.equal(html.match(/class="partyVacant"/g)?.length, 1);
+  act(
+    r,
+    r.host,
+    { kind: "settings", settings: { ...r.settings, max: 6 } },
+    3000,
+  );
+  assert.doesNotMatch(render(r), /Player pages|shelfDots/);
 });

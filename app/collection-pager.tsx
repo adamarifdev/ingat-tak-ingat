@@ -14,7 +14,9 @@ export function CollectionPager({
   count,
   go,
   render,
+  label = "Cosmetic pages",
 }: {
+  label?: string;
   page: number;
   count: number;
   go: (p: number) => void;
@@ -79,7 +81,7 @@ export function CollectionPager({
     <div
       className="shelf"
       role="group"
-      aria-label="Cosmetic pages"
+      aria-label={label}
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;

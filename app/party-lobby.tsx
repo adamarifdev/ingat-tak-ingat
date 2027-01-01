@@ -15,6 +15,9 @@ import {
 import { defaults, type Play, type Settings } from "../lib/cards";
 import type { Snapshot } from "./page";
 import { Avatar } from "./avatar";
+import { CollectionPager } from "./collection-pager";
+
+const seatsPerPage = 6;
 
 type Props = {
   snap: Snapshot;
@@ -246,8 +249,8 @@ export function PartyLobby({
   const [page, setPage] = useState(0);
   const seat = players.find((p) => p.id === who);
   const waiting = players.filter((p) => p.id !== id && !p.ready);
-  const count = Math.ceil(s.max / 6);
-  const offset = page * 6;
+  // Page by capacity so open seats stay accessible as people join or leave.
+  const count = Math.ceil(s.max / seatsPerPage);
   const canStart = players.length >= 2 && !waiting.length;
   const save = (settings: Settings) => {
     if (host && !pending) void send({ kind: "settings", settings });
@@ -346,45 +349,13 @@ export function PartyLobby({
       </section>
     );
   }
-  return (
-    <section className="partyLobby" aria-label="Party lobby">
-      <div className="partyDeal">
-        <h3>Party code</h3>
-        <button
-          className="partyDigits"
-          onClick={() => share()}
-          aria-label={"Copy party code " + code}
-        >
-          {Array.from(code, (digit, i) => (
-            <span key={i} aria-hidden="true">
-              <i>{["♠", "♥", "♣", "♦"][i]}</i>
-              {digit}
-            </span>
-          ))}
-        </button>
-        <div className="partyShare">
-          <button onClick={() => share()}>
-            <Copy />
-            Copy code
-          </button>
-          <button onClick={() => share(true)}>
-            <Share2 />
-            Share link
-          </button>
-        </div>
-      </div>
-      <div className="partyRoster">
-        <div className="partyHeading">
-          <h3>
-            Players{" "}
-            <span>
-              {players.length}/{s.max}
-            </span>
-          </h3>
-          <Pages index={page} count={count} change={setPage} label="players" />
-        </div>
-        <div className="partySeats">
-          {Array.from({ length: Math.min(6, s.max - offset) }, (_, i) => {
+  function renderSeats(index: number) {
+    const offset = index * seatsPerPage;
+    return (
+      <div className="partySeats">
+        {Array.from(
+          { length: Math.min(seatsPerPage, s.max - offset) },
+          (_, i) => {
             const p = players[offset + i];
             if (!p)
               return (
@@ -429,8 +400,58 @@ export function PartyLobby({
                 </small>
               </button>
             );
-          })}
+          },
+        )}
+      </div>
+    );
+  }
+  return (
+    <section className="partyLobby" aria-label="Party lobby">
+      <div className="partyDeal">
+        <h3>Party code</h3>
+        <button
+          className="partyDigits"
+          onClick={() => share()}
+          aria-label={"Copy party code " + code}
+        >
+          {Array.from(code, (digit, i) => (
+            <span key={i} aria-hidden="true">
+              <i>{["♠", "♥", "♣", "♦"][i]}</i>
+              {digit}
+            </span>
+          ))}
+        </button>
+        <div className="partyShare">
+          <button onClick={() => share()}>
+            <Copy />
+            Copy code
+          </button>
+          <button onClick={() => share(true)}>
+            <Share2 />
+            Share link
+          </button>
         </div>
+      </div>
+      <div className="partyRoster" onDragStart={(e) => e.preventDefault()}>
+        <div className="partyHeading">
+          <h3>
+            Players{" "}
+            <span>
+              {players.length}/{s.max}
+            </span>
+          </h3>
+        </div>
+        {count === 1 ? (
+          renderSeats(0)
+        ) : (
+          <CollectionPager
+            label="Player pages"
+            page={page}
+            count={count}
+            go={(p) => setPage(Math.max(0, Math.min(count - 1, p)))}
+            render={renderSeats}
+          />
+        )}
       </div>
       <div className="partyOptions">
         <button

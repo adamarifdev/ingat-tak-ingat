@@ -197,10 +197,10 @@ main:has(.partyLobby, .partySheet) header .round {
   --name: clamp(13px, 2.15cqh, 17px);
   --role: clamp(11px, 1.86cqh, 14px);
 }
-.partySeats:has(> button:nth-child(2):last-child) {
+.partyRoster > .partySeats:has(> button:nth-child(2):last-child) {
   grid-template-columns: 1fr 1fr;
 }
-.partySeats:not(:has(> button:nth-child(4))) {
+.partyRoster > .partySeats:not(:has(> button:nth-child(4))) {
   grid-template-rows: 1fr;
 }
 .partySeats .partySeat,
@@ -618,4 +618,55 @@ main:has(.partyLobby, .partySheet) header .round {
     padding: 7px 0;
     font-size: 16px;
   }
+}
+
+/* Reuse the Collection track and dots. Keep partial pages on the same
+   six positions and reserve room for the dots inside the roster. */
+.partyRoster .shelf {
+  width: 100%;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) clamp(24px, 4.4cqh, 36px);
+}
+.partyRoster .shelfGrid {
+  display: flex;
+  padding: 0;
+  container-type: size;
+}
+.partyRoster .shelfGrid .partySeats {
+  padding: 0;
+  --name: clamp(12px, 6.7cqh, 17px);
+  --role: clamp(11px, 5.7cqh, 14px);
+  --size: min(
+    17cqw,
+    72px,
+    calc(50cqh - (var(--name) + var(--role)) * 1.12 - 10px)
+  );
+}
+.partyRoster .shelfGrid .partySeat strong {
+  margin-top: 3px;
+}
+.partyRoster .partyPhoto img {
+  -webkit-user-drag: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .partyRoster .shelfTrack,
+  .partyRoster .shelfDots span {
+    transition: none;
+  }
+}
+.partyRoster .shelf button:is(:hover, :active) {
+  transform: none;
+}
+.partyRoster .shelf:focus-visible {
+  outline: none;
+}
+.partyRoster .shelf:focus-visible .shelfDots [aria-current] span {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.partyRoster .shelf .partyPhoto > svg {
+  top: 0;
+}
+.partyRoster .shelf .partySeat strong {
+  line-height: 1.25;
 }
