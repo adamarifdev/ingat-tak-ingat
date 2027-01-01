@@ -1375,7 +1375,7 @@ main > header { margin: 0 auto; }
   }
   .overviewPiles { display: flex; gap: 2.6cqh; }
   .overviewPiles > div { display: grid; justify-items: center; gap: 1.5cqh; }
-  .overviewPiles .card { font-size: 12cqh; text-shadow: none; animation: none; }
+  .overviewPiles .card { font-size: 13cqh; text-shadow: none; animation: none; }
   .overviewPiles .hiddenCard { box-shadow: 0 .42cqh #975e48, 0 .8cqh #ffeece, 0 1.3cqh 1cqh #001f19aa; }
   .overviewPiles .hiddenCard b:after { font-size: 3cqh; }
   .overviewCenter > small, .overviewPiles small { color: var(--cream); white-space: nowrap; font-size: 2.85cqh; }
@@ -1935,7 +1935,7 @@ header .brand img {flex:none;}
  .memoryReadyStatus {font-size:clamp(14px,3.7dvh,19px);}
  .overviewCenter {width:42cqh;}
  .overviewPiles {gap:1.9cqh;}
- .overviewPiles .card {font-size:9.8cqh;}
+ .overviewPiles .card {font-size:13cqh;}
  .overviewPiles small {font-size:3.1cqh;}
  .overviewSeat .seatDetails b {font-weight:700;color:var(--cream);}
  .overviewSeat .seatDetails small {font-weight:600;color:#e1e9df;}
@@ -2196,4 +2196,22 @@ header .brand img {flex:none;}
  .game.fanGame {--action-lane:40px;}
  .game.fanGame:not(.memorizing) {grid-template-rows:30px minmax(39px,14dvh) minmax(0,1fr) var(--action-lane) 20px;}
  .game.fanGame:not(.memorizing) .controls button {font-size:12px;padding:4px 6px;}
+}
+
+/* The deck count replaces the decorative centre emblem, not the label.
+   The count is part of the stationary card, never a travelling card face. */
+.stockFace .deckRemaining {
+ position:absolute;z-index:1;left:50%;top:50%;
+ transform:translate(-50%,-50%);display:grid;place-items:center;
+ box-sizing:border-box;min-width:1.65em;height:1.65em;padding:0 .18em;
+ border-radius:50%;border:.055em solid #e6c99d;
+ background:#18382d;color:#fff2d9;font:700 .32em/1 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;letter-spacing:-.035em;
+ text-shadow:none;box-shadow:0 .06em .15em #10241c55;pointer-events:none;
+}
+.stockFace.empty .deckRemaining {background:#203b31;color:#c6d3c7;border-color:#8da99a88;box-shadow:none;}
+@media (orientation:landscape) {
+ .overviewPiles {gap:2.6cqh;}
+ .overviewPiles > div {gap:1.2cqh;}
+ .fanGame .stockCard .tapDeck {top:83%;font-size:clamp(9px,2.1dvh,13px);white-space:nowrap;}
 }

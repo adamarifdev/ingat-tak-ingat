@@ -82,6 +82,13 @@ function Card({ c, show = false }: { c: string | null; show?: boolean }) {
     </span>
   );
 }
+// Keep the counter inside the real card so motion anchors and accessibility
+// stay consistent in the personal hand and the shared table.
+export function StockCard({ count }: { count: number }) {
+  return <span className={"card stockFace "+(count>0?"hiddenCard":"empty")} aria-label={count+" cards remaining"}>
+    <span className="deckRemaining" aria-hidden="true">{count}</span>
+  </span>;
+}
 function Lobby({ snap, id, send, pending, notify }: Props) {
   const b = snap.board,
     s = b.settings,
@@ -523,7 +530,7 @@ export function CameraSwitch({view,host,onHand,onTable}:{view:"hand"|"opening"|"
   </div>;
 }
 
-const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel}: {
+export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel}: {
   testTools?: Props["testTools"];
   select?: TargetAction; pending: boolean; actionLabel: string;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
@@ -574,7 +581,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
             <div className="overviewCenter">
               <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
               <div className="overviewPiles">
-                <div data-card-anchor="stock"><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
+                <div data-card-anchor="stock"><small>Deck</small><StockCard count={b.stock}/></div>
                 <div data-card-anchor="pile"><small>Main pile</small><Card c={b.top}/></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
@@ -901,9 +908,9 @@ export function Table(props: Props) {
               disabled={!draw || pending || !b.stock}
               onClick={() => send({ kind: "draw", source: "stock" })}
             >
-              <span>Deck · {b.stock}</span>
+              <span>Deck</span>
               <span className="stockCard">
-                <Card c={b.stock ? "?" : null} />
+                <StockCard count={b.stock} />
                 {guideDraw && <span className="tapDeck" aria-hidden="true"><Pointer />Tap</span>}
               </span>
             </button>
