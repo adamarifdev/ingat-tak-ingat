@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -214,6 +214,22 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   act(r, a, { kind: "close" }, 10001);
   assert.equal((await commit(7)).left, true);
   await register(c, "carl");
+  // Multiple outgoing requests do not require acceptance. Repeated requests
+  // to one recipient must not exhaust the distinct-recipient budget.
+  const firstRequest=await social("request",{handle:"amy"});
+  assert.equal(firstRequest.friends.find((f:any)=>f.handle==="amy").status,"sent");
+  for(let i=0;i<7;i++){
+    const repeated=await social("request",{handle:"amy"});
+    assert.match(repeated.error,/recently requested this player/);
+    assert.ok(repeated.retry>0);
+  }
+  const secondRequest=await social("request",{handle:"bob"});
+  assert.equal(secondRequest.friends.filter((f:any)=>f.status==="sent").length,2);
+  await db.exec("reset role");
+  const distinct=await db.query<{n:number}>("select cardinality(hits) n from iti.budgets where k=$1",["request"+c]);
+  assert.equal(distinct.rows[0].n,2);
+  await as(c);
+
   for (let i = 0; i < 5; i++)
     assert.match((await rpc("join", { code, network })).error, /unavailable/);
   assert.match((await rpc("join", { code, network })).error, /Too many/);
