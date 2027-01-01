@@ -140,7 +140,7 @@ test("each viewer sees the owner's chosen unnumbered back on table and power-tar
  for(const viewer of ["a","b"]){
   const board=view(room,viewer,8000,backs);
   for(const player of board.players){
-   const seat=renderToStaticMarkup(createElement(OverviewSeat,{p:player,self:player.id===viewer,online:true,active:false,knocked:false,x:0,y:300,held:null}));
+   const seat=renderToStaticMarkup(createElement(OverviewSeat,{p:player,self:player.id===viewer,online:true,active:false,knocked:false,x:0,y:300}));
    assert.match(seat,new RegExp('data-back="'+backs[player.id as keyof typeof backs]+'"'));
    assert.equal((seat.match(/class="overviewSlot"/g)||[]).length,4);
    assert.doesNotMatch(seat,/<span>\d+<\/span>/);
@@ -317,4 +317,29 @@ test("in-game activity history is not rendered; action feedback and game history
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.ok(page.includes('{(room || page || !displayMe?.handle) && <>'));
   for (const label of ["Game history", "How to play", "Settings"]) assert.ok(page.includes('{label:"'+label+'",Icon:'));
+});
+
+
+test("table draws stay separate from every player's fixed hand and preserve privacy", () => {
+ const room = start();
+ room.stock.push("3D");
+ act(room,"a",{kind:"draw",source:"stock"},8001);
+ for (const viewer of ["a","b"]) {
+   const board=view(room,viewer,8001);
+   const snap={room:"test",code:"1234",version:1,board,live:["a","b"],now:8001,received:8001};
+   const html=renderToStaticMarkup(createElement(TableOverview,{snap,id:viewer,back:()=>{},transitioning:false,pending:false,actionLabel:""}));
+   const draws=html.match(/<div class="overviewDraw overviewDrawVisible"[^>]*>[\s\S]*?<\/div>/g)||[];
+   assert.equal(draws.length,1);
+   assert.match(draws[0],/data-card-anchor="held"/);
+   assert.match(draws[0],viewer==="a"?/Your draw/:/a’s draw/);
+   assert.match(draws[0],viewer==="a"?/classicFace/:/hiddenCard/);
+   if(viewer==="b")assert.doesNotMatch(draws[0],/classicFace|faceArtwork/);
+   assert.equal((html.match(/class="overviewSlot"/g)||[]).length,8);
+   assert.doesNotMatch(html,/seatDraw|data-card-anchor="held:/);
+ }
+ act(room,"a",{kind:"discard"},8002);
+ const board=view(room,"b",8002);
+ const html=renderToStaticMarkup(createElement(TableOverview,{snap:{room:"test",code:"1234",version:2,board,live:["a","b"],now:8002,received:8002},id:"b",back:()=>{},transitioning:false,pending:false,actionLabel:""}));
+ assert.match(html,/class="overviewDraw" data-card-anchor="held"[^>]*aria-hidden="true"/);
+ assert.equal((html.match(/class="overviewSlot"/g)||[]).length,8);
 });

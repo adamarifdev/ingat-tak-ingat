@@ -102,6 +102,7 @@
     text-overflow: ellipsis;
   }
   .tableOverview .overviewPiles {
+    position: relative;
     gap: 4.3cqh;
     align-items: start;
   }
@@ -281,21 +282,31 @@
     outline: 1px dashed #d7e5cb61;
     background: #0d1a151f;
   }
-  .tableOverview .overviewSeat:has(.seatDrawVisible) .seatSlots {
-    left: -10%;
+  /* Reserve a separate temporary draw position without shifting the two piles.
+     Keep its geometry measurable even when empty for outgoing/incoming flights. */
+  .tableOverview .overviewPiles > .overviewDraw {
+    position: absolute;
+    left: calc(100% + 5.5cqh);
+    top: 0;
+    width: 15cqh;
+    gap: 1cqh;
+    pointer-events: none;
+    visibility: hidden;
   }
-  .tableOverview .seatDraw {
-    top: calc(50% + 0.235em);
-    left: calc(50% + 0.666em);
-    gap: 0;
+  .tableOverview .overviewPiles > .overviewDrawVisible {
+    visibility: visible;
   }
-  .tableOverview [data-south] .seatDraw {
-    top: calc(50% - 0.235em);
+  .tableOverview .overviewDraw small {
+    max-width: 19cqh;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: clamp(9px, 3.1cqh, 16px);
+    color: #f6d999;
   }
-  .tableOverview .seatDraw .card {
-    font-size: 0.306em;
-    outline: 0.052em solid #f7d285;
-    outline-offset: 0.045em;
+  .tableOverview .overviewDraw .card {
+    font-size: 12cqh;
+    outline: 1px solid #f7d285;
+    outline-offset: 0.45cqh;
   }
   .tableOverview .overviewSeat .chooseSeat {
     border-radius: 0.2em;

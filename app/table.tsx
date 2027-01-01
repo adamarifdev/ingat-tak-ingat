@@ -197,10 +197,10 @@ function Results({ snap, id, send, pending, testTools, tutorial }: Props) {
     </section>
   );
 }
-export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held, featured=false }: {
+export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, featured=false }: {
   choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
-  x: number; y: number; held: string|null; featured?:boolean;
+  x: number; y: number; featured?:boolean;
 }) {
   const cards=visibleCardSlots(hiddenSlots(p.cards));
   const { columns, size } = slotGrid(cards.length, 1.34, .50);
@@ -231,10 +231,6 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
         <span key={i} data-slot={i} data-card-anchor={"slot:"+p.id+":"+i} className={"overviewSlot" + (card ? "" : " vacant")}
           aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`} />
       ))}
-    </div>
-    <div className={"seatDraw"+(held?" seatDrawVisible":"")} data-card-anchor={"held:"+p.id}
-      aria-hidden={!held}>
-      <Card c={held}/>
     </div>
     {choose && (self || p.cards.some(Boolean)) && (
       <button className={"chooseSeat" + (self ? " returnSeat" : "")}
@@ -341,6 +337,11 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
               <div className="overviewPiles">
                 <div data-card-anchor="stock"><small>Deck</small><PileStack count={b.stock} stock><StockCard count={b.stock}/></PileStack></div>
                 <div data-card-anchor="pile"><small>Main pile</small><PileStack count={b.pileCount ?? (b.top?1:0)}><Card c={b.top}/></PileStack></div>
+                {/* A shared, separate draw position never shifts a player's memory slots. */}
+                <div className={"overviewDraw"+(b.held?" overviewDrawVisible":"")} data-card-anchor="held" data-back={actor?.back} aria-hidden={!b.held}>
+                  <small title={b.actor===id?"Your draw":(actor?.name||"Player")+"’s draw"}>{b.actor===id?"Your draw":(actor?.name||"Player")+"’s draw"}</small>
+                  <Card c={b.held}/>
+                </div>
               </div>
               <div className="tableActivity" role="status">
                 {b.knocker && <strong>Final turns ({b.finalTurns})</strong>}
@@ -349,7 +350,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
             </div>
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker} held={p.id===b.actor?b.held:null} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
+            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
             choose={p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}

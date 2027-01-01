@@ -204,7 +204,6 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        const gap=anchor.width*1.15, right=anchor.x+gap+anchor.width/2<window.innerWidth-8;
        return {...anchor,x:anchor.x+(right?gap:-gap),y:Math.max(anchor.height/2+8,anchor.y-anchor.height*.28),angle:0,exact:false};
      }
-     if(key==="held"&&view==="table")key="held:"+e.actor;
      const first=source?old:current,second=source?current:old;
      const exact=first.get(key)||((source||key.startsWith("slot:"))?second.get(key):undefined);
      if(exact)return exact;
