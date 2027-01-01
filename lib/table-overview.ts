@@ -63,3 +63,36 @@ export function slotGrid(count: number, width = 1.46, height = .56) {
   }
   return { columns, size };
 }
+
+// Half of the rail, clockwise from south, measured in percent from centre.
+// Mirror the west side to preserve the engine's turn order. The deal intro
+// uses its own circular coordinate system above.
+type Rail = {
+  width: number;
+  height: number;
+  west: [number, number][];
+};
+const rails: Record<number, Rail> = {
+  2: { width: 33, height: 26, west: [[0,36],[0,-36]] },
+  3: { width: 32, height: 26, west: [[0,36],[33,-23]] },
+  4: { width: 30, height: 26, west: [[0,36],[34,0],[0,-36]] },
+  5: { width: 28, height: 25, west: [[0,36],[35,10],[20,-35.5]] },
+  6: { width: 28, height: 25, west: [[0,36],[34,17],[34,-17],[0,-36]] },
+  7: { width: 27, height: 24, west: [[0,37],[31,25],[36,-4],[17,-35]] },
+  8: { width: 26, height: 23, west: [[0,37],[31,26],[36,0],[31,-26],[0,-37]] },
+  9: { width: 23, height: 22, west: [[0,38],[28,30],[38,5],[36,-19],[13,-37]] },
+  10: { width: 23, height: 21, west: [[0,38],[25,33],[38,11.5],[38,-11.5],[25,-33],[0,-38]] },
+  11: { width: 22, height: 20, west: [[0,38],[24,34],[38,12],[38,-10],[34,-31],[11.5,-38]] },
+  12: { width: 19, height: 20, west: [[0,39],[20,35],[39.5,22],[40,0],[39.5,-22],[20,-35],[0,-39]] },
+  13: { width: 19, height: 20, west: [[0,39],[20,35],[39.5,28],[40,6.5],[40,-15],[30,-36],[10,-39]] },
+};
+
+export function overviewLayout(count:number){
+  const {width,height,west}=rails[count] ?? rails[2];
+  const seats=Array.from({length:count},(_,i)=>{
+    const [x,y]=west[Math.min(i,count-i)];
+    // Use the same 1600 x 1000 units as the existing camera zoom.
+    return {x:x===0?0:(i>count/2?16:-16)*x,y:y*10};
+  });
+  return {seats,width,height};
+}

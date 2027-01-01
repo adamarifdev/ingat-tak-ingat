@@ -6,11 +6,25 @@ import type { Board, TableEvent } from "../lib/engine";
 import {receivedSwapPresentation,receivedPeekPresentation,isReceivedEight,type ReceivedSwap,type ReceivedPeek} from "../lib/power-presentation";
 import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, postLandingPauseMs, type MotionPoint } from "../lib/card-motion";
 
-export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
+export function eventLabel(e: TableEvent, players: Board["players"], id: string, view: "hand" | "table" = "hand") {
   const self = e.actor === id;
   const who = self ? "You" : players.find(p => p.id === e.actor)?.name || "Player";
   const target = players.find(p => p.id === e.target)?.name || "a rival";
   const card = e.publicCards?.[0];
+  if (view === "table") {
+    // Keep the shared announcement brief, especially during final turns.
+    switch (e.kind) {
+      case "draw": return e.source === "pile" ? who + " took " + (card ? face(card) : "a card") + " from the main pile" : "";
+      case "miss": {
+        const count = e.penaltySlots?.length ?? 2;
+        return who + " missed and drew " + count + (count === 1 ? " penalty card" : " penalty cards");
+      }
+      case "swap": return who + " swapped with " + (e.target === id ? "you" : target) + " using a Jack";
+      case "peek": return who + (e.powerRank ? " peeked with " + (e.powerRank === "8" ? "an 8" : "a 7") : " peeked");
+      case "king": return who + " used a King to draw again";
+      case "knock": return who + " knocked";
+    }
+  }
   switch (e.kind) {
     case "draw": return e.source==="pile"?who+(self?" picked up ":" picked up ")+(card?face(card):"a card")+" from the main pile":"";
     case "discard": return who + " discarded" + (card ? " " + face(card) : " a card");

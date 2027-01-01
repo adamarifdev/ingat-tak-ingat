@@ -221,3 +221,28 @@ test("turn heading has no decorative bullet and both stacks have visibly sized f
  assert.match(css,/\.pileDepth\s*\{[^}]*z-index:0/);
  assert.match(css,/\.pileStack > \.card \{position:relative;z-index:1;\}/);
 });
+
+test("table view identifies the current seat, scores and turns without repeating the local name", () => {
+  const room = start();
+  const board = view(room, "a", 8000);
+  const snap = { room: "test", code: "1234", version: 1, board, live: ["a"], now: 8000, received: 8000 };
+  const self = board.players[0];
+  self.name = "SecretLocalName";
+  self.total = -2;
+  self.turns = 1;
+  self.cards = ["?", null, "?", "?", null, "?"];
+  const html = renderToStaticMarkup(createElement(TableOverview, {
+    snap, id: "a", back: () => {}, transitioning: false, pending: false, actionLabel: "",
+    publicAction: { kind: "draw", source: "pile", actor: "b", publicCards: ["7H"] },
+  }));
+  assert.ok(html.includes("Game 1 of " + board.settings.games));
+  assert.match(html, /class="overviewCount" aria-label="2 players"/);
+  assert.match(html, /aria-label="You, current turn"/);
+  assert.match(html, />Your turn</);
+  assert.doesNotMatch(html, /SecretLocalName| pts| · |publicMoveNotice/);
+  assert.match(html, /aria-label="-2 points"/);
+  assert.match(html, /aria-label="1 completed turn"/);
+  assert.match(html, /data-card-anchor="slot:a:1" class="overviewSlot vacant"/);
+  assert.match(html, /data-card-anchor="slot:a:5" class="overviewSlot"/);
+  assert.match(html, /data-card-anchor="pile".*class="tableActivity".*b took .* from the main pile/);
+});

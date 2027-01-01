@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rivalPowerDraw, seatedPlayers, hiddenSlots, visibleCardSlots, tableLayout, slotGrid } from "../lib/table-overview";
+import { rivalPowerDraw, seatedPlayers, hiddenSlots, visibleCardSlots, tableLayout, overviewLayout, slotGrid } from "../lib/table-overview";
 
 for (let count = 2; count <= 13; count++) {
   test(`${count} players fit around the piles in turn order from every seat`, () => {
@@ -49,7 +49,7 @@ test("only the local player's hidden Jack and 8 draws open rival targeting", () 
 });
 
 test("every penalty slot fits its seat and the expanded hand, up to a full deck", () => {
-  for (const [width, height] of [[1.46, .56], [1.48, .72]]) {
+  for (const [width, height] of [[1.34, .50], [1.46, .56], [1.48, .72]]) {
     for (let count = 4; count <= 54; count++) {
       const { columns, size } = slotGrid(count, width, height);
       const rows = Math.ceil(count / columns);
@@ -63,4 +63,27 @@ test("matched temporary slots disappear without renumbering fixed cards",()=>{
  assert.deepEqual(visibleCardSlots(["?","?","?","?",null]),["?","?","?","?"]);
  assert.deepEqual(visibleCardSlots(["?",null,"?","?",null,"?",null]),["?",null,"?","?",null,"?"]);
  assert.deepEqual(visibleCardSlots([null,null,null,null]),[null,null,null,null]);
+});
+
+test("the oval seats leave a clear centre and stay in clockwise order from the local hand", () => {
+  for (let count = 2; count <= 13; count++) {
+    const { seats, width, height } = overviewLayout(count);
+    assert.equal(seats.length, count);
+    assert.equal(seats[0].x, 0);
+    assert.equal(seats[0].y, Math.max(...seats.map(p => p.y)));
+    let angle = -1;
+    for (const [i, point] of seats.entries()) {
+      // Seat sizes are upper bounds in percent, including the held card.
+      const x = point.x / 16, y = point.y / 10;
+      assert.ok(Math.abs(x) + width / 2 <= 50 && Math.abs(y) + height / 2 <= 50);
+      assert.ok(Math.abs(x) >= 16.5 + width / 2 || Math.abs(y) >= 22 + height / 2);
+      const next = Math.atan2(x === 0 ? 0 : -x, y) + (x > 0 ? 2 * Math.PI : 0);
+      assert.ok(next > angle, `seat ${i} of ${count} in order`);
+      angle = next;
+      for (const p of seats.slice(0, i)) {
+        assert.ok(Math.abs(p.x - point.x) / 16 >= width || Math.abs(p.y - point.y) / 10 >= height,
+          `seat ${i} of ${count} stays clear of all previous seats`);
+      }
+    }
+  }
 });

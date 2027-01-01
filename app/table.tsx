@@ -6,6 +6,8 @@ import { pileDepth, publicTableAction } from "../lib/card-motion";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
+  Users,
+  Sigma,
   Check,
   LogOut,
   Hand,
@@ -28,7 +30,7 @@ import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
 import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
-import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, tableLayout } from "../lib/table-overview";
+import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
 import {
   rank,
   face,
@@ -201,15 +203,16 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
   x: number; y: number; held: string|null; featured?:boolean;
 }) {
   const cards=visibleCardSlots(hiddenSlots(p.cards));
-  const { columns, size } = slotGrid(cards.length);
-  const distance=Math.hypot(x,y)||1;
+  const { columns, size } = slotGrid(cards.length, 1.34, .50);
+  const name = self ? "You" : p.name;
   const status = online ? "Connected" : "Disconnected";
-  const compact = String(p.total).length + String(p.turns).length > 3;
+  const compact = String(p.total).length + String(p.turns).length > 5;
   return <article
     className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")+(featured?" overviewActionSeat":"")}
     data-back={p.back}
+    data-south={y >= 100 || undefined}
     data-card-anchor={"player:"+p.id}
-    aria-label={p.name + (self ? " (you)" : "") + (active ? ", current turn" : "")}
+    aria-label={name + (active ? ", current turn" : "")}
     style={{
       left: 50 + x / 16 + "%", top: 50 + y / 10 + "%",
       "--out-x": x * .035 + "cqh", "--out-y": (y - 300) * .035 + "cqh",
@@ -221,9 +224,10 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
         <i className={online ? "connected" : "disconnected"} />
       </span>
       <div className="seatDetails">
-        <b title={p.name}>{self ? "You · " : ""}{p.name}</b>
-        <small className={compact ? "shortStats" : undefined} aria-label={`${p.total} points, ${p.turns} turns`}>
-          {compact ? `${p.total}p · ${p.turns}t` : `${p.total} pts · ${p.turns} turns`}
+        <b title={name}>{name}</b>
+        <small className={compact ? "shortStats" : undefined}>
+          <span title="Total points (lower is better)" aria-label={p.total+" points"}><Sigma aria-hidden="true"/>{p.total}</span>
+          <span title="Completed turns" aria-label={p.turns+(p.turns===1?" completed turn":" completed turns")}><RotateCw aria-hidden="true"/>{p.turns}</span>
         </small>
       </div>
       {knocked && <Hand className="seatKnock" aria-label="Knocked" />}
@@ -235,9 +239,8 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
       ))}
     </div>
     <div className={"seatDraw"+(held?" seatDrawVisible":"")} data-card-anchor={"held:"+p.id}
-      style={{"--draw-x":(-x/distance*.91)+"em","--draw-y":(-y/distance*.82)+"em"} as CSSProperties}
       aria-hidden={!held}>
-      <Card c={held}/><small>Draw</small>
+      <Card c={held}/>
     </div>
     {choose && (self || p.cards.some(Boolean)) && (
       <button className={"chooseSeat" + (self ? " returnSeat" : "")}
@@ -295,7 +298,8 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
 }) {
   const b = snap.board;
   const players = seatedPlayers(b.players, id);
-  const { seats, height } = tableLayout(players.length);
+  const { seats, width, height } = overviewLayout(players.length);
+  const activity = publicAction ? eventLabel(publicAction,b.players,id,"table") : actionLabel;
   const actor = players.find(p => p.id === b.actor);
   const [focusedId, setFocusedId] = useState<string>();
   const [returning, setReturning] = useState(false);
@@ -325,26 +329,28 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
             Your draw
           </span>
-        : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
+        : <><span>Game {b.game} of {b.settings.games}</span>
+            <span className="overviewCount" aria-label={players.length+" players"}><Users aria-hidden="true"/>{players.length}</span></>}</b>
       <div className="gameMetaActions" aria-hidden="true">
         {b.host === id && <span className="gameCloseParty overviewExitSpacer" />}
       </div>
     </div>
-    {publicAction&&<div className="publicMoveNotice" role="status">{eventLabel(publicAction,b.players,id)}</div>}
     <div className="overviewBoard">
-      <div className="seatRing" style={{ "--seat-height": height / 10 + "cqh" } as CSSProperties}>
+      <div className="seatRing" style={{ "--seat-height": `min(${height}cqh, ${width / 1.82}cqw)` } as CSSProperties}>
         <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused} style={focused ? {
           transformOrigin: `${50 + seats[index].x / 16}% ${50 + seats[index].y / 10}%`,
         } : undefined}>
           <div className="overviewSurface">
             <div className="overviewCenter">
-              <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : actor?.name + "’s turn"}</b>
+              <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : <><span>{actor?.name}</span>’s turn</>}</b>
               <div className="overviewPiles">
                 <div data-card-anchor="stock"><small>Deck</small><PileStack count={b.stock} stock><StockCard count={b.stock}/></PileStack></div>
                 <div data-card-anchor="pile"><small>Main pile</small><PileStack count={b.pileCount ?? (b.top?1:0)}><Card c={b.top}/></PileStack></div>
               </div>
-              {b.knocker && <small>Final turns · {b.finalTurns}</small>}
-              {actionLabel && !publicAction && <span className="overviewActionNotice" role="status">{actionLabel}</span>}
+              <div className="tableActivity" role="status">
+                {b.knocker && <strong>Final turns ({b.finalTurns})</strong>}
+                {activity && <span title={activity}>{activity}</span>}
+              </div>
             </div>
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
@@ -359,7 +365,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
             style={{
               "--seat-x": seats[index].x / 14.4 + "%",
               "--seat-y": seats[index].y / 9 + "%",
-              "--seat-scale": height / 900,
+              "--seat-scale": height / 90,
             } as CSSProperties}>
             <PowerHand player={focused} select={select||(()=>{})} disabled={busy} reveal={peekReveal} watching={peekLocked}/>
           </div>
@@ -574,7 +580,7 @@ export function Table(props: Props) {
   const event = b.last?.kind==="draw"&&publicTableAction(b.last)?b.last:[...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   // A previous power notice must not carry over to a new, undecided draw.
   const actionLabel = motion.publicAction?eventLabel(motion.publicAction,b.players,id):!motion.busy && event && !(event.powerRank && b.phase === "held")
-    ? eventLabel(event, b.players, id) : "";
+    ? eventLabel(event, b.players, id, camera.visible ? "table" : "hand") : "";
   useEffect(() => {
     const base = snap.received;
     const serverNow = () => snap.now + Date.now() - base;
