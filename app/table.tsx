@@ -998,6 +998,8 @@ export function Table(props: Props) {
                 {powerName && (
                   <button
                     className="btn"
+                    aria-label={powerName}
+                    title={powerName}
                     disabled={pending}
                     onClick={() => {
                       if (v === "K") void send({ kind: "power" });
@@ -1015,7 +1017,7 @@ export function Table(props: Props) {
                     ) : (
                       <Eye />
                     )}
-                    {powerName}
+                    {v === "7" ? "Peek own" : v === "8" ? "Peek rival" : v === "J" ? "Swap blindly" : "Draw again"}
                   </button>
                 )}
               </>
@@ -1036,7 +1038,7 @@ export function Table(props: Props) {
                     })
                   }
                 >
-                  <span className="confirmActionLabel">Discard &amp; {v === "8" ? "peek" : powerName?.toLowerCase()}</span>
+                  <span className="confirmActionLabel">Discard &amp; {v === "J" ? "swap" : "peek"}</span>
                   {target && <span className="confirmTarget"><span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span><span>#{target.slot + 1}</span></span>}
                 </button>
                 {target && <button className="ghost" disabled={pending} onClick={camera.open}>Change target</button>}

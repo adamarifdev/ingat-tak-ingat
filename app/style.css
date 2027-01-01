@@ -1135,10 +1135,8 @@ main > header { margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { .flyingCard { display: none; } }
 
 .game .myhand .wideHand .pagedItems { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-.game .myhand .wideHand .card { font-size: min(7vw, 15dvh, 76px); }
 .game .myhand .wideHand .slot { min-width: 0; width: 100%; }
 @media (orientation: landscape) and (max-height: 750px), (orientation: landscape) and (pointer: coarse) {
-  .game .myhand .wideHand .card { font-size: min(6.6vw, 15dvh, 76px); }
 }
 
 /* Keep the shared piles together and the held card beside the active hand. */
@@ -1169,7 +1167,6 @@ main > header { margin: 0 auto; }
   .game:not(.memorizing) .controls { grid-area:actions; margin:4px 0 6px; }
   .game:not(.memorizing) details { grid-area:history; margin:0; }
   .game:not(.memorizing) .myhand .card { font-size:min(9vw,19dvh,100px); }
-  .game:not(.memorizing) .myhand .wideHand .card { font-size:min(6.2vw,14dvh,72px); }
   .game .opponents .card { font-size:min(5vw,9dvh,48px); }
 }
 @media (orientation:landscape) and (max-height:520px) {
@@ -1181,7 +1178,6 @@ main > header { margin: 0 auto; }
   .game .actionSpace { min-height:22px; }
   .game:not(.memorizing) .myhand { padding:6px; }
   .game:not(.memorizing) .myhand .card { font-size:min(8vw,18dvh,90px); }
-  .game:not(.memorizing) .myhand .wideHand .card { font-size:min(5.8vw,13dvh,66px); }
 }
 .card.cardInFlight { visibility:hidden; }
 .flyingCard { line-height:1; border-width:3px; border-radius:.1em; will-change:transform,opacity; }
@@ -1208,7 +1204,7 @@ main > header { margin: 0 auto; }
 /* Fanned hand: landscape-first, compact player HUD and no extra assets. */
 @media (orientation: landscape) {
   .game.fanGame, .game.fanGame:not(.memorizing) {
-    --fan-card: min(13.7cqw, 35dvh, 190px);
+    
     --table-card: min(7.2cqw, 15dvh, 86px);
     position: relative; isolation: isolate; display: grid;
     width: 100%; max-width: 1440px; height: min(95dvh, 740px);
@@ -1271,11 +1267,11 @@ main > header { margin: 0 auto; }
   .game.fanGame .myhand .hiddenCard b:after, .cameraCard.hiddenCard b:after { font-size: 1em; }
   .game.fanGame .myhand .hiddenCard b, .cameraCard.hiddenCard b { font-size: .27em; line-height: 0; }
   .cameraCard { position: absolute; top: 0; left: 0; z-index: 4; pointer-events: none; }
-  .game.fanGame .myhand .wideHand { --fan-card: min(9.7cqw, 31dvh, 145px); }
+
   .game.fanGame .myhand .wideHand .card { font-size: var(--fan-card); }
   .game.fanGame .myhand .slot > small { font-size: clamp(10px, 2.5dvh, 15px); color: var(--cream); }
   .game.fanGame .myhand .pager { position: relative; margin: 12px 0 0; }
-  .game.fanGame .myhand .wideHand:has(.pager) { --fan-card: min(9.7cqw, calc(38dvh - 67px), 135px); }
+
   .game.fanGame .myhand .pager .round { width: 28px; height: 28px; }
   .game.fanGame .controls { grid-area: actions; min-height: 32px; margin: 0; gap: 5px; z-index: 3; }
   .game.fanGame .controls button { font-size: clamp(11px, 3dvh, 17px); border-radius: 99px; padding: 7px 12px; }
@@ -1296,8 +1292,8 @@ main > header { margin: 0 auto; }
   .fanGame .rivalDialog .pagedItems { display: flex; justify-content: center; gap: 10px; }
 }
 @media (orientation: landscape) and (max-height: 420px) {
-  .game.fanGame, .game.fanGame:not(.memorizing) { --fan-card: min(13.7cqw, 32dvh, 185px); grid-template-rows: 29px minmax(44px, 15dvh) minmax(0, 1fr) auto 22px; }
-  .game.fanGame .myhand .wideHand { --fan-card: min(9.7cqw, 27dvh, 140px); }
+  .game.fanGame, .game.fanGame:not(.memorizing) {  grid-template-rows: 29px minmax(44px, 15dvh) minmax(0, 1fr) auto 22px; }
+
   .game.fanGame .myhand .hand { margin-top: 5px; }
   .game.fanGame .myhand .slot { transform: translateY(calc(var(--fan-drop,0px) * .55)) rotate(var(--fan-angle,0deg)); }
   .game.fanGame .myhand .slot.selected { transform: translateY(calc(var(--fan-drop,0px) * .55 - 8px)) rotate(var(--fan-angle,0deg)); }
@@ -1500,7 +1496,7 @@ main > header { margin: 0 auto; }
    Table overview and the drawn-card slot keep their existing sizes. */
 @media (orientation: landscape) {
   .game.fanGame:not(.memorizing) {
-    --fan-card: min(13.2cqw, 35dvh, 190px);
+    
     grid-template-columns: minmax(0, 17%) minmax(0, 1fr) minmax(0, 23%);
     grid-template-areas: "meta meta meta" "stats title ." "held cards piles" ". actions piles" "history history history";
   }
@@ -1510,8 +1506,8 @@ main > header { margin: 0 auto; }
     --pile-card: min(9.6cqw, 21dvh, 116px);
   }
   .game.fanGame:not(.memorizing) .piles .card { font-size: var(--pile-card); }
-  .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card: min(9.3cqw, 31dvh, 145px); }
-  .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card: min(9.3cqw, calc(38dvh - 67px), 135px); }
+
+
   .game.fanGame:not(.memorizing) .controls { min-width: 0; flex-wrap: wrap; }
   .game.fanGame .turnPanel.turnArrival { animation: turnArrival .85s ease-out; }
   @keyframes turnArrival {
@@ -1521,10 +1517,10 @@ main > header { margin: 0 auto; }
   }
 }
 @media (orientation: landscape) and (max-height: 420px) {
-  .game.fanGame:not(.memorizing) { --fan-card: min(13.2cqw, 32dvh, 185px); }
+
   .game.fanGame:not(.memorizing) .piles { --pile-card: min(9.6cqw, 20dvh, 110px); padding: 5px 4px; }
-  .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card: min(9.3cqw, 27dvh, 140px); }
-  .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card: min(9.3cqw, calc(38dvh - 67px), 135px); }
+
+
 }
 @media (prefers-reduced-motion: reduce) {
   .game.fanGame .turnPanel.turnArrival { animation: none; }
@@ -1573,20 +1569,13 @@ main > header { margin: 0 auto; }
 
 /* Penalty cards should overlap rather than shrink the hand. */
 @media (orientation:landscape) {
- .game.fanGame .myhand .wideHand,
- .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card: min(13.2cqw,35dvh,190px); }
- .game.fanGame .myhand .wideHand:has(.pager),
- .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card:min(13.2cqw,calc(38dvh - 67px),190px); }
+
+
  .game.fanGame .myhand .hand .slot { flex:0 0 auto; }
  .game.fanGame .myhand .slot + .slot { margin-left:calc(var(--fan-card) * -1 * var(--fan-overlap,.08)); }
  .game.fanGame .myhand .slot:not(.selected):focus-visible { z-index:2; }
 }
-@media (orientation:landscape) and (max-height:420px) {
- .game.fanGame .myhand .wideHand,
- .game.fanGame:not(.memorizing) .myhand .wideHand { --fan-card:min(13.2cqw,32dvh,185px); }
- .game.fanGame .myhand .wideHand:has(.pager),
- .game.fanGame:not(.memorizing) .myhand .wideHand:has(.pager) { --fan-card:min(13.2cqw,calc(38dvh - 67px),185px); }
-}
+
 /* Device-local CSS cosmetics; all assets are already in the game. */
 [data-back="classic"] { --back-base:#cc473e;--back-mark:#c53633;--back-line:#ffa79480; }
 [data-back="sapphire"] { --back-base:#235ca7;--back-mark:#183d7d;--back-line:#9bcafa80; }
@@ -1973,78 +1962,11 @@ header .brand img {flex:none;}
  .game.fanGame,.game.fanGame:not(.memorizing) {grid-template-rows:30px minmax(39px,14dvh) minmax(0,1fr) minmax(40px,auto) 20px;}
 }
 
-/* Held-card controls must occupy their own grid track, never the card slots.
-   Keep the original large hand on draw turns; fit it to the actual available
-   space when confirmation buttons or longer action labels require extra room. */
+/* Confirmation controls share the normal, fixed-height action lane. */
 @media (orientation:landscape) {
- .game.fanGame.hasHeldControls:not(.memorizing) {
-   grid-template-areas:"meta meta meta" "stats title rivals" "held cards piles" ". actions piles" "history history history";
-   grid-template-rows:36px minmax(48px,max-content) minmax(0,1fr) auto 25px;
- }
- .game.fanGame.hasHeldControls .actionSpace {
-   position:static; width:100%; min-height:0;
- }
- .game.fanGame.hasHeldControls .actionNotice {
-   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-   vertical-align:top; max-width:100%;
- }
- .game.fanGame.hasHeldControls .myhand {
-   container-type:size; padding:8px 0 12px;
- }
- .game.fanGame.hasHeldControls .myhand .hand,
- .game.fanGame.hasHeldControls .myhand .wideHand,
- .game.fanGame.hasHeldControls .myhand .wideHand:has(.pager) {
-   --fan-card: min(22cqw,35dvh,190px,max(22px,calc((100cqh - 34px) / 1.68)));
-   margin:0; row-gap:0;
- }
- .game.fanGame.hasHeldControls .myhand .wideHand:has(.pager) {
-   --fan-card: min(22cqw,35dvh,190px,max(22px,calc((100cqh - 74px) / 1.68)));
- }
- .game.fanGame.hasHeldControls .myhand .slot > small {line-height:1.15;}
- .game.fanGame.hasHeldControls .controls {
-   width:100%; min-width:0; justify-self:stretch; align-self:end;
-   gap:6px; padding:3px 0 4px; margin:0;
-   justify-content:center; flex-wrap:wrap;
- }
- .game.fanGame.hasHeldControls .controls button {
-   min-width:0; max-width:100%; flex:0 1 auto;
-   font-size:clamp(12px,3.35dvh,18px); min-height:40px;
-   padding:7px 10px; gap:4px;
- }
- .game.fanGame.confirmingPower .controls > .btn {
-   display:flex; flex-wrap:wrap; justify-content:center; column-gap:6px;
- }
  .confirmActionLabel {white-space:nowrap;}
- .confirmTarget {display:inline-flex; align-items:center; gap:3px; min-width:0; max-width:100%; white-space:nowrap; font-size:.84em;}
- .confirmTarget .targetName {min-width:0; max-width: min(12cqw,110px); overflow:hidden; text-overflow:ellipsis;}
- .game.fanGame.hasHeldControls .drawArea {max-height:100%;min-height:0;container-type:size;align-self:stretch;justify-content:center;}
- .game.fanGame.hasHeldControls .drawArea .card {font-size:min(90cqw,32dvh,160px,max(22px,calc((100cqh - 28px) / 1.4)));margin:0 auto;}
-}
-@media (orientation:landscape) and (max-height:420px) {
- .game.fanGame.hasHeldControls:not(.memorizing) {grid-template-rows:32px minmax(44px,max-content) minmax(0,1fr) auto 22px;}
- .game.fanGame.hasHeldControls .myhand .hand,.game.fanGame.hasHeldControls .myhand .wideHand {
-   --fan-card:min(22cqw,32dvh,185px,max(22px,calc((100cqh - 28px) / 1.68)));
- }
- .game.fanGame.hasHeldControls .myhand .wideHand:has(.pager) {
-   --fan-card:min(22cqw,32dvh,185px,max(22px,calc((100cqh - 65px) / 1.68)));
- }
-}
-@media (orientation:landscape) and (max-height:340px) {
- .game.fanGame.hasHeldControls:not(.memorizing) {grid-template-rows:30px minmax(39px,max-content) minmax(0,1fr) auto 20px;}
- .game.fanGame.hasHeldControls .controls button {font-size:12px; min-height:34px; padding:5px 7px;}
-}
-
-/* Align all held-card actions to the same center column as the hand.
-   Long power actions wrap within this track, whose height is reserved
-   by the held-controls grid; the card sizing above respects that height. */
-@media (orientation:landscape) {
- .game.fanGame.hasHeldControls .controls {
-   grid-column:2; justify-content:center; justify-self:stretch;
- }
- .game.fanGame.hasHeldControls:not(.confirmingPower) .controls button {
-   padding-inline:clamp(5px,1.15cqw,10px);
- }
- .game.fanGame.hasHeldControls .controls > button > svg {flex-shrink:0;width:1em;height:1em;}
+ .confirmTarget {display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%;white-space:nowrap;font-size:.84em;}
+ .confirmTarget .targetName {min-width:0;max-width:min(12cqw,110px);overflow:hidden;text-overflow:ellipsis;}
 }
 
 /* Startup is not an error screen. A cached idle home is visual only until
@@ -2216,3 +2138,68 @@ header .brand img {flex:none;}
 .routedFlight {transform-origin:center;}
 
 @media(orientation:landscape){.overviewSeat:has(.seatDrawVisible){z-index:4}.seatDraw .card.empty{visibility:hidden}}
+
+/* Single source of truth for the personal hand. The reference is the
+   original large draw-turn hand, not the height of the remaining grid row.
+   Card count, power buttons, notices, pagination and selection never set
+   this value. Only the actual landscape viewport can change it. */
+@media (orientation:landscape) {
+ .game.fanGame {
+   --fan-card:min(13.2cqw,35dvh,190px);
+   --action-lane:46px;
+ }
+ .game.fanGame:not(.memorizing) {
+   grid-template-rows:36px minmax(48px,16dvh) minmax(0,1fr) var(--action-lane) 25px;
+   grid-template-areas:"meta meta meta" "stats title rivals" "held cards piles" ". actions piles" "history history history";
+ }
+ .game.fanGame .myhand .hand,
+ .game.fanGame .myhand .wideHand {margin:10px 0 0;min-width:0;}
+ .game.fanGame .myhand .card,
+ .game.fanGame .myhand .wideHand .card {font-size:var(--fan-card);width:1em;height:1.4em;flex:none;}
+ .game.fanGame .myhand .hand .slot {flex:0 0 auto;width:auto;min-width:0;}
+ .game.fanGame .myhand .slot + .slot {margin-left:calc(var(--fan-card) * -1 * var(--fan-overlap,.08));}
+ .game.fanGame .myhand .pagedItems {padding-inline:0;}
+ .game.fanGame .myhand .pager {
+   position:absolute;right:0;top:-27px;margin:0;gap:4px;z-index:4;
+   padding:1px 4px;border-radius:8px;background:#14382c;
+ }
+ .game.fanGame .myhand .pager .round {width:24px;height:24px;padding:3px;}
+ .game.fanGame .myhand .pager small {font-size:11px;white-space:nowrap;}
+ .game.fanGame:not(.memorizing) .actionSpace {
+   position:absolute;top:100%;left:0;width:100%;min-height:0;
+ }
+ .game.fanGame:not(.memorizing) .actionNotice {
+   max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;
+ }
+ .game.fanGame:not(.memorizing) .controls {
+   grid-column:2;align-self:center;justify-self:stretch;
+   width:100%;height:var(--action-lane);min-height:0;min-width:0;
+   margin:0;padding:0;gap:6px;flex-wrap:nowrap;justify-content:center;
+ }
+ /* A fourth action gets horizontal room, never a second row. */
+ .game.fanGame.hasPowerControls:not(.memorizing) .controls,
+ .game.fanGame.confirmingPower:not(.memorizing) .controls {
+   grid-column:1 / 3;
+   padding-left:8%;
+ }
+ .game.fanGame:not(.memorizing) .controls button {
+   flex:0 1 auto;min-width:0;max-width:100%;min-height:0;
+   height:100%;max-height:var(--action-lane);
+   font-size:clamp(12px,3.35dvh,18px);padding:5px clamp(6px,1.1cqw,12px);
+   gap:4px;white-space:nowrap;
+ }
+ .game.fanGame:not(.memorizing) .controls button svg {width:1em;height:1em;flex-shrink:0;}
+ .game.fanGame.confirmingPower .controls > .btn {display:flex;flex-wrap:nowrap;column-gap:5px;}
+ .game.fanGame:not(.memorizing) .drawArea .card {flex:none;}
+ .game.fanGame .myhand .slot > small {line-height:1.15;}
+}
+@media (orientation:landscape) and (max-height:420px) {
+ .game.fanGame {--fan-card:min(13.2cqw,32dvh,185px);--action-lane:44px;}
+ .game.fanGame:not(.memorizing) {grid-template-rows:32px minmax(44px,15dvh) minmax(0,1fr) var(--action-lane) 22px;}
+ .game.fanGame .myhand .hand,.game.fanGame .myhand .wideHand {margin-top:5px;}
+}
+@media (orientation:landscape) and (max-height:340px) {
+ .game.fanGame {--action-lane:40px;}
+ .game.fanGame:not(.memorizing) {grid-template-rows:30px minmax(39px,14dvh) minmax(0,1fr) var(--action-lane) 20px;}
+ .game.fanGame:not(.memorizing) .controls button {font-size:12px;padding:4px 6px;}
+}
