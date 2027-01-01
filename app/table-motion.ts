@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
 import {receivedSwapPresentation,receivedPeekPresentation,isReceivedEight,type ReceivedSwap,type ReceivedPeek} from "../lib/power-presentation";
-import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, type MotionPoint } from "../lib/card-motion";
+import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, postLandingPauseMs, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
   const self = e.actor === id;
@@ -113,6 +113,7 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
 export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true,handledEvent?:string,sharedPresentation=false){
  const seen=useRef(new Set<string>()),previous=useRef<Anchors>(new Map()),game=useRef(""),mode=useRef(view);
  const active=useRef<Animation[]>([]);
+ const landingPause=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const previousBoard=useRef(b);
  const [cycle,setCycle]=useState(0);
  const [busy,setBusy]=useState(false);
@@ -127,7 +128,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
  const nextPublic=(b.events||[]).find(e=>e.id&&!seen.current.has(e.id)&&(publicTableAction(e)||isReceivedEight(e,id)));
  const wantsTable=queuedPublic&&view!=="table"&&!busy&&!receiving&&!peeking&&needsPublicTable(nextPublic,id);
  const generation=useRef(0);
- function stop(){generation.current++;active.current.forEach(a=>a.cancel());active.current=[];}
+ function stop(){generation.current++;clearTimeout(landingPause.current);landingPause.current=undefined;active.current.forEach(a=>a.cancel());active.current=[];}
  function capture(){if(scene.current&&(view==="hand"||view==="table"))previous.current=readAnchors(scene.current,view==="table");}
  useLayoutEffect(()=>{
    const events=b.events||[],freshGame=game.current!==b.gameId,changedMode=mode.current!==view;
@@ -139,6 +140,9 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(receivedPeek&&!peeking)setReceivedPeek(undefined);
    if(receivedSwap&&!receiving)setReceivedSwap(undefined);
    const pending=events.filter(e=>e.id&&!seen.current.has(e.id));
+   // Keep the settled hand visible for a beat, even if a rival move arrives.
+   // Cancel this local pause on a game/view change, resize or backgrounding.
+   if(landingPause.current!==undefined&&!freshGame&&!changedMode&&!document.hidden&&enabled)return;
    // During a camera transition, defer new events to the settled view.
    if(view==="opening"||view==="closing"){stop();setBusy(false);previous.current=new Map();return;}
    // Don't interrupt a visible movement just because the next snapshot arrived.
@@ -271,7 +275,19 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      const ticket=++generation.current;
      setBusy(true);
      void Promise.allSettled(active.current.map(a=>a.finished)).then(()=>{
-       if(generation.current===ticket){active.current=[];setBusy(false);setPublicAction(undefined);setCycle(n=>n+1);}
+       if(generation.current!==ticket)return;
+       active.current=[];
+       const finish=()=>{
+         if(generation.current!==ticket)return;
+         landingPause.current=undefined;
+         setBusy(false);setPublicAction(undefined);setCycle(n=>n+1);
+       };
+       const pause=postLandingPauseMs(e,id,view);
+       // The existing flights have finished and their real landing slots
+       // are restored. Keep busy true only for the local presentation beat,
+       // so neither automatic camera path interrupts the settled hand.
+       if(pause&&!document.hidden)landingPause.current=setTimeout(finish,pause);
+       else finish();
      });
    }else{setPublicAction(undefined);if(more)setCycle(n=>n+1);}
  },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle,handledEvent,sharedPresentation,receiving,peeking]);

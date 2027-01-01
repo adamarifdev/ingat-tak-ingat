@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent} from "../lib/card-motion";
+import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent,postLandingPauseMs,HAND_LANDING_PAUSE_MS} from "../lib/card-motion";
 test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
  const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
  assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
@@ -117,4 +117,16 @@ test("targeted Eight notifications are queued even when a later event arrives, w
  assert.equal(nextMotionEvent([peek,later],true,"b")?.id,"p");
  assert.equal(nextMotionEvent([peek,later],true,"c")?.id,"later");
  assert.equal(needsPublicTable(peek,"b"),false);
+});
+
+test("only the acting player's replace and discard get a half-second settled hand pause",()=>{
+ assert.equal(HAND_LANDING_PAUSE_MS,500);
+ for(const kind of ["replace","discard"]){
+   const e={kind,actor:"a"};
+   assert.equal(postLandingPauseMs(e,"a","hand"),500);
+   assert.equal(postLandingPauseMs(e,"b","hand"),0);
+   for(const view of ["table","opening","closing"])assert.equal(postLandingPauseMs(e,"a",view),0);
+ }
+ for(const kind of ["draw","king","peek","swap","match","miss","knock"])
+   assert.equal(postLandingPauseMs({kind,actor:"a"},"a","hand"),0);
 });

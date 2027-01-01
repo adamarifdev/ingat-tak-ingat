@@ -13,6 +13,11 @@ export function needsPublicTable(event:TableEvent|undefined,viewer:string){
 export function nextMotionEvent(events:TableEvent[],shared:boolean,viewer?:string){
  return shared?(events.find(e=>publicTableAction(e)||!!viewer&&isReceivedEight(e,viewer))||events.at(-1)):events.at(-1);
 }
+// Let the player see the final landed card before the camera zooms out.
+export const HAND_LANDING_PAUSE_MS=500;
+export function postLandingPauseMs(event:TableEvent,viewer:string,view:string){
+ return view==="hand"&&event.actor===viewer&&(event.kind==="replace"||event.kind==="discard")?HAND_LANDING_PAUSE_MS:0;
+}
 export const handSlot=(player:string,i:number)=>"slot:"+player+":"+i;
 // Explicit logical routes. No center-screen or invented hand positions.
 export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:boolean,priorHeld?:string|null):Flight[]{
