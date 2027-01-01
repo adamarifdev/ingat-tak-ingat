@@ -90,10 +90,11 @@ export async function POST(req: Request) {
       return respond({social:await social(a.op,{handle:a.handle,room:a.room})});
     }
     if (a.kind === "home") {
-      const data=withPracticeAccess(await rpc("home"));
-      // Home-only presence and inbox refresh. Do not add social queries to gameplay.
-      try {return respond({...data,social:await social("list")});}
-      catch {return respond(data);}
+      // Independent reads overlap for returning players. A first-time profile
+      // may not exist when social starts; its optional result can be omitted.
+      const [home,inbox]=await Promise.all([rpc("home"),social("list").catch(()=>undefined)]);
+      const data=withPracticeAccess(home);
+      return respond(inbox?{...data,social:inbox}:data);
     }
     if (a.kind === "stats") return respond(await rpc("stats"));
     if (a.kind === "history")

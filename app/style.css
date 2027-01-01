@@ -2045,3 +2045,14 @@ header .brand img {flex:none;}
  }
  .game.fanGame.hasHeldControls .controls > button > svg {flex-shrink:0;width:1em;height:1em;}
 }
+
+/* Startup is not an error screen. A cached idle home is visual only until
+   authoritative membership arrives; no stale game actions can be submitted. */
+.startupSplash {display:flex;flex-direction:column;align-items:center;gap:10px;}
+.startupSplash small {color:var(--mint);}
+.startupSpinner {width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:startupSpin .8s linear infinite;}
+@keyframes startupSpin {to{transform:rotate(360deg);}}
+.startupPreview {position:relative;}
+.startupPreview::after {content:"";position:absolute;bottom:-8px;left:calc(50% - 12px);width:24px;height:2px;border-radius:2px;background:var(--gold);opacity:.65;animation:startupPulse 1s ease-in-out infinite alternate;}
+@keyframes startupPulse {to{opacity:.2;}}
+@media(prefers-reduced-motion:reduce){.startupSpinner,.startupPreview::after{animation:none;}}

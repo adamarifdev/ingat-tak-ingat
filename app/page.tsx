@@ -39,6 +39,7 @@ import { newerRevision, sameMembers } from "../lib/sync-policy";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
 import { gameSound, unlockAudio } from "./game-audio";
 import type { GameSound } from "../lib/game-feedback";
+import {homePreviewKey,readHomePreview,type HomePreview} from "../lib/startup";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db =
@@ -270,6 +271,18 @@ export default function Page() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [membershipKnown, setMembershipKnown] = useState(false);
   const [activeRoom, setActiveRoom] = useState(false);
+  const [startupCache,setStartupCache]=useState<HomePreview>();
+  const [startupError,setStartupError]=useState(false);
+  const startupWaiting=!!session && (!membershipKnown || (activeRoom && !snap));
+  const preview= startupWaiting && !activeRoom && !startupError && startupCache?.profile.id===user ? startupCache : undefined;
+  const displayMe=me || preview?.profile;
+  useEffect(()=>{
+    if(!user||!me||me.id!==user||!membershipKnown)return;
+    try {
+      if(activeRoom||snap) localStorage.removeItem(homePreviewKey(user));
+      else if(me.handle) localStorage.setItem(homePreviewKey(user),JSON.stringify({profile:{id:me.id,handle:me.handle,name:me.name,avatar:me.avatar,ready:false},practice:!!me.practiceBots?.length}));
+    }catch{}
+  },[user,me,membershipKnown,activeRoom,snap?.room]);
   const [restarting, setRestarting] = useState(false);
   const lastVersionCheck = useRef(0);
   const checkingVersion = useRef(false);
@@ -343,6 +356,9 @@ export default function Page() {
     const sub = db.auth.onAuthStateChange((event, s) => {
       setSession(s);
       setReady(true);
+      if(s) {
+        try{setStartupCache(readHomePreview(localStorage.getItem(homePreviewKey(s.user.id)),s.user.id));}catch{setStartupCache(undefined);}
+      } else {setStartupCache(undefined);setStartupError(false);}
       if (!s) {
         setPage("");
         setMe(undefined);
@@ -397,7 +413,8 @@ export default function Page() {
     return data;
   }
   function accept(d: Payload) {
-    if (d.board || d.unchanged || d.left) connectionState("online");
+    if (d.board || d.unchanged || d.left) {connectionState("online");setStartupError(false);}
+    if(d.board && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
     if (d.unchanged) {
       const current = ref.current;
       if (current && current.room === d.room && current.version === d.version && d.live && !sameMembers(current.live, d.live)) {
@@ -459,6 +476,7 @@ export default function Page() {
       }
     } catch {
       connectionState(navigator.onLine ? "recovering" : "offline");
+      if(!ref.current)setStartupError(true);
       // Do not create a tight retry loop if the connection is down.
       wantedRevision.current = undefined;
       queued.current = false;
@@ -469,6 +487,7 @@ export default function Page() {
   }
   async function send(a: Play | { kind: string; [k: string]: unknown }) {
     if (busy.current || restarting) return;
+    if (a.kind==="home")setStartupError(false);
     if (ref.current && connectionRef.current !== "online") { setMsg("Reconnecting to your table…"); return; }
     if (updateAvailable && needsCurrentBuild(a.kind)) { setMsg(UPDATE_MESSAGE); return; }
     setMsg("");
@@ -484,6 +503,8 @@ export default function Page() {
       });
       if (d.me) {
         setMe(d.me);
+        setStartupError(false);
+        if(d.active && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
         setMembershipKnown(true);
         setActiveRoom(!!d.active);
         setPage(
@@ -522,6 +543,7 @@ export default function Page() {
         feedback(!d.board && sound, buzz);
       }
     } catch (e) {
+      if(a.kind==="home")setStartupError(true);
       setMsg((e as Error).message);
       if (ref.current || (e as Error).message === "You are already in a party.") queued.current = true;
     } finally {
@@ -678,6 +700,7 @@ export default function Page() {
     if(p==="Achievements" && me?.handle)viewProfile(me.handle,"",true);
   }
   const logout = async () => {
+    if(user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
     await db?.auth.signOut({ scope: "local" });
     setPage("");
     setStats([]);
@@ -702,6 +725,60 @@ export default function Page() {
   );
   const mine = stats.find((x) => x.id === user);
   const friendNotifications = social.invites.length + social.friends.filter(f=>f.status==="incoming").length;
+  const homeMenu=(waiting=false)=> (
+    <section className={"welcome menu"+(waiting?" startupPreview":"")} inert={waiting} aria-busy={waiting}>
+            <img src="/kucing.svg" className="cat" alt="" />
+            <h1>
+              Ingat <em>Tak</em> Ingat
+            </h1>
+            <div className="actions">
+              <button
+                className="btn"
+                disabled={pending}
+                onClick={() => send({ kind: "create" })}
+              >
+                <Plus />
+                Create party
+              </button>
+              <button className="btn light" onClick={() => open("Join party")}>
+                <KeyRound />
+                Join party
+              </button>
+            </div>
+            {(bots || waiting && preview?.practice) && <button className="badge practiceLink" disabled={pending || restarting}
+              onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
+            <div className="localTitle">{playerTitles.find(t=>t.id===cosmetics.title)?.name}</div>
+            <nav className="links featuredMenu" aria-label="Game menu">
+              {[
+                {label:"Leaderboard",page:"Global leaderboard",subtitle:"Climb the rankings",Icon:Trophy},
+                {label:"Achievements",page:"Achievements",subtitle:"Collect your badges",Icon:Medal},
+              ].map(({label,page,subtitle,Icon})=>(
+                <button type="button" key={page} className="featureTile" onClick={()=>open(page)}>
+                  <Icon aria-hidden="true"/>
+                  <span className="featureCopy"><strong>{label}</strong><small>{subtitle}</small></span>
+                </button>
+              ))}
+              {[
+                {label:"Game history",Icon:History},
+                {label:"My profile",Icon:UserRound},
+                {label:"Friends",Icon:Users},
+                {label:"Customize",Icon:Palette},
+                {label:"How to play",Icon:BookOpen},
+                {label:"Settings",Icon:Settings2},
+              ].map(({label,Icon})=>(
+                <button type="button" key={label} className="standardTile" onClick={()=>open(label)}
+                  aria-label={label==="Friends" && friendNotifications ? "Friends, "+friendNotifications+" new requests or invitations" : undefined}>
+                  <span className="menuTileIcon"><Icon aria-hidden="true"/>{label==="Friends" && friendNotifications>0 && <span className="menuUnread" aria-hidden="true">{friendNotifications>99?"99+":friendNotifications}</span>}</span>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+            <button className="ghost" onClick={logout}>
+              <LogOut />
+              Sign out
+            </button>
+          </section>
+  );
   return (
     <main>
       <div className="statusEdge" aria-hidden="true" />
@@ -711,14 +788,14 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      {!testing && <header>
+      {!testing && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
         </div>
         <div className="row">
-          {me?.handle && !room && (
+          {displayMe?.handle && !room && (
             <button className="ghost" onClick={() => open("My profile")}>
-              <Avatar p={me} />@{me.handle}
+              <Avatar p={displayMe} />@{displayMe.handle}
             </button>
           )}
           {snap?.board.phase==="lobby" && <button className="round" aria-label="Invite friends" onClick={()=>open("Friends")}><Users/></button>}
@@ -738,8 +815,11 @@ export default function Page() {
           </button>
         </div>
       </header>}
-      <FitStage screenKey={page || (snap ? `party:${snap.room}:${snap.board.phase === "lobby" || snap.board.phase === "results" ? snap.board.phase : "playing"}` : session ? me?.handle ? "home" : "profile" : "login")}>
-        {testing && me && bots ? (
+      <FitStage screenKey={page || (snap ? `party:${snap.room}:${snap.board.phase === "lobby" || snap.board.phase === "results" ? snap.board.phase : "playing"}` : session ? displayMe?.handle ? "home" : "profile" : ready ? "login" : "startup")}>
+        {!ready || startupWaiting ? (
+          startupError && session ? <section className="panel"><h2>Couldn’t connect</h2><p>Your game and account are safe. Try reconnecting.</p><button className="btn" disabled={pending} onClick={()=>void send({kind:"home"})}>Retry</button><button className="ghost" onClick={logout}>Sign out</button></section>
+          : preview ? homeMenu(true) : <section className="welcome startupSplash" role="status"><img src="/kucing.svg" className="cat" alt=""/><h1>Ingat <em>Tak</em> Ingat</h1><span className="startupSpinner" aria-hidden="true"/><small>{activeRoom?"Reconnecting to your party…":"Loading…"}</small></section>
+        ) : testing && me && bots ? (
           <Suspense fallback={<p>Preparing your table…</p>}>
             <Practice key={me.id} me={{ ...me, practiceBots: bots }} exit={() => setPage("")}
               notify={setMsg} feedback={() => feedback(false, buzz)} turnFeedback={() => feedback(sound, buzz, true)} soundEffect={soundEffect} />
@@ -869,15 +949,7 @@ export default function Page() {
             </button>
           </section>
         ) : !me ? (
-          <section className="panel">
-            <h2>Finding your table…</h2>
-            <button className="btn" onClick={() => void send({ kind: "home" })}>
-              Retry
-            </button>
-            <button className="ghost" onClick={logout}>
-              Sign out
-            </button>
-          </section>
+          <section className="panel"><h2>Couldn’t load your profile</h2><button className="btn" disabled={pending} onClick={()=>void send({kind:"home"})}>Retry</button><button className="ghost" onClick={logout}>Sign out</button></section>
         ) : page === "My profile" ? (
           panel(
             <>
@@ -1056,58 +1128,7 @@ export default function Page() {
             turnFeedback={() => feedback(sound, buzz, true)}
           />
         ) : (
-          <section className="welcome menu">
-            <img src="/kucing.svg" className="cat" alt="" />
-            <h1>
-              Ingat <em>Tak</em> Ingat
-            </h1>
-            <div className="actions">
-              <button
-                className="btn"
-                disabled={pending}
-                onClick={() => send({ kind: "create" })}
-              >
-                <Plus />
-                Create party
-              </button>
-              <button className="btn light" onClick={() => open("Join party")}>
-                <KeyRound />
-                Join party
-              </button>
-            </div>
-            {bots && <button className="badge practiceLink" disabled={pending || restarting}
-              onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
-            <div className="localTitle">{playerTitles.find(t=>t.id===cosmetics.title)?.name}</div>
-            <nav className="links featuredMenu" aria-label="Game menu">
-              {[
-                {label:"Leaderboard",page:"Global leaderboard",subtitle:"Climb the rankings",Icon:Trophy},
-                {label:"Achievements",page:"Achievements",subtitle:"Collect your badges",Icon:Medal},
-              ].map(({label,page,subtitle,Icon})=>(
-                <button type="button" key={page} className="featureTile" onClick={()=>open(page)}>
-                  <Icon aria-hidden="true"/>
-                  <span className="featureCopy"><strong>{label}</strong><small>{subtitle}</small></span>
-                </button>
-              ))}
-              {[
-                {label:"Game history",Icon:History},
-                {label:"My profile",Icon:UserRound},
-                {label:"Friends",Icon:Users},
-                {label:"Customize",Icon:Palette},
-                {label:"How to play",Icon:BookOpen},
-                {label:"Settings",Icon:Settings2},
-              ].map(({label,Icon})=>(
-                <button type="button" key={label} className="standardTile" onClick={()=>open(label)}
-                  aria-label={label==="Friends" && friendNotifications ? "Friends, "+friendNotifications+" new requests or invitations" : undefined}>
-                  <span className="menuTileIcon"><Icon aria-hidden="true"/>{label==="Friends" && friendNotifications>0 && <span className="menuUnread" aria-hidden="true">{friendNotifications>99?"99+":friendNotifications}</span>}</span>
-                  <span>{label}</span>
-                </button>
-              ))}
-            </nav>
-            <button className="ghost" onClick={logout}>
-              <LogOut />
-              Sign out
-            </button>
-          </section>
+          homeMenu()
         )}
       </FitStage>
       {!room && !page && (
