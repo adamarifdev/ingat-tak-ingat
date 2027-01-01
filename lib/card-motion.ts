@@ -3,6 +3,9 @@ export type Flight = {from:string;to:string;card:string;delay:number;duration:nu
 // Public actions are safe to replay from the event stream, even when a
 // later snapshot has already advanced the turn.
 export function publicTableAction(e:TableEvent){return e.kind==="swap"||(e.kind==="draw"&&e.source==="pile");}
+export function waitingPublicMotion(events:TableEvent[],seen:ReadonlySet<string>,viewer:string){
+ return events.some(e=>!!e.id&&!seen.has(e.id)&&e.actor!==viewer&&publicTableAction(e));
+}
 export function nextMotionEvent(events:TableEvent[],shared:boolean){
  return shared?(events.find(publicTableAction)||events.at(-1)):events.at(-1);
 }

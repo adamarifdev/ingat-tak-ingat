@@ -3,7 +3,7 @@ import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
-import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, nextMotionEvent, type MotionPoint } from "../lib/card-motion";
+import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, nextMotionEvent, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
   const self = e.actor === id;
@@ -116,7 +116,8 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
  const [cycle,setCycle]=useState(0);
  const [busy,setBusy]=useState(false);
  const [publicAction,setPublicAction]=useState<TableEvent>();
- const wantsTable=sharedPresentation&&game.current===b.gameId&&view!=="table"&&!busy&&(b.events||[]).some(e=>e.id&&!seen.current.has(e.id)&&e.actor!==id&&publicTableAction(e));
+ const queuedPublic=sharedPresentation&&game.current===b.gameId&&waitingPublicMotion(b.events||[],seen.current,id);
+ const wantsTable=queuedPublic&&view!=="table"&&!busy;
  const generation=useRef(0);
  function stop(){generation.current++;active.current.forEach(a=>a.cancel());active.current=[];}
  function capture(){if(scene.current&&(view==="hand"||view==="table"))previous.current=readAnchors(scene.current,view==="table");}
@@ -135,7 +136,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(!enabled||!root||(!["draw","held","peek"].includes(b.phase)&&!finalPublic)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
      if(active.current.length&&b.phase==="results"&&!freshGame&&!document.hidden)return;
      events.forEach(e=>{if(e.id)seen.current.add(e.id);});
-     stop();setBusy(false);setPublicAction(undefined);previous.current=new Map();previousBoard.current=b;return;
+     stop();setBusy(false);setPublicAction(undefined);previous.current=new Map();previousBoard.current=b;if(queuedPublic)setCycle(n=>n+1);return;
    }
    // Don't consume a public spectator event in the personal hand view.
    // Wait for the camera to settle, then measure the real table slots.
@@ -259,5 +260,6 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    return()=>{window.removeEventListener("resize",cancel);document.removeEventListener("visibilitychange",cancel);};
  },[view]);
  useLayoutEffect(()=>()=>{stop();},[]);
- return {busy:busy||wantsTable,capture,wantsTable,publicAction};
+ // Keep the table mounted even when the final swap immediately scores the game.
+ return {busy:busy||queuedPublic,capture,wantsTable,publicAction};
 }

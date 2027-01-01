@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {motionFlights,handFallback,flightTransform,publicTableAction,nextMotionEvent} from "../lib/card-motion";
+import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,nextMotionEvent} from "../lib/card-motion";
 test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
  const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
  assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
@@ -88,4 +88,13 @@ test("shared blind swap uses two simultaneous, enlarged opposite lanes with prec
  assert.match(flightTransform(start,end,.5,opts),/translate3d\(100px,42px,0\).*scale\(3.5,3.5\)/);
  assert.match(flightTransform(end,start,.5,opts),/translate3d\(-100px,-42px,0\)/);
  assert.equal(flightTransform(start,end,1,opts),flightTransform(start,end,1));
+});
+
+test("unseen spectator actions keep the table mounted until played, even on a final snapshot",()=>{
+ const swap={kind:"swap",actor:"a",target:"b",index:0,slots:[1],id:"last-swap"};
+ assert.ok(waitingPublicMotion([swap],new Set(),"b"));
+ assert.ok(waitingPublicMotion([swap],new Set(),"c"));
+ assert.equal(waitingPublicMotion([swap],new Set(),"a"),false);
+ assert.equal(waitingPublicMotion([swap],new Set(["last-swap"]),"b"),false);
+ assert.equal(waitingPublicMotion([{kind:"draw",actor:"a",source:"stock",id:"stock"}],new Set(),"b"),false);
 });
