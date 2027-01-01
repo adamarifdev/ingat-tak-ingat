@@ -30,6 +30,8 @@ import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import {AvatarEditor} from "./avatar-editor";
+import {Leaderboard} from "./leaderboard";
+import {rankingCategories as categories,type RankingCategory} from "../lib/leaderboard";
 import { TitleMark } from "./insignia";
 import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
@@ -100,14 +102,6 @@ type Payload = Partial<Snapshot> & {
   unchanged?: boolean;
   serverElapsed?: number;
   left?: boolean;
-};
-const categories: Record<string, string> = {
-  wins: "Game wins",
-  setWins: "Set wins",
-  winRate: "Win rate",
-  average: "Best average score",
-  safe: "Successful knocks",
-  longest: "Longest streak",
 };
 const labels = {
   ...categories,
@@ -226,7 +220,7 @@ export default function Page() {
   }
   const soundEffect = (kind: GameSound) => { if (sound) gameSound(kind); };
   const [stats, setStats] = useState<Stat[]>([]),
-    [sort, setSort] = useState("wins"),
+    [sort, setSort] = useState<RankingCategory>("wins"),
     [past, setPast] = useState<Past[]>([]);
   const busy = useRef(false),
     ref = useRef<Snapshot | undefined>(undefined),
@@ -1156,39 +1150,7 @@ export default function Page() {
             </form>,
           )
         ) : page === "Global leaderboard" ? (
-          panel(
-            <>
-              <select
-                aria-label="Leaderboard category"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                {Object.entries(categories).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <Paged key={sort} label="Rankings" perPage={4} items={[...stats]
-                .sort((a, b) =>
-                  a[sort] == null
-                    ? b[sort] == null
-                      ? 0
-                      : 1
-                    : b[sort] == null
-                      ? -1
-                      : (a[sort] - b[sort]) * (sort === "average" ? 1 : -1),
-                )
-                .map((p, i) => (
-                  <div className="line" key={p.id}>
-                    {i + 1}
-                    <Avatar p={p} />
-                    <button className="profileLink" onClick={()=>viewProfile(p.handle,"Global leaderboard")}>@{p.handle}</button>
-                    <b>{metric(p, sort)}</b>
-                  </div>
-                ))}/>
-            </>,
-          )
+          <Leaderboard players={stats} user={user} category={sort} onCategory={setSort} back={()=>setPage("")} view={h=>viewProfile(h,"Global leaderboard")} refresh={()=>void send({kind:"stats"})} loading={pending}/>
         ) : page === "Game history" ? (
           panel(
             <>

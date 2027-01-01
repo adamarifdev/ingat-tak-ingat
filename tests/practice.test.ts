@@ -12,6 +12,7 @@ const options = { bots: 4, memory: false, extraDeck: false };
 
 test("practice roster is returned only to the verified permanent handle", () => {
   assert.equal(tester.practiceBots.length, 12);
+  assert.equal((withPracticeAccess({me:{...me,handle:"test2"}}).me as Tester).practiceBots.length,12);
   for (const handle of ["mada", "other", "", "tester", "Test", "@test"]) {
     const friend = { ...me, handle, name: "test" };
     assert.deepEqual(withPracticeAccess({ me: friend }), { me: friend });

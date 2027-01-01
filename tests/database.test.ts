@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -388,5 +388,25 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.ok((await photo("commit",upload.ticket)).error);
   assert.equal((await photo("remove")).avatar,"");
   assert.equal((await rpc("home")).me.avatar,"");
+  // Second private tester retains its own profile but cannot appear or join publicly.
+  const tester2=randomUUID();
+  await db.exec("reset role;alter table auth.users disable trigger iti_authorize_signup");
+  await db.query("insert into auth.users(id,raw_app_meta_data) values($1,$2)",[tester2,JSON.stringify({provider:"email",iti_handle:"test2"})]);
+  await db.query("insert into auth.sessions values($1,$1)",[tester2]);
+  await db.exec("alter table auth.users enable trigger iti_authorize_signup");
+  const hidden2=await register(tester2,"test2");
+  assert.equal((await card("get",{handle:"test2"})).playerCard.id,tester2);
+  assert.equal((await card("look",{})).wardrobe.id,tester2);
+  assert.deepEqual(await social("list"),{friends:[],invites:[]});
+  assert.match((await rpc("create",{body:lobby({...hidden2,ready:false}),network,code:"0033"})).error,/Private Test/);
+  assert.match((await rpc("join",{code,network})).error,/Private Test/);
+  assert.deepEqual(await card("get",{handle:"test"}),await card("get",{handle:"missing"}));
+  await db.exec("reset role");
+  await db.query("insert into iti.friendships(low,high,sender,accepted) values(least($1::uuid,$2::uuid),greatest($1::uuid,$2::uuid),$1,true)",[tester2,b]);
+  await as(b);
+  assert.ok(!(await rpc("stats")).stats.some((x:any)=>["test","test2"].includes(x.handle)));
+  assert.deepEqual(await card("get",{handle:"test2"}),await card("get",{handle:"missing"}));
+  assert.equal((await social("request",{handle:"test2"})).error,"Player not found.");
+  assert.ok(!(await social("list")).friends.some((x:any)=>x.handle==="test2"));
   await db.close();
 });

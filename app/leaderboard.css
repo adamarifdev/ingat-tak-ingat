@@ -1,0 +1,44 @@
+/* A single scoreboard surface, not a stack of generic dashboard cards. */
+.rankingScreen{width:min(100%,430px);padding:14px 20px 10px;display:flex;flex-direction:column;gap:11px;color:var(--cream,#f3ead7);font-variant-numeric:tabular-nums;text-align:left;box-sizing:border-box;background:transparent}
+.rankingScreen .rankingHeader{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:8px;padding:0;margin:0;background:none;border:0;position:static;width:100%;box-shadow:none}
+.rankingHeader h2{font-size:clamp(24px,7vw,34px);font-family:Georgia,'Times New Roman',serif;letter-spacing:-.045em;line-height:1.08;margin:0;text-align:center;font-weight:600}
+.rankingNav,.rankingPages button{display:grid;place-items:center;width:42px;height:42px;padding:0;color:#e9dcca;background:transparent;border:0;border-radius:8px;box-shadow:none}
+.rankingNav:disabled,.rankingPages button:disabled{opacity:.28}
+.rankingFilter{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;align-self:center;color:#e2c78f;border-bottom:1px solid #d7bb7640;padding:0 8px;max-width:100%}
+.rankingFilter select{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:8px 22px 8px 0;margin:0;color:#e2c78f;font-size:15px;line-height:1.25;min-height:42px;width:auto;max-width:calc(100vw - 130px);box-shadow:none;font-weight:650;text-align:center;cursor:pointer}
+.rankingFilter>svg:last-child{position:absolute;right:3px;pointer-events:none}
+.rankingFilter option{background:#17382d;color:#f1e6d2}
+.rankingPodium{display:flex;align-items:flex-end;justify-content:center;gap:8px;min-height:160px;padding:3px 0 8px;border-bottom:1px solid #dfcba82b;background:radial-gradient(ellipse at 50% 45%,#dfba6820 0%,transparent 70%)}
+.rankingPortrait{--medal:#b7b9b9;position:relative;display:flex;flex:1;min-width:0;max-width:124px;flex-direction:column;align-items:center;gap:5px;background:none;border:0;box-shadow:none;border-radius:0;padding:0 2px 5px;color:#f3ead7;text-align:center}
+.rankingPortrait[data-rank="1"]{--medal:#e8c77d}
+.rankingPortrait[data-rank="3"]{--medal:#d2a37f}
+.rankingMedal{height:23px;display:grid;place-items:center;color:var(--medal);font-family:Georgia,serif;font-size:18px;font-weight:700;line-height:1}
+.rankingRing{width:64px;height:64px;display:grid;place-items:center;border:1.5px solid var(--medal);padding:3px;border-radius:50%;box-shadow:0 0 0 3px #ffffff06}
+.rankingRing .avatar{width:100%;height:100%;font-size:23px;object-fit:cover;border-radius:50%}
+.rankingPortrait[data-rank="1"] .rankingRing{width:80px;height:80px;box-shadow:0 0 18px #e3be7033}
+.rankingHandle{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.2}
+.rankingScore{font-family:Georgia,'Times New Roman',serif;font-size:25px;line-height:1;color:var(--medal);font-weight:600}
+.rankingYou{font-size:10px;color:#d4c59f;line-height:1}
+.rankingQuiet{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 0;color:#d5c3a0;font-size:14px}
+.rankingListHeading{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.075em;text-transform:uppercase;color:#b9c5b9;padding:1px 6px 0}
+.rankingList{display:flex;flex-direction:column;min-height:0}
+.rankingRow{display:grid;grid-template-columns:27px 36px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;min-height:56px;width:100%;padding:7px 6px;border:0;border-bottom:1px solid #f2e8c917;border-radius:0;background:transparent;color:#f1eadb;box-shadow:none}
+.rankingRow[data-mine="true"]{background:linear-gradient(90deg,#d9ba7330,transparent);border-left:2px solid #dfbf76;padding-left:4px}
+.rankingRow .avatar{height:36px;width:36px;font-size:13px;object-fit:cover}
+.rankingNumber{font-family:Georgia,serif;color:#c3cbbd;font-size:16px;white-space:nowrap}
+.rankingIdentity{display:flex;flex-direction:column;min-width:0;gap:3px}
+.rankingIdentity b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.rankingIdentity small{font-size:11px;color:#c6c7b4}
+.rankingRow>strong{font-size:16px;font-weight:700;color:#e6d3a5}
+.rankingEmpty{text-align:center;font-size:13px;color:#b8c6b9;margin:15px 0}
+.rankingPages{display:flex;justify-content:center;align-items:center;gap:14px;color:#b8c6b9;font-size:12px}
+.rankingPages button{width:42px;height:36px}
+.rankingPersonal{display:flex;align-items:center;gap:10px;min-height:56px;width:100%;padding:8px 12px;border:0;border-top:1px solid #e1c38272;border-radius:0;background:linear-gradient(100deg,#c3a1641e,#c3a16406);box-shadow:none;text-align:left;color:#e7d8b6}
+.rankingPersonal .avatar{width:34px;height:34px;font-size:12px;flex:none}
+.rankingPersonal>span:not(.avatar){display:grid;flex:1;min-width:0;gap:2px}
+.rankingPersonal small{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#d1c39c}
+.rankingPersonal b{font-size:17px;color:#f2e5c9}
+.rankingPersonal strong{font-size:18px;color:#e8c77d}
+.rankingScreen button:focus-visible,.rankingScreen select:focus-visible{outline:2px solid #e8c77d;outline-offset:2px}
+@media(max-width:360px){.rankingScreen{padding-inline:12px;gap:8px}.rankingRing{width:58px;height:58px}.rankingPortrait[data-rank="1"] .rankingRing{width:72px;height:72px}.rankingRow{gap:8px}}
+@media(orientation:landscape){.rankingScreen{width:min(100%,760px);max-width:760px;padding:4px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:25px;row-gap:5px;align-items:center}.rankingScreen .rankingHeader{grid-column:1/-1}.rankingHeader h2{font-size:25px}.rankingNav{width:36px;height:32px}.rankingFilter{grid-column:1;grid-row:2;justify-self:center}.rankingFilter select{min-height:32px;font-size:13px;padding-block:5px}.rankingPodium,.rankingQuiet{grid-column:1;grid-row:3/5;min-height:120px;border-bottom:0}.rankingRing{width:53px;height:53px}.rankingPortrait[data-rank="1"] .rankingRing{width:67px;height:67px}.rankingScore{font-size:22px}.rankingListHeading{grid-column:2;grid-row:2}.rankingList{grid-column:2;grid-row:3}.rankingRow{min-height:42px;padding-block:4px;grid-template-columns:24px 28px minmax(0,1fr) auto}.rankingRow .avatar{width:28px;height:28px;font-size:10px}.rankingIdentity b{font-size:13px}.rankingIdentity small{font-size:10px}.rankingPages{grid-column:2;grid-row:4}.rankingPages button{height:28px}.rankingPersonal{grid-column:1/-1;min-height:38px;padding:4px 8px}.rankingPersonal .avatar{width:28px;height:28px}.rankingPersonal b{font-size:14px}}
