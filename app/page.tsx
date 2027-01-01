@@ -797,7 +797,7 @@ export default function Page() {
   const friendNotifications = social.invites.length + social.friends.filter(f=>f.status==="incoming").length;
   const homeMenu=(waiting=false)=> (
     <section className={"welcome menu"+(waiting?" startupPreview":"")} inert={waiting} aria-busy={waiting}>
-            <img src="/kucing.svg" className="cat" alt="" />
+            <img src="/mascot-vintage-6f6bed43.webp" width={520} height={330} className="cat mascotArt" alt="" />
             <h1>
               Ingat <em>Tak</em> Ingat
             </h1>
@@ -893,7 +893,7 @@ export default function Page() {
       <FitStage screenKey={page || (snap ? `party:${snap.room}:${snap.board.phase === "lobby" || snap.board.phase === "results" ? snap.board.phase : "playing"}` : session ? displayMe?.handle ? "home" : "profile" : ready ? "login" : "startup")}>
         {!ready || startupWaiting ? (
           startupError && session ? <section className="panel"><h2>Couldn’t connect</h2><p>Your game and account are safe. Try reconnecting.</p><button className="btn" disabled={pending} onClick={()=>void send({kind:"home"})}>Retry</button><button className="ghost" onClick={logout}>Sign out</button></section>
-          : preview ? homeMenu(true) : <section className="welcome startupSplash" role="status"><img src="/kucing.svg" className="cat" alt=""/><h1>Ingat <em>Tak</em> Ingat</h1><span className="startupSpinner" aria-hidden="true"/><small>{activeRoom?"Reconnecting to your party…":"Loading…"}</small></section>
+          : preview ? homeMenu(true) : <section className="welcome startupSplash" role="status"><img src="/mascot-vintage-6f6bed43.webp" width={520} height={330} className="cat mascotArt" alt=""/><h1>Ingat <em>Tak</em> Ingat</h1><span className="startupSpinner" aria-hidden="true"/><small>{activeRoom?"Reconnecting to your party…":"Loading…"}</small></section>
         ) : page==="Tutorial welcome" && me && !activeRoom ? (
           <TutorialWelcome pending={tutorialSaving} start={()=>{setTutorialReplay(false);setPage("Tutorial");}} skip={()=>{void saveTutorial("skipped");leaveTutorial();}}/>
         ) : tutoring && me ? (
@@ -957,9 +957,9 @@ export default function Page() {
         ) : !session ? (
           <section className="welcome">
             <img
-              className="cat"
-              src="/kucing.svg"
-              alt="A winking orange cat holding four cards"
+              className="cat mascotArt"
+              src="/mascot-vintage-6f6bed43.webp" width={520} height={330}
+              alt="An orange tabby holding four playing cards"
             />
             <h1>
               Ingat <em>Tak</em> Ingat

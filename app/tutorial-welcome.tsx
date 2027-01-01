@@ -12,7 +12,7 @@ export function TutorialWelcome({
 }) {
   return (
     <section className="tutorialWelcome">
-      <img src="/kucing.svg" alt="" />
+      <img className="mascotArt" src="/mascot-vintage-6f6bed43.webp" width={520} height={330} alt="" />
       <h2>First time playing?</h2>
       <button className="btn" disabled={pending} onClick={start}>
         Teach me how to play <ArrowRight />

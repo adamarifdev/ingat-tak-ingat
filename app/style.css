@@ -2301,3 +2301,9 @@ header .brand img {flex:none;}
 .game.fanGame .piles button:enabled .pileStack .card:not(.empty) {
  box-shadow:0 0 0 1px #e8d09e88,0 0 9px #d5b87944;
 }
+
+/* Preserve the previous wide hero's layout envelope even though the new
+   vintage illustration is taller. The transparent art is contained, never
+   stretched or cropped; existing mobile and keyboard sizes still apply. */
+.mascotArt {display:block;aspect-ratio:520 / 330;height:auto;object-fit:contain;}
+.cat.mascotArt {filter:none;}

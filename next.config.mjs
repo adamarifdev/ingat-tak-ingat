@@ -24,6 +24,10 @@ export default {
   async headers() {
     return [
       {
+        source: "/mascot-vintage-6f6bed43.webp",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/collection/v2/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
