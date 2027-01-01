@@ -42,6 +42,7 @@ import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
   testTools?: (overview: boolean) => void;
+  onVisualBusy?: (busy: boolean) => void;
   turnFeedback?: () => void;
   soundEffect?: (kind: GameSound) => void;
   snap: Snapshot;
@@ -518,9 +519,9 @@ export function CameraSwitch({view,host,onHand,onTable}:{view:"hand"|"opening"|"
   </div>;
 }
 
-const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools}: {
+const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel}: {
   testTools?: Props["testTools"];
-  select?: TargetAction; pending: boolean;
+  select?: TargetAction; pending: boolean; actionLabel: string;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
 }) {
   const b = snap.board;
@@ -574,11 +575,12 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
                 <div data-card-anchor="held" data-back={actor?.back}><small>Draw</small><Card c={b.held}/></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
+              {actionLabel && <span className="overviewActionNotice" role="status">{actionLabel}</span>}
             </div>
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
             online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker}
-            choose={p.id === id ? (!transitioning && !returning ? back : undefined)
+            choose={p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
         </div>
@@ -603,6 +605,7 @@ export function Table(props: Props) {
     b = snap.board;
   const soundRef = useRef(props.soundEffect);
   soundRef.current = props.soundEffect;
+  const deferredMatchSound=useRef<GameSound|undefined>(undefined);
   const audioSeen = useRef<{game:string;event?:string;phase:string} | undefined>(undefined);
   useEffect(() => {
     const prior=audioSeen.current, events=b.events || [], newest=events.at(-1)?.id;
@@ -617,7 +620,8 @@ export function Table(props: Props) {
       return;
     }
     const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
-    if(kind) soundRef.current?.(kind);
+    if(kind==="match"||kind==="miss")deferredMatchSound.current=kind;
+    else if(kind) soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");
@@ -668,15 +672,41 @@ export function Table(props: Props) {
     document.addEventListener("visibilitychange", announce);
     return () => document.removeEventListener("visibilitychange", announce);
   }, [cue]);
-  const overviewAllowed = b.phase === "draw" || b.phase === "held";
+  const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine);
   const powerDraw = rivalPowerDraw(b, id);
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw);
   const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing);
   const pending = serverPending || motion.busy;
+  const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing";
+  useLayoutEffect(()=>{props.onVisualBusy?.(visualBusy);},[visualBusy,props.onVisualBusy]);
+  useEffect(()=>{
+    if(motion.busy)return;
+    const frame=requestAnimationFrame(()=>{
+      const kind=deferredMatchSound.current;
+      deferredMatchSound.current=undefined;
+      if(kind&&!document.hidden)soundRef.current?.(kind);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[motion.busy,b.events?.at(-1)?.id]);
+  // One automatic camera choice per turn. Manual camera selection stays
+  // available until the next actor changes. Finish the current card flight
+  // before zooming so the last action remains visible to every player.
+  const autoCameraKey=overviewAllowed ? b.gameId+":"+b.actor : "";
+  const autoCameraSeen=useRef("");
+  useEffect(()=>{
+    if(!autoCameraKey){autoCameraSeen.current="";return;}
+    if(pending||autoCameraSeen.current===autoCameraKey||camera.view==="opening"||camera.view==="closing")return;
+    const frame=requestAnimationFrame(()=>{
+      autoCameraSeen.current=autoCameraKey;
+      if(mine&&camera.view==="table")camera.back();
+      else if(!mine&&camera.view==="hand"){motion.capture();camera.open();}
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[autoCameraKey,mine,pending,camera.view]);
   const motionRivals = [...new Set([b.last?.actor,b.last?.target,b.actor].filter((p):p is string=>!!p&&p!==id))].slice(0,2).map(p=>b.players.find(q=>q.id===p)).filter((p):p is Seat=>!!p);
   const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   // A previous power notice must not carry over to a new, undecided draw.
-  const actionLabel = event && !(event.powerRank && b.phase === "held")
+  const actionLabel = !motion.busy && event && !(event.powerRank && b.phase === "held")
     ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
     const base = snap.received;
@@ -1027,10 +1057,10 @@ export function Table(props: Props) {
       </section>
       {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
-        pending={pending} testTools={testTools} select={camera.targeting ? chooseTarget : undefined} />}
+        pending={pending} actionLabel={actionLabel} testTools={testTools} select={camera.targeting ? chooseTarget : undefined} />}
       {overviewAllowed && <CameraSwitch view={camera.view} host={b.host===id}
-        onHand={()=>{camera.cancelAuto();if(camera.view==="table")camera.back();}}
-        onTable={()=>{if(camera.view==="hand"){motion.capture();camera.open();}}}/>}
+        onHand={()=>{if(pending)return;camera.cancelAuto();if(camera.view==="table")camera.back();}}
+        onTable={()=>{if(!pending&&camera.view==="hand"){motion.capture();camera.open();}}}/>}
       </div>
     </>
   );

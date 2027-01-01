@@ -173,6 +173,7 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
   const [room, setRoom] = useState<Room>();
   const [tools, setTools] = useState<"hand" | "table">();
   const [reset, setReset] = useState(0);
+  const [visualBusy,setVisualBusy]=useState(false);
   const snap = useMemo(() => {
     if (!room) return;
     const now = Date.now();
@@ -187,7 +188,7 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
     };
   }, [room, me.id]);
   useEffect(() => {
-    if (!room || tools) return;
+    if (!room || tools || (visualBusy && (room.phase === "draw" || room.phase === "held"))) return;
     const delay = nextDelay(room, Date.now());
     if (delay === undefined) return;
     const timer = setTimeout(() => {
@@ -196,14 +197,16 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
       setRoom(next);
     }, delay);
     return () => clearTimeout(timer);
-  }, [room, tools]);
+  }, [room, tools, visualBusy]);
 
   function start() {
     setTools(undefined);
+    setVisualBusy(false);
     setRoom(newPractice(me, options, Date.now()));
   }
   function setup() {
     setTools(undefined);
+    setVisualBusy(false);
     setRoom(undefined);
   }
   if (!room || !snap) return <Setup {...{ options, change, start, exit }} />;
@@ -235,6 +238,7 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
         id={me.id}
         send={send}
         pending={false}
+        onVisualBusy={setVisualBusy}
         notify={notify}
         turnFeedback={turnFeedback}
         soundEffect={soundEffect}
