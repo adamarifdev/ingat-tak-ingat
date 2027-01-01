@@ -66,7 +66,7 @@ export function Avatar({ p, localOnly = false }: { p: Pick<Profile, "name" | "av
     <span className="avatar">{p.name.slice(0, 2).toUpperCase()}</span>
   );
 }
-function Card({ c, show = false }: { c: string | null; show?: boolean }) {
+export function Card({ c, show = false }: { c: string | null; show?: boolean }) {
   if (!c) return <span className="card empty" aria-label="Empty slot" />;
   if (c === "?")
     return (

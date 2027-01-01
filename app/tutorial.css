@@ -1,1 +1,586 @@
-.tutorialWelcome,.tutorialSummary{max-width:420px;display:grid;gap:14px;text-align:center;justify-items:center}.tutorialWelcome .cat{width:90px;max-height:100px;object-fit:contain}.tutorialWelcome p,.tutorialSummary p{margin:0;line-height:1.45}.tutorialWelcome .btn,.tutorialSummary .btn{width:100%}.tutorialWelcome small,.tutorialSummary small{font-size:12px;color:var(--muted,#b5c6b9)}.tutorialScores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;text-align:left}.tutorialScores span{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #ffffff1f;border-radius:8px;font-size:12px}.tutorialScores b{font-size:20px;color:var(--gold,#efd39b);min-width:36px}.tutorialPlay{width:100%;max-width:1440px;display:flex;flex-direction:column;align-items:center;gap:5px}.tutorialCoach{width:100%;box-sizing:border-box;display:grid;gap:4px;padding:6px 10px;border:1px solid #d9bd7c6b;background:#142d24;color:#f1e6cc;border-radius:10px;text-align:left}.tutorialCoachTop{display:flex;align-items:center;gap:8px;min-width:0}.tutorialCoachTop>span{color:#e3c581;font-size:10px;white-space:nowrap;letter-spacing:.05em}.tutorialCoachTop strong{font-size:14px;flex:1;line-height:1.15}.tutorialSkip{font-size:11px!important;padding:3px 5px!important;min-height:26px!important;white-space:nowrap;display:flex;align-items:center;gap:3px}.tutorialCoach p{font-size:13px;line-height:1.2;margin:0;color:#f1e6cc}.tutorialCoach small{font-size:11px;line-height:1.2;color:#bbcbbf}.tutorialProgress{display:flex;gap:3px}.tutorialProgress i{height:3px;background:#ffffff23;border-radius:3px;flex:1}.tutorialProgress i.current{background:#d5b46a}.tutorialCoach .tutorialNext{min-height:30px;font-size:12px;line-height:1;padding:6px 12px;justify-self:end}.tutorialPlay[data-target="stock"] [data-card-anchor="stock"]:enabled .card,.tutorialPlay[data-target="pile"] [data-card-anchor="pile"]:enabled .card,.tutorialPlay[data-target="remember"] .myhand .slot:enabled .card,.tutorialPlay[data-target="replace"] [data-tutorial-action="replace"]:enabled,.tutorialPlay[data-target="discard"] [data-tutorial-action="discard"]:enabled,.tutorialPlay[data-target="match"] [data-tutorial-action="match"]:enabled,.tutorialPlay[data-target="power"] [data-tutorial-action="power"]:enabled,.tutorialPlay[data-target="knock"] [data-tutorial-action="knock"]:enabled,.tutorialPlay[data-target="remember"] [data-tutorial-action="remember"]:enabled{outline:2px solid #f9d98c;outline-offset:3px;box-shadow:0 0 14px #f9d98c55}.tutorialPlay[data-target="replace"] .myhand .slot:enabled:first-child .card,.tutorialPlay[data-target="match"] .myhand .slot:enabled .card{border-color:#e3c581}.tutorialPlay .rotateNotice{margin:10px 0}.tutorialPlay .cinematicResults{max-width:560px}@media(orientation:landscape){.tutorialPlay .tutorialCoach{max-width:min(95vw,1050px);grid-template-columns:minmax(0,1fr) auto;column-gap:12px}.tutorialCoachTop,.tutorialProgress{grid-column:1/-1}.tutorialCoach p{align-self:center}.tutorialCoach small{grid-column:1/-1}.tutorialCoach .tutorialNext{grid-column:2;grid-row:3}.tutorialPlay .matchScene{max-height:none}}
+/* A real viewport for the lesson. Fonts and cards have independent sizing. */
+main.learning {
+  padding: max(2px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+main.learning .fitContent {
+  inset: 0;
+  transform: none;
+  padding: 0;
+  justify-content: center;
+}
+main.learning .decor {
+  background: radial-gradient(
+    ellipse at 48% 44%,
+    #285b43,
+    #12392e 80%,
+    #113127
+  );
+}
+main.learning .decor i {
+  display: none;
+}
+main.learning .decor:after {
+  background-image:
+    repeating-linear-gradient(42deg, #ffffff06 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, #14231912 0 1px, transparent 1px 3px);
+}
+.learnGame,
+.learnFinish {
+  width: min(100%, 1340px);
+  height: min(100%, 860px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff6e2;
+  container-type: size;
+  --ink: #fff6e2;
+  --golden: #f3ce84;
+}
+.learnGame button,
+.learnFinish button {
+  touch-action: manipulation;
+}
+.learnTop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(15px, 4.4cqh, 21px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  padding: 0 1cqw;
+  min-height: 44px;
+  height: 10cqh;
+  flex: none;
+}
+.learnTop div {
+  display: flex;
+  gap: 4px;
+}
+.learnTop i {
+  display: block;
+  width: clamp(7px, 1.35cqw, 17px);
+  height: 4px;
+  border-radius: 5px;
+  background: #f8efd438;
+}
+.learnTop i[data-past] {
+  background: var(--golden);
+}
+.learnGame .learnTop .ghost {
+  margin-left: auto;
+  color: var(--ink);
+  background: none;
+  border: none;
+  font-size: inherit;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.learnStage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 24% minmax(0, 1fr) max(45px, 17%);
+  container-type: size;
+}
+.learnPrompt {
+  align-self: center;
+  justify-self: center;
+  text-align: center;
+  display: grid;
+  gap: clamp(2px, 1cqh, 7px);
+  width: 100%;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.learnStage[data-side="left"]:not([data-wide]) .learnPrompt {
+  padding-right: 44%;
+}
+.learnStage[data-side="right"] .learnPrompt {
+  padding-left: 39%;
+}
+.learnPrompt strong,
+.learnRotate strong {
+  font-size: clamp(21px, min(4.1cqw, 9.5cqh), 46px);
+  font-weight: 800;
+  line-height: 1.07;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 4px #071b1566;
+}
+.learnPrompt strong svg {
+  width: 1em;
+  height: 1em;
+  display: inline;
+  vertical-align: -0.12em;
+  margin-right: 0.28em;
+  color: var(--golden);
+}
+.learnPrompt b {
+  color: var(--golden);
+  font-variant-numeric: tabular-nums;
+}
+.learnPrompt > span,
+.learnRotate span {
+  font-weight: 550;
+  font-size: clamp(14px, min(2.5cqw, 5.8cqh), 23px);
+  line-height: 1.16;
+  color: #e0eade;
+  text-wrap: balance;
+}
+.learnScene,
+.learnPersonal {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.learnPersonal {
+  display: grid;
+  grid-template-columns: 52% 48%;
+  align-items: center;
+  justify-items: center;
+}
+.learnScene[data-view="table"] .learnPersonal {
+  opacity: 0;
+  pointer-events: none;
+}
+.learnScene .myhand.learnHand,
+.learnPiles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  gap: 1.4cqw;
+  position: relative;
+}
+.learnScene .myhand.learnHand {
+  --size: min(10.3cqw, 26cqh, 160px);
+  gap: 1.15cqw;
+}
+.learnScene .learnHand[data-count="5"] {
+  --size: min(8.3cqw, 26cqh, 135px);
+  gap: 1cqw;
+}
+.learnStage[data-wide] .myhand.learnHand {
+  grid-column: 1/-1;
+  --size: min(18cqw, 29cqh, 175px);
+  gap: 2.3cqw;
+}
+.learnGame .learnSlot,
+.learnGame .learnPiles button,
+.learnMaya button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--ink);
+  padding: 0;
+  flex: none;
+  position: relative;
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.learnGame .learnSlot {
+  transform: translateY(var(--drop)) rotate(var(--fan-angle));
+  transform-origin: 50% 90%;
+  transition: transform 0.18s ease;
+  margin: 0;
+}
+.learnGame .learnSlot[data-chosen] {
+  transform: translateY(calc(var(--drop) - 3.4cqh)) rotate(var(--fan-angle));
+}
+.learnHand .card {
+  font-size: var(--size);
+}
+/* The flight layer measures card faces on mount. Flipping the face
+   itself would give it zero width at that instant. */
+.learnScene .card.shown {
+  animation: none;
+}
+.learnFlip {
+  display: block;
+}
+.learnSlot small,
+.learnPiles button > span:last-child {
+  font-size: clamp(13px, min(2.1cqw, 5.4cqh), 20px);
+  line-height: 1.15;
+  margin-top: clamp(7px, 2cqh, 14px);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.learnPiles button > span:last-child {
+  margin-top: clamp(10px, 3.5cqh, 22px);
+}
+.learnPiles {
+  gap: 2.5cqw;
+  align-items: center;
+}
+.learnGame .learnPiles .card {
+  font-size: min(11.2cqw, 26cqh, 150px);
+}
+.learnPiles .pileStack {
+  --pile-depth-room: 3.3cqh;
+  margin: 0;
+}
+.learnPiles [data-card-anchor="held"] {
+  margin-left: 1cqw;
+}
+.learnScene .card.empty {
+  background: #091e1740;
+  border: 2px dashed #f7e9c75c;
+  box-shadow: none;
+}
+.learnPiles[data-muted] {
+  position: absolute;
+  visibility: hidden;
+}
+.learnGame
+  .learnScene
+  button[aria-disabled="true"]:not([data-face], [data-chosen]),
+.learnStage[data-spot="button"] .learnSlot:not([data-chosen]) {
+  opacity: 0.54;
+  cursor: default;
+}
+.learnStage:is([data-spot="wait"], [data-spot="done"], [data-spot="watch"])
+  .learnScene
+  .learnPersonal
+  button[aria-disabled] {
+  opacity: 1;
+}
+.learnGame .learnScene button:hover,
+.learnGame .learnScene button:active {
+  filter: none;
+}
+.learnGame [data-lit] .card,
+.learnGame .learnSeat[data-lit] {
+  outline: 2px solid #ffda86;
+  outline-offset: 3px;
+  box-shadow:
+    0 0 14px #edc16d42,
+    0 5px 7px #081a1580;
+}
+.learnGame .learnSeat[data-lit] .card {
+  outline: none;
+  box-shadow: none;
+}
+.learnGame .learnSlot[data-chosen] small,
+.learnGame [data-lit] > span:last-child {
+  color: var(--golden);
+}
+.learnGame .learnSlot[data-chosen] small::before {
+  content: "✓ ";
+  color: #ffe3a6;
+}
+.learnActions {
+  position: relative;
+  display: flex;
+  gap: 1.4cqw;
+  justify-content: center;
+  align-items: center;
+}
+.learnStage[data-spot="button"]:not([data-wide]) .learnActions {
+  padding-left: 44%;
+}
+.learnGame .learnActions .btn,
+.learnFinish .btn {
+  font-size: clamp(16px, min(3cqw, 6.6cqh), 24px);
+  min-height: 44px;
+  padding: clamp(9px, 1.9cqh, 15px) clamp(20px, 3.3cqw, 40px);
+  font-weight: 750;
+  line-height: 1.1;
+  color: #173628;
+  background: #f1cb84;
+  box-shadow:
+    0 3px #aa8246,
+    0 5px 12px #06171347;
+  border: 0;
+  border-radius: 100px;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.learnGame .learnActions .ghost {
+  font-size: clamp(14px, 2.2cqw, 18px);
+  min-height: 44px;
+  padding: 6px 12px;
+  background: none;
+  border: none;
+}
+.learnGame .learnActions .learnHelp {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 0;
+  padding: 8px;
+  color: #d2e3d9;
+}
+.learnGame .learnHelp svg {
+  width: 22px;
+  height: 22px;
+}
+.learnRotate {
+  display: none;
+}
+.learnScene .learnTable {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.learnTable .overviewSurface {
+  position: absolute;
+  inset: 4% 15%;
+  aspect-ratio: auto;
+  height: auto;
+  width: auto;
+  margin: 0;
+  transform: none;
+  opacity: 0.85;
+  border-radius: 50%;
+}
+.learnTable .overviewSelf,
+.learnTable .learnMaya {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  height: auto;
+  width: auto;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  font-size: clamp(14px, 5.3cqh, 20px);
+  font-weight: 750;
+  line-height: 1.05;
+}
+.learnTable .overviewSelf {
+  bottom: 10%;
+  opacity: 0.7;
+}
+.learnTable .overviewSelf > span {
+  width: max-content;
+  white-space: nowrap;
+  position: absolute;
+  right: calc(100% + 10px);
+  text-shadow: 0 1px 3px #102918;
+}
+.learnTable .seatSlots {
+  display: flex;
+  gap: 4px;
+  position: static;
+  width: auto;
+  height: auto;
+}
+.learnTable .seatSlots .card {
+  font-size: 9cqh;
+}
+.learnTable .learnMaya {
+  top: 0;
+  z-index: 2;
+  --out-x: 0%;
+  --out-y: -80%;
+}
+.learnGame .learnMaya .learnSeat,
+.learnChoices {
+  display: flex;
+  gap: 1.2cqw;
+  flex-direction: row;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.learnGame .learnSeat .card {
+  font-size: 13cqh;
+}
+.learnTable .learnMaya[data-focus] {
+  top: 50%;
+  translate: -50% -50%;
+  gap: 9px;
+}
+.learnChoices {
+  gap: max(14px, 2cqw);
+}
+.learnChoices .card {
+  font-size: min(16cqw, 27cqh, 160px);
+}
+.learnTable:has([data-focus]) .overviewSelf {
+  visibility: hidden;
+}
+.learnPersonal[data-swap] {
+  grid-template-columns: 45% 10% 45%;
+}
+.learnPersonal[data-swap] .learnHand {
+  --size: min(9.3cqw, 26cqh, 155px);
+}
+.learnPersonal[data-swap] .learnPiles {
+  grid-column: 3;
+  grid-row: 1;
+  gap: 2cqw;
+}
+.learnPersonal[data-swap] .learnPiles .card {
+  font-size: min(10.6cqw, 26cqh, 145px);
+}
+.learnGame .learnSwap {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: clamp(12px, min(2.25cqw, 4cqh), 16px);
+}
+.learnSwap .card {
+  font-size: min(6cqw, 12cqh);
+}
+.learnScores {
+  grid-column: 1/-1;
+  width: 100%;
+  display: flex;
+  justify-content: space-evenly;
+  text-align: center;
+  gap: 2cqw;
+}
+.learnScores strong {
+  font-size: clamp(16px, 6cqh, 26px);
+}
+.learnScores b {
+  margin-left: 5px;
+  color: var(--golden);
+}
+.learnScores > div > div {
+  display: flex;
+  gap: 1cqw;
+  margin-top: 1.6cqh;
+}
+.learnScores .card {
+  font-size: min(10cqw, 21cqh, 122px);
+}
+.learnScores small {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(14px, 5cqh, 22px);
+  font-weight: bold;
+}
+.learnFinish {
+  justify-content: center;
+  gap: clamp(6px, 3.5cqh, 28px);
+  text-align: center;
+}
+.learnFinish > svg {
+  color: #ebc37a;
+  width: min(12cqh, 95px);
+  height: min(12cqh, 95px);
+}
+.learnFinish h2 {
+  font:
+    600 clamp(25px, min(7.5cqw, 9cqh), 52px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.learnValues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2cqh 4cqw;
+  text-align: left;
+  font-size: clamp(14px, min(2.5cqw, 5.1cqh), 21px);
+}
+.learnValues span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.learnValues b {
+  min-width: 2.5em;
+  color: var(--golden);
+  text-align: right;
+  font-size: 1.2em;
+}
+@media (orientation: portrait) {
+  .learnGame .learnStage {
+    display: none;
+  }
+  .learnRotate {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+  .learnRotate svg {
+    width: 55px;
+    height: 55px;
+    color: var(--golden);
+  }
+  .learnValues {
+    grid-template-columns: 1fr;
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .learnPrompt strong,
+  .learnActions .btn {
+    animation: teachIn 0.18s ease-out;
+  }
+  .learnChoices {
+    animation: teachZoom 0.28s ease-out;
+  }
+  .learnHand[data-flip] .learnFlip {
+    animation: teachTurn 0.3s ease-out;
+  }
+  .learnFinish > svg {
+    animation: teachZoom 0.48s ease-out;
+  }
+  .learnScores > div {
+    animation: teachIn 0.46s ease-out;
+  }
+  .learnGame [data-lit]:not(.learnSeat) .card {
+    animation: teachLight 0.68s ease-out 2 alternate;
+  }
+  @keyframes teachIn {
+    from {
+      opacity: 0.25;
+      transform: translateY(5px);
+    }
+  }
+  @keyframes teachZoom {
+    from {
+      opacity: 0;
+      transform: scale(0.56) translateY(-30%);
+    }
+  }
+  @keyframes teachTurn {
+    from {
+      transform: perspective(400px) rotateY(90deg);
+    }
+  }
+  @keyframes teachLight {
+    to {
+      outline-color: #fff2c3;
+      outline-offset: 5px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learnGame * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

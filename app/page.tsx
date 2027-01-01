@@ -750,13 +750,15 @@ export default function Page() {
     setProfileHandle(handle);setProfileCard(undefined);setProfileBack(back);setPage(badges?"Achievements":"Player profile");
     void send({kind:"playerCard",handle});
   }
-  async function finishTutorial(status:TutorialStatus){
+  function leaveTutorial(){
+    setPage(tutorialReplay?"How to play":sessionStorage.invite?"Join party":"");
+    setTutorialReplay(false);
+  }
+  async function saveTutorial(status:TutorialStatus){
     if(!user||tutorialSaveLock.current)return;
     tutorialSaveLock.current=true;setTutorialSaving(true);
     const key=tutorialPendingKey(user);
     try{localStorage.setItem(key,status);}catch{}
-    setPage(tutorialReplay?"How to play":sessionStorage.invite?"Join party":"");
-    setTutorialReplay(false);
     try{const d=await request("tutorial",{status});if(!d.tutorialSaved)throw Error();try{localStorage.removeItem(key);}catch{}}catch{setMsg("Tutorial saved on this device. We’ll sync it next time you sign in.");}
     finally{tutorialSaveLock.current=false;setTutorialSaving(false);}
   }
@@ -854,7 +856,7 @@ export default function Page() {
           </section>
   );
   return (
-    <main className={page==="Collection"?"showCollection":undefined}>
+    <main className={tutoring?"learning":page==="Collection"?"showCollection":undefined}>
       <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
@@ -894,9 +896,9 @@ export default function Page() {
           startupError && session ? <section className="panel"><h2>Couldn’t connect</h2><p>Your game and account are safe. Try reconnecting.</p><button className="btn" disabled={pending} onClick={()=>void send({kind:"home"})}>Retry</button><button className="ghost" onClick={logout}>Sign out</button></section>
           : preview ? homeMenu(true) : <section className="welcome startupSplash" role="status"><img src="/kucing.svg" className="cat" alt=""/><h1>Ingat <em>Tak</em> Ingat</h1><span className="startupSpinner" aria-hidden="true"/><small>{activeRoom?"Reconnecting to your party…":"Loading…"}</small></section>
         ) : page==="Tutorial welcome" && me && !activeRoom ? (
-          <TutorialWelcome pending={tutorialSaving} start={()=>{setTutorialReplay(false);setPage("Tutorial");}} skip={()=>void finishTutorial("skipped")}/>
+          <TutorialWelcome pending={tutorialSaving} start={()=>{setTutorialReplay(false);setPage("Tutorial");}} skip={()=>{void saveTutorial("skipped");leaveTutorial();}}/>
         ) : tutoring && me ? (
-          <Suspense fallback={<p>Preparing your practice table…</p>}><Tutorial key={me.id} me={me} finish={status=>void finishTutorial(status)} notify={setMsg} feedback={()=>feedback(false,buzz)} turnFeedback={()=>feedback(sound,buzz,true)} soundEffect={soundEffect}/></Suspense>
+          <Suspense fallback={<p>Preparing your practice table…</p>}><Tutorial key={me.id} me={me} save={saveTutorial} leave={leaveTutorial} returnLabel={tutorialReplay?"Back to How to play":sessionStorage.invite?"Join party":"Back to home"} feedback={()=>feedback(false,buzz)} soundEffect={soundEffect}/></Suspense>
         ) : testing && me && bots ? (
           <Suspense fallback={<p>Preparing your table…</p>}>
             <Practice key={me.id} me={{ ...me, practiceBots: bots }} exit={() => setPage("")}
@@ -1228,7 +1230,7 @@ export default function Page() {
         </footer>
       )}
       {room && !testing && connection !== "online" && <div className="connectionNotice" role="status"><span className="connectionDot" />{connection === "offline" ? "Offline · your party is saved" : "Reconnecting · restoring your table…"}</div>}
-      {updateAvailable && (
+      {updateAvailable && !tutoring && (
         <div className={"gameUpdate" + (deferredUpdate ? " updateDeferred" : "")} role="status">
           {deferredUpdate ? <span>Update available · Restart after this match</span> : <button className="btn" disabled={pending || working || restarting} onClick={() => void restartGame()}>{restarting ? "Restarting…" : UPDATE_MESSAGE}</button>}
         </div>
