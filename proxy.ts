@@ -39,4 +39,4 @@ export function proxy(req: NextRequest) {
   res.headers.set("Cache-Control", "private, no-store");
   return res;
 }
-export const config = { matcher: ["/"] };
+export const config = { matcher: ["/","/recover"] };

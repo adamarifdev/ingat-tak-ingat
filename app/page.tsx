@@ -1,6 +1,7 @@
 "use client";
 import { lazy, Suspense, useEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
 import { Verification } from "./verification";
+import { RecoveryForm } from "./recovery-form";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   CircleHelp,
@@ -688,6 +689,7 @@ export default function Page() {
           password: fields.get("password"),
           token: token || undefined,
           action: register ? "register" : "login",
+          ...(register?{recoveryEmail:fields.get("recoveryEmail")||undefined}:{}),
         }),
       });
       const data = await res.json();
@@ -702,6 +704,7 @@ export default function Page() {
         setChallenge(false);
         setRegister(false);
         setPage("");
+        if(data.recoveryNotice)setMsg(data.recoveryNotice);
       }
     } catch {
       setMsg("Could not connect. Try again.");
@@ -876,6 +879,10 @@ export default function Page() {
           panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
         ) : page === "Collection" ? (
           <Customize exit={()=>setPage("")} retry={()=>open("Collection")} fresh={profileCard&&profileCard.id===user?profileCard.fresh||[]:[]} inspect={inspect} selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard&&profileCard.id===user?profileCard.badges:[]} published={!!profileCard&&profileCard.id===user&&profileCard.appearance.back===cosmetics.back&&profileCard.appearance.theme===cosmetics.theme&&profileCard.appearance.title===cosmetics.title} change={v=>void send({kind:"saveAppearance",...v})}/>
+        ) : page === "Forgot password" && !session ? (
+          panel(<RecoveryForm mode="request" exit={()=>{setPage("");setMsg("");}}/>)
+        ) : page === "Recovery email" && session ? (
+          panel(<RecoveryForm mode="link" accessToken={session.access_token} exit={()=>setPage("Settings")}/>)
         ) : page === "Settings" ? (
           panel(
             <>
@@ -906,6 +913,7 @@ export default function Page() {
                 In Chrome, choose Install app. Play needs an internet
                 connection.
               </p>
+              {session&&<button className="line" onClick={()=>setPage("Recovery email")}><KeyRound/> Recovery email <ArrowRight/></button>}
               {session && (
                 <button className="ghost" onClick={logout}>
                   <LogOut />
@@ -963,8 +971,9 @@ export default function Page() {
                 />
               </label>
               {register && (
-                <small>Save your password. There’s no email reset.</small>
+                <label>Recovery email (optional)<input type="email" name="recoveryEmail" autoComplete="email" maxLength={254} placeholder="name@example.com"/></label>
               )}
+              {!register&&<button type="button" className="ghost" disabled={working} onClick={()=>{setPage("Forgot password");setMsg("");}}>Forgot password?</button>}
               {(register||challenge)&&<Verification key={String(register)+challengeId} signup={register}/>}
               <button className="btn" disabled={!ready || !db || working || (register&&!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)}>
                 {working

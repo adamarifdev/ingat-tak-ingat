@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -316,5 +316,31 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.deepEqual((await db.query("select code from iti.rooms order by code")).rows.map((x:any)=>x.code),["8005","8006","8007","8008","8009"]);
   assert.deepEqual((await db.query("select count(*) n from iti.ledger")).rows[0],ledgerBefore);
   assert.equal((await db.query<{n:number}>("select count(*)::int n from public.iti_changes")).rows[0].n,5);
+  // Recovery tokens are private, expire and are single use; no ledger or account ID changes.
+  const recovery=async(op:string,args:object={})=>(await db.query<{r:any}>("select public.iti_recovery($1,$2,$3) r",[cap,op,JSON.stringify({network:"1".repeat(64),emailKey:"2".repeat(64),email:"amy@example.com",digest:"3".repeat(64),...args})])).rows[0].r;
+  await as(a);
+  await assert.rejects(db.exec("select * from iti.recovery_emails"),/permission denied/);
+  await assert.rejects(db.query("select public.iti_claim_reset($1,$2,$3)",[cap,"3".repeat(64),"1".repeat(64)]),/permission denied/);
+  assert.equal((await recovery("status")).masked,null);
+  assert.ok((await recovery("link")).send);
+  assert.equal((await recovery("status")).masked,null);
+  assert.deepEqual(await recovery("request",{digest:"4".repeat(64),emailKey:"5".repeat(64)}),{});
+  await db.exec("reset role;set role anon");
+  assert.ok((await recovery("verify")).verified);
+  assert.deepEqual(await recovery("verify"),{});
+  assert.ok((await recovery("request",{digest:"4".repeat(64),emailKey:"6".repeat(64)})).send);
+  await db.exec("reset role;update iti.recovery_tokens set expires=now()-interval '1 minute';set role service_role");
+  const claimReset=async(digest:string)=>(await db.query<{r:any}>("select public.iti_claim_reset($1,$2,$3) r",[cap,digest,"1".repeat(64)])).rows[0].r;
+  assert.deepEqual(await claimReset("4".repeat(64)),{});
+  await db.exec("reset role;set role anon");
+  assert.ok((await recovery("request",{digest:"7".repeat(64),emailKey:"8".repeat(64)})).send);
+  await db.exec("reset role;set role service_role");
+  const claimed=await claimReset("7".repeat(64));
+  assert.equal(claimed.player,a);
+  assert.deepEqual(await claimReset("7".repeat(64)),{});
+  assert.ok((await db.query<{ok:boolean}>("select public.iti_finish_reset($1,$2,$3) ok",[cap,a,claimed.receipt])).rows[0].ok);
+  await db.exec("reset role");
+  assert.equal((await db.query("select * from auth.sessions where user_id=$1",[a])).rows.length,0);
+  assert.equal((await db.query("select * from iti.approved_sessions where player=$1",[a])).rows.length,0);
   await db.close();
 });

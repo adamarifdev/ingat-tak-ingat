@@ -1,4 +1,4 @@
-export async function verified(token: unknown, action: "register" | "login") {
+export async function verified(token: unknown, action: "register" | "login" | "recovery") {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (
     !secret ||

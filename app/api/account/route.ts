@@ -6,6 +6,7 @@ import {
   readJson,
 } from "../../../lib/http-guard";
 import { verified } from "../../../lib/verify-turnstile";
+import { normalizeEmail,sendRecovery,recoveryConfigured } from "../../../lib/recovery-server";
 
 export const preferredRegion = "sin1";
 function reply(body: object, status = 200, retry?: number) {
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
       !["register", "login"].includes(action) ||
       !/^[a-z0-9_]{3,20}$/.test(login) ||
       Object.keys(input).some(
-        (k) => !["username", "password", "action", "token"].includes(k),
+        (k) => !["username", "password", "action", "token", "recoveryEmail"].includes(k),
       )
     )
       return reply({ error: "Use 3–20 letters, numbers or underscores." }, 400);
@@ -157,7 +158,13 @@ export async function POST(req: Request) {
     }
     // RPC now runs with the signed-in JWT. The browser never supplies this session ID.
     if (!(await gate("approve", { login })).approved) return unavailable();
+    let recoveryNotice:string|undefined;
+    if(action==="register"&&input.recoveryEmail){
+      const address=normalizeEmail(input.recoveryEmail);
+      try{recoveryNotice=address&&recoveryConfigured()&&await sendRecovery(db,cap,network,address,"link",login)?"Check your recovery email to verify it.":"Account created. Add your recovery email in Settings when available.";}catch{recoveryNotice="Account created. Add your recovery email in Settings when available.";}
+    }
     return reply({
+      ...(recoveryNotice?{recoveryNotice}:{}),
       access_token: session.access_token,
       refresh_token: session.refresh_token,
     });

@@ -23,7 +23,7 @@ function load() {
   }));
 }
 
-export function Verification({ signup }: { signup: boolean }) {
+export function Verification({ signup=false, recovery=false }: { signup?: boolean; recovery?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -41,7 +41,7 @@ export function Verification({ signup }: { signup: boolean }) {
         if (disposed || !ref.current) return;
         const id = widget.render(ref.current, {
           sitekey,
-          action: signup ? "register" : "login",
+          action: recovery ? "recovery" : signup ? "register" : "login",
           theme: "dark",
           size: "flexible",
           "response-field-name": "verification",
@@ -64,12 +64,12 @@ export function Verification({ signup }: { signup: boolean }) {
       clearTimeout(timer);
       cleanup?.();
     };
-  }, [signup, sitekey, attempt]);
+  }, [signup, recovery, sitekey, attempt]);
   return (
     <div className="verification">
       {!sitekey ? (
         <small role="status">
-          {signup
+          {recovery ? "Email verification is temporarily unavailable." : signup
             ? "Registration verification is temporarily unavailable."
             : "Wait five minutes before signing in again."}
         </small>
