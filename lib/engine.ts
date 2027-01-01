@@ -572,6 +572,7 @@ export function view(r: Room, id: string, t: number, backs?: Record<string,strin
     })),
     host: r.host,
     stock: r.stock.length,
+    pileCount: r.pile.length,
     top: r.pile.at(-1) ?? null,
     held: r.held ? (r.open || actor === id ? r.held : "?") : null,
     fromStock: !!r.held && !r.open,

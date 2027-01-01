@@ -45,3 +45,13 @@ test("replacement exposes only the discarded card and moves the known draw face 
  const [discard]=motionFlights({kind:"discard",actor:"a",publicCards:["KH"]},null,false,"?");
  assert.deepEqual([discard.from,discard.to,discard.card,discard.departFlip],["held","pile","?","KH"]);
 });
+
+
+test("pile thickness is zero for empty and single cards, and grows monotonically with count",async()=>{
+ const {pileDepth}=await import("../lib/card-motion");
+ assert.equal(pileDepth(0),0);assert.equal(pileDepth(1),0);
+ for(let count=2;count<=216;count++){
+   assert.ok(pileDepth(count)>pileDepth(count-1));
+   assert.ok(pileDepth(count)<1);
+ }
+});
