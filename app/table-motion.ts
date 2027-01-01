@@ -70,7 +70,7 @@ function art(card:string){
  if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
  return node;
 }
-function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string){
+function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0){
  const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
  // Flights are portalled to body, outside the destination seat's CSS scope.
  if(card==="?"){
@@ -84,16 +84,16 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  Object.assign(node.style,{left:from.x-from.width/2+"px",top:from.y-from.height/2+"px",width:from.width+"px",height:from.height+"px",fontSize:from.width+"px"});
  document.body.appendChild(node);
  const release=hideLanding(land?to:undefined);
- const frames=[0,.5,1].map(p=>({transform:flightTransform(from,to,p),opacity:1,offset:reveal?p*.77:p}));
- if(reveal)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
- const total=duration+(reveal?150:0);
+ const total=duration+(reveal?flipMs:0)+hold;
+ const frames=[0,.5,1].map(p=>({transform:flightTransform(from,to,p),opacity:1,offset:p*duration/total}));
+ if(total>duration)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
  // The base opacity hides delayed flights until departure. Forward fill
  // preserves the exact last frame until the real destination is restored.
  node.style.opacity="0";
  const animation=node.animate(frames,{duration:total,delay,easing:"cubic-bezier(.25,.1,.25,1)",fill:"forwards"});
  // The back turns into the authorized face only at landing.
  let flip:Animation|undefined;
- if(reveal)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:150,delay:delay+duration,fill:"forwards",easing:"ease-in-out"});
+ if(reveal)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:flipMs,delay:delay+duration,fill:"forwards",easing:"cubic-bezier(.42,0,.25,1)"});
  let settled=false;
  const cleanup=()=>{if(settled)return;settled=true;flip?.cancel();node.remove();release();};
  animation.onfinish=animation.oncancel=cleanup;
@@ -111,23 +111,33 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(freshGame){seen.current.clear();game.current=b.gameId;}
    mode.current=view;
    const pending=events.filter(e=>e.id&&!seen.current.has(e.id));
+   // During a camera transition, defer new events to the settled view.
+   if(view==="opening"||view==="closing"){stop();setBusy(false);previous.current=new Map();return;}
    events.forEach(e=>{if(e.id)seen.current.add(e.id);});
    if(seen.current.size>500)seen.current=new Set(events.flatMap(e=>e.id?[e.id]:[]));
    const root=scene.current;
-   if(!enabled||!root||view==="opening"||view==="closing"||!["draw","held","peek"].includes(b.phase)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
+   if(!enabled||!root||!["draw","held","peek"].includes(b.phase)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
      stop();setBusy(false);previous.current=new Map();return;
    }
-   const old=previous.current,current=readAnchors(root,view==="table");
+   const current=readAnchors(root,view==="table"),old=changedMode||!previous.current.size?current:previous.current;
    previous.current=current;
-   if(freshGame||changedMode){stop();setBusy(false);return;}
+   if(freshGame){stop();setBusy(false);return;}
+   if(changedMode&&!pending.length){stop();setBusy(false);return;}
    if(!pending.length)return;
    // Only the newest event has a corresponding final snapshot. Do not play
    // stale flights into positions that no longer exist after a reconnect.
    stop();setBusy(false);
    const e=pending.at(-1)!;
    const lookup=(key:string,source:boolean)=>{
+     if(key.startsWith("compare:")){
+       const slotKey=key.slice(8), anchor=current.get(slotKey)||old.get(slotKey);
+       if(!anchor)return;
+       // Keep both faces readable, including the outermost seat.
+       const gap=anchor.width*1.15, right=anchor.x+gap+anchor.width/2<window.innerWidth-8;
+       return {...anchor,x:anchor.x+(right?gap:-gap),y:Math.max(anchor.height/2+8,anchor.y-anchor.height*.28),angle:0,exact:false};
+     }
      const first=source?old:current,second=source?current:old;
-     const exact=source?first.get(key)||second.get(key):first.get(key);
+     const exact=first.get(key)||((source||key.startsWith("slot:"))?second.get(key):undefined);
      if(exact)return exact;
      const fallback=handFallback(key);
      return fallback?current.get(fallback)||(source?old.get(fallback):undefined):undefined;
@@ -135,8 +145,19 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    for(const move of motionFlights(e,b.held,b.phase==="held"&&b.actor===e.actor)){
      const from=lookup(move.from,true),to=lookup(move.to,false);
      if(!from||!to)continue;
-     if(Math.hypot(from.x-to.x,from.y-to.y)<1)continue;
-     active.current.push(flying(from,to,move.card,move.delay,move.duration,!!move.land,move.reveal));
+     if(Math.hypot(from.x-to.x,from.y-to.y)<1&&!move.reveal)continue;
+     // For a stationary flip, use the settled slot, not an old fan offset.
+     const start=move.from===move.to?to:from;
+     active.current.push(flying(start,to,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold));
+   }
+   // A private peek is visible to spectators as a pulse, never a face.
+   if(e.kind==="peek"&&e.actor!==id&&e.target&&e.index!==undefined){
+     const slot=lookup("slot:"+e.target+":"+e.index,false);
+     if(slot?.exact)active.current.push(slot.node.animate([
+       {filter:"brightness(1)",outline:"0 solid transparent"},
+       {filter:"brightness(1.35)",outline:"2px solid #f4d18a"},
+       {filter:"brightness(1)",outline:"0 solid transparent"}
+     ],{duration:660,delay:440,easing:"ease-in-out"}));
    }
    if(active.current.length){
      const ticket=++generation.current;

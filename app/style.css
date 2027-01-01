@@ -2199,3 +2199,7 @@ header .brand img {flex:none;}
   .account:has(.verification) > .btn {grid-column:2;grid-row:2}
   .account:has(.verification) > .ghost {grid-column:2;grid-row:3}
 }
+
+/* Action captions must not shift pile/seat anchors during a flight. */
+.overviewActionNotice {position:absolute;top:100%;margin-top:.8cqh;max-width:100%;padding:.5cqh 1.2cqh;border:1px solid #e2cca255;border-radius:1.2cqh;background:#052e25;color:#fff3d7;font-size:2.65cqh;line-height:1.2;text-align:center;pointer-events:none;animation:actionPop .25s ease-out;}
+@media(prefers-reduced-motion:reduce){.overviewActionNotice{animation:none;}}

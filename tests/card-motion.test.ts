@@ -11,8 +11,8 @@ test("replace, match, penalties and Jack swaps retain their real origins and des
  const pairs=(f:ReturnType<typeof motionFlights>)=>f.map(x=>[x.from,x.to]);
  assert.deepEqual(pairs(motionFlights({kind:"replace",actor:"a",slots:[2]},null,false)),[["slot:a:2","pile"],["held","slot:a:2"]]);
  const miss=motionFlights({kind:"miss",actor:"a",slots:[1],penaltySlots:[1,4]},null,false);
- assert.deepEqual(pairs(miss),[["held","pile"],["slot:a:1","pile"],["stock","slot:a:1"],["stock","slot:a:4"]]);
- assert.ok(miss[2].delay>=miss[1].duration+miss[1].delay);
+ assert.deepEqual(pairs(miss),[["held","compare:slot:a:1"],["slot:a:1","slot:a:1"],["compare:slot:a:1","pile"],["slot:a:1","pile"],["stock","slot:a:1"],["stock","slot:a:4"]]);
+ assert.ok(miss[4].delay>=miss[3].duration+miss[3].delay);
  assert.deepEqual(pairs(motionFlights({kind:"swap",actor:"a",target:"b",index:3,slots:[0]},null,false)),[["held","pile"],["slot:a:0","slot:b:3"],["slot:b:3","slot:a:0"]]);
  assert.equal(handFallback("held"),undefined);assert.equal(handFallback("slot:abc:4"),"player:abc");
 });
@@ -21,4 +21,15 @@ test("flight ends exactly at destination center, angle and size",()=>{
  assert.equal(flightTransform(a,b,0),"translate3d(0px,0px,0) rotate(0deg) scale(1,1)");
  const end=flightTransform(a,b,1);
  assert.equal(end,"translate3d(-720px,-120px,0) rotate(-10deg) scale(1.5,1.5)");
+});
+
+test("match compares the public cards, flips them at their seats, then discards and deals penalties",()=>{
+ const moves=motionFlights({kind:"miss",actor:"a",slots:[0,2],publicCards:["3D","3H","7S"],penaltySlots:[0,2]},null,false);
+ const [approach,first,second,discard]=moves;
+ assert.equal(approach.to,"compare:slot:a:0");
+ assert.equal(approach.card,"3D");
+ assert.deepEqual([first.card,first.reveal,second.card,second.reveal],["?","3H","?","7S"]);
+ assert.equal(first.flipMs,420);
+ assert.ok(discard.delay>=second.duration+(second.flipMs||0)+(second.hold||0));
+ assert.ok(moves.filter(x=>x.from==="stock").every(x=>x.card==="?"&&!x.reveal));
 });
