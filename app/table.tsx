@@ -214,8 +214,7 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
     aria-label={name + (active ? ", current turn" : "")}
     style={{
       left: 50 + x / 16 + "%", top: 50 + y / 10 + "%",
-      "--out-x": x * .035 + "cqh", "--out-y": (y - 300) * .035 + "cqh",
-    } as CSSProperties}>
+    }}>
     <div className="seatPlate" />
     <div className="seatInfo">
       <span className="seatPortrait" aria-label={status} title={status}>

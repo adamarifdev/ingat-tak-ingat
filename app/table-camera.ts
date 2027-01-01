@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import {CLOSE_CAMERA_MS,CLOSE_CAMERA_EASE,CLOSE_HAND_REVEAL,closingCardFrames} from "../lib/camera-transition";
+import { CLOSE_CAMERA_MS, CLOSE_CAMERA_EASE, CLOSE_HAND_REVEAL, SEAT_REVEAL, cameraLayers, closingCardFrames, openingCardFrames } from "../lib/camera-transition";
 
 type View = "hand" | "opening" | "table" | "closing";
 
@@ -100,10 +100,8 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
       if(back)copy.dataset.back=back;
       copy.setAttribute("aria-hidden", "true");
       copy.style.fontSize = width + "px";
-      if (!opening) {
-        copy.style.willChange = "transform, opacity";
-        copy.style.transformOrigin = "center";
-      }
+      copy.style.willChange = "transform, opacity";
+      copy.style.transformOrigin = "center";
       return [{
         copy,
         start: at(from) + ` rotate(${slot.style.getPropertyValue("--fan-angle")}) scale(1)`,
@@ -112,97 +110,47 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
     });
 
     const animations: Animation[] = [];
-    function move(el: Element, frames: Keyframe[]) {
-      animations.push(el.animate(frames, {
-        duration: 400, easing: "cubic-bezier(.32,.05,.2,1)", fill: "both",
-        direction: opening ? "normal" : "reverse",
-      }));
+    const timing: KeyframeAnimationOptions = {
+      duration: CLOSE_CAMERA_MS,
+      easing: opening ? "cubic-bezier(.32,.05,.2,1)" : CLOSE_CAMERA_EASE,
+      fill: "both",
+    };
+    function move(el: Element | null, frames: Keyframe[]) {
+      if (el) animations.push(el.animate(frames, timing));
     }
+
+    const layers = cameraLayers(opening);
+    move(root.querySelector(".fanGame"), layers.hand);
+    move(root.querySelector(".overviewSurface"), layers.felt);
+    root.querySelectorAll(
+      ".overviewHeader,.overviewCenter,.overviewSeat:not(.overviewSelf)," +
+      ".overviewSelf .seatPlate,.overviewSelf .seatInfo,.overviewSelf .seatDraw,.handZoom"
+    ).forEach(el => move(el, layers.table));
+
+    move(root.querySelector(".overviewSelf .seatSlots"), opening ? SEAT_REVEAL : [
+      { opacity: 1, offset: 0 }, { opacity: 0, offset: .12 }, { opacity: 0, offset: 1 },
+    ]);
     if (!opening) {
-      // Prepare every layer before starting. One animation per flying card
-      // avoids competing opacity/transform animations on Safari. No per-frame
-      // React state updates or measurements.
-      function closeMove(el: Element | null, frames: Keyframe[], easing=CLOSE_CAMERA_EASE) {
-        if (!el) return;
-        animations.push(el.animate(frames, {duration:CLOSE_CAMERA_MS,easing,fill:"both"}));
-      }
-      closeMove(root.querySelector(".fanGame"), [
-        {opacity:0,transform:"translate3d(0,12%,0) scale(.62)",offset:0},
-        {opacity:1,transform:"translate3d(0,0,0) scale(1)",offset:.82},
-        {opacity:1,transform:"translate3d(0,0,0) scale(1)",offset:1},
-      ]);
-      closeMove(root.querySelector(".overviewSurface"), [
-        {opacity:1,transform:"translate3d(0,0,0) scale(1)"},
-        {opacity:0,transform:"translate3d(0,-32%,0) scale(1.95)"},
-      ]);
-      root.querySelectorAll(".overviewSeat:not(.overviewSelf)").forEach(el=>closeMove(el,[
-        {opacity:1,transform:"translate3d(0,0,0) scale(1)"},
-        {opacity:0,transform:"translate3d(var(--out-x),var(--out-y),0) scale(1.22)",offset:.75},
-        {opacity:0,transform:"translate3d(var(--out-x),var(--out-y),0) scale(1.22)",offset:1},
-      ]));
-      root.querySelectorAll(".overviewHeader,.overviewSelf .seatPlate,.overviewSelf .seatInfo").forEach(el=>
-        closeMove(el,[{opacity:1},{opacity:0,offset:.65},{opacity:0,offset:1}]));
-      closeMove(root.querySelector(".overviewSelf .seatSlots"),[
-        {opacity:1,offset:0},{opacity:0,offset:.12},{opacity:0,offset:1},
-      ]);
-      closeMove(root.querySelector(".handZoom"),[
-        {opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.96)",offset:.5},{opacity:0,offset:1},
-      ]);
-      // Keep the real slots mounted. At the end of the flight they crossfade
-      // with the already-aligned copies, preserving their equipped artwork.
-      root.querySelectorAll(".myhand .slot").forEach(el=>closeMove(el,CLOSE_HAND_REVEAL));
-      const batch=document.createDocumentFragment();
-      for(const {copy,start,end} of moves){
-        copy.style.transform=end;
-        copy.style.opacity="1";
-        batch.appendChild(copy);
-      }
-      root.appendChild(batch);
-      for(const {copy,start,end} of moves)closeMove(copy,closingCardFrames(end,start));
-      // All animations have the same duration. Keep their final frames until
-      // React commits the new view, so the hand never flashes hidden.
-      const lead=animations[0];
-      if(!lead){finish();return;}
-      lead.onfinish=finish;
-      return()=>{
-        lead.onfinish=null;
-        animations.forEach(animation=>animation.cancel());
-        moves.forEach(({copy})=>copy.remove());
-      };
+      root.querySelectorAll(".myhand .slot").forEach(el => move(el, CLOSE_HAND_REVEAL));
     }
-    const focus = root.querySelector(".powerHand");
-    if (focus) move(focus, [
-      { opacity: 0, transform: "translateY(-18%) scale(1.3)" },
-      { opacity: 1, transform: "none" },
-    ]);
-    move(root.querySelector(".fanGame")!, [
-      { opacity: 1, transform: "none" },
-      { opacity: 0, transform: "translateY(12%) scale(.62)" },
-    ]);
-    move(root.querySelector(".overviewSurface")!, [
-      { opacity: 0, transform: "translateY(-32%) scale(1.95)" },
-      { opacity: 1, transform: "none" },
-    ]);
-    root.querySelectorAll(".overviewSeat:not(.overviewSelf)").forEach(el => {
-      move(el, [
-        { opacity: 0, transform: "translate(var(--out-x),var(--out-y)) scale(1.22)" },
-        { opacity: 1, transform: "none" },
-      ]);
-    });
-    root.querySelectorAll(".overviewHeader,.overviewSelf .seatPlate,.overviewSelf .seatInfo").forEach(el =>
-      move(el, [{ opacity: 0 }, { opacity: 1 }])
-    );
-    move(root.querySelector(".overviewSelf .seatSlots")!, [
-      { opacity: 0 }, { opacity: 0, offset: .78 }, { opacity: 1 },
-    ]);
+
+    // Use a single transform/opacity timeline per copy and finish the
+    // journey before handing off to the stationary cards underneath.
+    const batch = document.createDocumentFragment();
     for (const { copy, start, end } of moves) {
-      root.appendChild(copy);
-      move(copy, [{ transform: start }, { transform: end }]);
-      move(copy, [{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }]);
+      copy.style.transform = opening ? start : end;
+      batch.appendChild(copy);
     }
-    animations[0].onfinish = finish;
+    root.appendChild(batch);
+    for (const { copy, start, end } of moves) {
+      move(copy, opening ? openingCardFrames(start, end) : closingCardFrames(end, start));
+    }
+
+    const lead = animations[0];
+    if (!lead) { finish(); return; }
+    lead.onfinish = finish;
     return () => {
-      animations[0].onfinish = null;
+      lead.onfinish = null;
       animations.forEach(animation => animation.cancel());
       moves.forEach(({ copy }) => copy.remove());
     };
