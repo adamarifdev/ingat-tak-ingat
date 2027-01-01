@@ -364,3 +364,18 @@ test("Penalty refills selected slot, not an unrelated empty slot", () => {
   assert.equal(r.players[0].cards[0], null);
   assert.deepEqual(r.last?.penaltySlots, [3,4]);
 });
+
+test("table backs follow seat owners across viewers without exposing faces or themes", () => {
+  const r = game(5);
+  const backs = { a: "midnight", b: "sapphire", c: "dragon", d: "unknown" };
+  for (const viewer of r.players) {
+    const board = view(r, viewer.id, 9000, backs);
+    assert.deepEqual(board.players.map(p=>p.back), ["midnight","sapphire","dragon","classic","classic"]);
+    for (const p of board.players) {
+      assert.ok(p.cards.every(c => c === "?"));
+      assert.ok(!("theme" in p));
+    }
+  }
+  assert.equal(view(r,"a",9000).players[0].back, undefined);
+  assert.equal(view(r,"a",9000).players[1].back, "classic");
+});

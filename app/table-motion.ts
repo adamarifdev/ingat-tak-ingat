@@ -72,6 +72,11 @@ function art(card:string){
 }
 function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string){
  const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
+ // Flights are portalled to body, outside the destination seat's CSS scope.
+ if(card==="?"){
+   const seat=to.node.closest<HTMLElement>("[data-back]:not(html)");
+   if(seat?.dataset.back)node.dataset.back=seat.dataset.back;
+ }
  const inner=document.createElement("div");inner.className="flightInner";
  inner.appendChild(art(card));
  if(reveal){const front=art(reveal);front.classList.add("flightReveal");inner.appendChild(front);}

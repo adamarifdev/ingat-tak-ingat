@@ -22,6 +22,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec(readFileSync("supabase/004_achievements_profiles.sql","utf8"));
   await db.exec(readFileSync("supabase/005_collection.sql","utf8"));
   await db.exec(readFileSync("supabase/006_collection_v2.sql","utf8"));
+  await db.exec(readFileSync("supabase/007_table_backs.sql","utf8"));
   await db.query(
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
@@ -40,7 +41,11 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
         JSON.stringify(args),
       ])
     ).rows[0].data;
+  const tableRpc = async (op: string, args: object = {}, key: string = cap) =>
+    (await db.query<{data:any}>("select public.iti_table_api($1,$2,$3) data",
+      [key, op, JSON.stringify(args)])).rows[0].data;
   await as(a, "oauth");
+  await assert.rejects(tableRpc("read"), /access denied/);
   await assert.rejects(rpc("home"), /access denied/);
   await as(a);
   await assert.rejects(rpc("home", {}, "wrong"), /access denied/);
@@ -89,7 +94,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.equal(j.room, d.room);
   join(r, { ...B, ready: false });
   const commit = (version: number, action = "play") =>
-    rpc("commit", { room: d.room, code, body: r, version, action });
+    tableRpc("commit", { room: d.room, code, body: r, version, action });
   assert.equal((await commit(1, "join")).version, 2);
   assert.equal((await commit(1, "join")).retry, true);
   assert.equal(
@@ -106,7 +111,25 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   r.turn = 0;
   r.players[0].cards = ["4D","4H"];
   r.stock.push("4S");
-  await commit(3);
+  // Fixtures stand in for two different saved profiles. No cosmetic keys
+  // from the incoming move or unseated accounts may appear on the board.
+  await db.exec(`reset role;
+    insert into iti.appearance(player,back,theme,title) values
+      ('${a}','midnight','plum','master'),('${b}','sapphire','ocean','sharp');
+    set role authenticated;`);
+  const started = await commit(3);
+  const backs = {[a]:"midnight",[b]:"sapphire"};
+  assert.deepEqual(started.backs, backs);
+  assert.equal(started.body.players[0].back, undefined);
+  assert.equal((await tableRpc("read",{knownRoom:d.room,knownVersion:started.version})).backs,undefined);
+  await assert.rejects(tableRpc("read",{},"wrong"),/access denied/);
+  await as(b);
+  assert.deepEqual((await tableRpc("read",{backs:{[a]:"memory"}})).backs, backs);
+  await as(c);
+  assert.equal((await tableRpc("read",{room:d.room})).backs,undefined);
+  await as(a);
+  await db.exec(`reset role; delete from iti.appearance where player in ('${a}','${b}'); set role authenticated;`);
+  assert.deepEqual((await tableRpc("read")).backs,{});
   act(r, a, { kind: "draw", source: "stock" }, 7000);
   await commit(4);
   act(r, a, { kind: "match", slots: [0,1] }, 9000);

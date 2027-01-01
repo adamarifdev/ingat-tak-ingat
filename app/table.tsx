@@ -441,6 +441,7 @@ function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
   const compact = String(p.total).length + String(p.turns).length > 3;
   return <article
     className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")}
+    data-back={p.back}
     data-card-anchor={"player:"+p.id}
     aria-label={p.name + (self ? " (you)" : "") + (active ? ", current turn" : "")}
     style={{
@@ -486,7 +487,7 @@ function PowerHand({ player, select, disabled }: {
   player: Seat; select: TargetAction; disabled: boolean;
 }) {
   const { columns, size } = slotGrid(player.cards.length, 1.48, .72);
-  return <div className="powerHand" role="group" aria-label={player.name + "’s hand"}>
+  return <div className="powerHand" data-back={player.back} role="group" aria-label={player.name + "’s hand"}>
     <div className="powerHandTitle">
       <Avatar p={player} localOnly />
       <b>{player.name}</b>
@@ -570,7 +571,7 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
               <div className="overviewPiles">
                 <div data-card-anchor="stock"><small>Deck · {b.stock}</small><Card c={b.stock ? "?" : null}/></div>
                 <div data-card-anchor="pile"><small>Main pile</small><Card c={b.top}/></div>
-                <div data-card-anchor="held"><small>Draw</small><Card c={b.held}/></div>
+                <div data-card-anchor="held" data-back={actor?.back}><small>Draw</small><Card c={b.held}/></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
             </div>
@@ -743,7 +744,7 @@ export function Table(props: Props) {
     const action = b.last;
     const pageSize = self && p.cards.length > 4 ? 6 : 4;
     return (
-      <div className={"hand pagedHand" + (self && p.cards.length > 4 ? " wideHand" : "")}>
+      <div data-back={p.back} className={"hand pagedHand" + (self && p.cards.length > 4 ? " wideHand" : "")}>
         <Paged label="Card slots" perPage={pageSize} focusIndex={b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={p.cards.map((c, i) => {
           const count = Math.min(pageSize, p.cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
@@ -859,7 +860,7 @@ export function Table(props: Props) {
           <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
-        {!remember && motionRivals.length>0 && <div className="motionRivals" aria-label="Other players involved in the move">{motionRivals.map(p=><div className="motionRival" key={p.id} data-card-anchor={"player:"+p.id}><span className="motionRivalName">{p.name}’s hand</span><span className="motionRivalCards">{p.cards.filter(Boolean).length} cards</span></div>)}</div>}
+        {!remember && motionRivals.length>0 && <div className="motionRivals" aria-label="Other players involved in the move">{motionRivals.map(p=><div className="motionRival" data-back={p.back} key={p.id} data-card-anchor={"player:"+p.id}><span className="motionRivalName">{p.name}’s hand</span><span className="motionRivalCards">{p.cards.filter(Boolean).length} cards</span></div>)}</div>}
         {!remember && (
           <div className="piles">
             <button
@@ -884,7 +885,7 @@ export function Table(props: Props) {
           </div>
         )}
         {!remember && (
-          <div className={"drawn drawArea" + (held ? " drawReady" : "") + (powerDraw ? " powerDraw" : "")} data-card-anchor="held">
+          <div className={"drawn drawArea" + (held ? " drawReady" : "") + (powerDraw ? " powerDraw" : "")} data-card-anchor="held" data-back={actor?.back}>
             <span className="drawLabel">{mine ? "Your draw" : b.held ? (actor?.name || "Player") + "’s draw" : "Drawn card"}</span>
             <Card c={b.held} />
           </div>

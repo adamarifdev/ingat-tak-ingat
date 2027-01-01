@@ -53,7 +53,11 @@ export async function POST(req: Request) {
       global: { headers: { Authorization: auth } },
     });
     const rpc = async (op: string, args: Record<string, unknown> = {}) => {
-      const { data, error } = await sb.rpc("iti_api", { cap, op, args });
+      // A move's initial read stays internal. Fetch cosmetics only for
+      // snapshots that can actually reach a player.
+      const endpoint = (op === "read" && a.kind === "sync") || op === "commit"
+        ? "iti_table_api" : "iti_api";
+      const { data, error } = await sb.rpc(endpoint, { cap, op, args });
       if (error) {
         if (error.code === "23505")
           throw new Rule(
@@ -140,6 +144,7 @@ export async function POST(req: Request) {
     });
     const send = (d: {
       body: Room;
+      backs?: Record<string, string>;
       actor: string;
       version: number;
       room: string;
@@ -150,7 +155,7 @@ export async function POST(req: Request) {
       if (d.left) return respond({ left: true });
       const now = Date.now();
       return respond({
-        board: view(d.body, d.actor, now),
+        board: view(d.body, d.actor, now, d.backs),
         version: d.version,
         room: d.room,
         code: d.code,
@@ -190,7 +195,9 @@ export async function POST(req: Request) {
       const d =
         a.kind === "join"
           ? await rpc("join", { code: a.code, network })
-          : await rpc("read");
+          : await rpc("read", a.kind === "sync"
+              ? { knownRoom: a.room, knownVersion: a.version }
+              : {});
       if (d.left) return respond({ left: true });
       if (a.kind === "join" && a.invitedRoom) check(a.invitedRoom === d.room,"This invitation has expired.");
       const r: Room = d.body,

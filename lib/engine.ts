@@ -1,3 +1,4 @@
+import { cardBacks, defaultCosmetics } from "./cosmetics";
 import { emptyFeats, trackKing, trackMatch } from "./achievements";
 import { randomInt, randomUUID } from "#game-random";
 import {
@@ -521,7 +522,7 @@ export function act(r: Room, id: string, a: Play, t: number) {
   record(r);
   end(r, t);
 }
-export function view(r: Room, id: string, t: number) {
+export function view(r: Room, id: string, t: number, backs?: Record<string,string>) {
   const me = member(r, id);
   const sharedMemory = r.phase === "memory" && r.memoryStart !== undefined;
   const actor = r.players[r.turn]?.id,
@@ -541,6 +542,10 @@ export function view(r: Room, id: string, t: number) {
       handle: p.handle,
       name: p.name,
       avatar: p.avatar,
+      // Local practice has no wardrobe snapshot. Only the tester inherits
+      // their own device's equipped back. Other missing seats use Classic.
+      back: !backs && p.id === id ? undefined
+        : cardBacks.find(item => item.id === backs?.[p.id])?.id ?? defaultCosmetics.back,
       ready: p.ready,
       turns: p.turns,
       total: p.total,

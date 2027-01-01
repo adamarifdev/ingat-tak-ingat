@@ -22,7 +22,7 @@ export function DealIntro({board,id,done}:{board:Board;id:string;done:()=>void})
   {players.map((p,i)=><div key={p.id} className="dealSeat" style={{left:(50+seats[i].x/16)+"%",top:(50+seats[i].y/10)+"%"}}><b>{p.id===id?"You":p.name}</b></div>)}
   {Array.from({length:4},(_,round)=>players.map((p,i)=>{
    const step=round*players.length+i, delay=310+step*(1050/Math.max(1,players.length*4-1));
-   return <span key={p.id+round} className="dealFlying card hiddenCard" style={{"--deal-x":(seats[i].x/16+(round-1.5)*1.35)+"cqw","--deal-y":(seats[i].y/10+4.5)+"cqh","--deal-delay":delay+"ms"} as CSSProperties}><b/></span>
+   return <span key={p.id+round} data-back={p.back} className="dealFlying card hiddenCard" style={{"--deal-x":(seats[i].x/16+(round-1.5)*1.35)+"cqw","--deal-y":(seats[i].y/10+4.5)+"cqh","--deal-delay":delay+"ms"} as CSSProperties}><b/></span>
   }))}
   </div>
  </div>

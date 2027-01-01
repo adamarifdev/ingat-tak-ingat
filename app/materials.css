@@ -1,6 +1,7 @@
 [data-back="alchemist"] {
   --back-art: url("/collection/v2/alchemist.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="alchemist"],
 .shelfGrid [data-back="alchemist"],
 .pairings [data-back="alchemist"] {
   --back-art: url("/collection/v2/mini-alchemist.webp");
@@ -8,6 +9,7 @@
 [data-back="arctic"] {
   --back-art: url("/collection/v2/arctic.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="arctic"],
 .shelfGrid [data-back="arctic"],
 .pairings [data-back="arctic"] {
   --back-art: url("/collection/v2/mini-arctic.webp");
@@ -15,6 +17,7 @@
 [data-back="atlas"] {
   --back-art: url("/collection/v2/atlas.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="atlas"],
 .shelfGrid [data-back="atlas"],
 .pairings [data-back="atlas"] {
   --back-art: url("/collection/v2/mini-atlas.webp");
@@ -22,6 +25,7 @@
 [data-back="dragon"] {
   --back-art: url("/collection/v2/dragon.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="dragon"],
 .shelfGrid [data-back="dragon"],
 .pairings [data-back="dragon"] {
   --back-art: url("/collection/v2/mini-dragon.webp");
@@ -29,6 +33,7 @@
 [data-back="eternal-cat"] {
   --back-art: url("/collection/v2/eternal-cat.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="eternal-cat"],
 .shelfGrid [data-back="eternal-cat"],
 .pairings [data-back="eternal-cat"] {
   --back-art: url("/collection/v2/mini-eternal-cat.webp");
@@ -36,6 +41,7 @@
 [data-back="grandmaster"] {
   --back-art: url("/collection/v2/grandmaster.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="grandmaster"],
 .shelfGrid [data-back="grandmaster"],
 .pairings [data-back="grandmaster"] {
   --back-art: url("/collection/v2/mini-grandmaster.webp");
@@ -43,6 +49,7 @@
 [data-back="jade"] {
   --back-art: url("/collection/v2/jade.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="jade"],
 .shelfGrid [data-back="jade"],
 .pairings [data-back="jade"] {
   --back-art: url("/collection/v2/mini-jade.webp");
@@ -50,6 +57,7 @@
 [data-back="malayan"] {
   --back-art: url("/collection/v2/malayan.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="malayan"],
 .shelfGrid [data-back="malayan"],
 .pairings [data-back="malayan"] {
   --back-art: url("/collection/v2/mini-malayan.webp");
@@ -57,6 +65,7 @@
 [data-back="memory"] {
   --back-art: url("/collection/v2/memory.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="memory"],
 .shelfGrid [data-back="memory"],
 .pairings [data-back="memory"] {
   --back-art: url("/collection/v2/mini-memory.webp");
@@ -64,6 +73,7 @@
 [data-back="phantom"] {
   --back-art: url("/collection/v2/phantom.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="phantom"],
 .shelfGrid [data-back="phantom"],
 .pairings [data-back="phantom"] {
   --back-art: url("/collection/v2/mini-phantom.webp");
@@ -71,6 +81,7 @@
 [data-back="phoenix"] {
   --back-art: url("/collection/v2/phoenix.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="phoenix"],
 .shelfGrid [data-back="phoenix"],
 .pairings [data-back="phoenix"] {
   --back-art: url("/collection/v2/mini-phoenix.webp");
@@ -78,6 +89,7 @@
 [data-back="sakura"] {
   --back-art: url("/collection/v2/sakura.webp");
 }
+:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="sakura"],
 .shelfGrid [data-back="sakura"],
 .pairings [data-back="sakura"] {
   --back-art: url("/collection/v2/mini-sakura.webp");
@@ -296,7 +308,7 @@
   background: #0b1b19c9;
   border-radius: 4px;
 }
-:root[data-back]:not(
+:is(.overviewSeat, .powerHand)[data-back]:not(
     [data-back="classic"],
     [data-back="sapphire"],
     [data-back="midnight"],
@@ -307,4 +319,23 @@
   .overviewSlot:not(.vacant)
   > span {
   background: #101b19c9;
+}
+
+/* A nested hand must never inherit the viewer’s slot label colour. */
+:is(.overviewSeat, .powerHand):is([data-back="songket"], [data-back="kucing"]) {
+  --back-mark: #14251cda;
+}
+
+/* Leave the centrepiece visible when inspecting another player's hand.
+   Keep slot numbers legible even as large penalty hands shrink. */
+.powerSlots .overviewSlot:not(.vacant) > span {
+  align-self: end;
+  margin-bottom: .31em;
+  font-size: clamp(min(11px, .55em), .29em, 32px);
+  line-height: 1.24;
+  min-width: 1.3em;
+  padding: 0 .12em;
+  text-align: center;
+  border-radius: .3em;
+  box-shadow: 0 0 0 1px #f7eed881;
 }
