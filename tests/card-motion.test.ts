@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {motionFlights,handFallback,flightTransform} from "../lib/card-motion";
+import {motionFlights,handFallback,flightTransform,publicTableAction,nextMotionEvent} from "../lib/card-motion";
 test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
  const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
  assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
@@ -63,4 +63,29 @@ test("direct matches never animate a nonexistent drawn card and deal hidden pena
  const arrivals=moves.filter(m=>m.to==="pile");const penalties=moves.filter(m=>m.from==="stock");
  assert.equal(penalties.length,2);assert.ok(penalties[0].delay>=arrivals.at(-1)!.delay+arrivals.at(-1)!.duration);
  assert.ok(penalties.every(m=>m.card==="?"&&!m.reveal));assert.deepEqual(moves.slice(0,3).map(m=>m.reveal),["QS","QH","KD"]);
+});
+
+test("public pile draws carry the public face and use a clearly visible flight, including batched events",()=>{
+ const event={kind:"draw",actor:"a",source:"pile" as const,publicCards:["QH"],id:"1"};
+ const [move]=motionFlights(event,"KS",false);
+ assert.equal(move.card,"QH");assert.equal(move.from,"pile");assert.equal(move.to,"held");
+ assert.ok(move.prominent&&move.duration>=800);assert.equal(move.reveal,undefined);
+ assert.equal(motionFlights({...event,publicCards:[]}, "KS",false)[0].card,"?");
+ assert.equal(publicTableAction(event),true);
+ const hidden={kind:"draw",actor:"a",source:"stock" as const,id:"2"};
+ assert.equal(publicTableAction(hidden),false);
+ const swap={kind:"swap",actor:"b",target:"a",index:3,slots:[0],id:"3"};
+ assert.equal(nextMotionEvent([hidden,event,swap],true)?.id,"1");
+ assert.equal(nextMotionEvent([hidden,swap],true)?.id,"3");
+ assert.equal(nextMotionEvent([event,hidden],false)?.id,"2");
+});
+test("shared blind swap uses two simultaneous, enlarged opposite lanes with precise endpoints",()=>{
+ const [,a,b]=motionFlights({kind:"swap",actor:"a",target:"b",index:3,slots:[0],publicCards:["JH"]},null,false);
+ assert.equal(a.card,"?");assert.equal(b.card,"?");assert.equal(a.reveal,undefined);assert.equal(b.reveal,undefined);
+ assert.equal(a.delay,b.delay);assert.equal(a.duration,900);assert.ok(a.prominent&&b.prominent);
+ const start={x:30,y:100,width:20,height:28,angle:0},end={x:230,y:100,width:20,height:28,angle:0};
+ const opts={minWidth:70,arc:1};
+ assert.match(flightTransform(start,end,.5,opts),/translate3d\(100px,42px,0\).*scale\(3.5,3.5\)/);
+ assert.match(flightTransform(end,start,.5,opts),/translate3d\(-100px,-42px,0\)/);
+ assert.equal(flightTransform(start,end,1,opts),flightTransform(start,end,1));
 });

@@ -2,7 +2,7 @@ import { Avatar } from "./avatar";
 export { Avatar } from "./avatar";
 import { PartyLobby } from "./party-lobby";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { pileDepth } from "../lib/card-motion";
+import { pileDepth, publicTableAction } from "../lib/card-motion";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
   RotateCw,
@@ -195,10 +195,10 @@ function Results({ snap, id, send, pending, testTools, tutorial }: Props) {
     </section>
   );
 }
-export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held }: {
+export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held, featured=false }: {
   choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
-  x: number; y: number; held: string|null;
+  x: number; y: number; held: string|null; featured?:boolean;
 }) {
   const cards=visibleCardSlots(hiddenSlots(p.cards));
   const { columns, size } = slotGrid(cards.length);
@@ -206,7 +206,7 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, h
   const status = online ? "Connected" : "Disconnected";
   const compact = String(p.total).length + String(p.turns).length > 3;
   return <article
-    className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")}
+    className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")+(featured?" overviewActionSeat":"")}
     data-back={p.back}
     data-card-anchor={"player:"+p.id}
     aria-label={p.name + (self ? " (you)" : "") + (active ? ", current turn" : "")}
@@ -285,11 +285,12 @@ export function CameraSwitch({view,host,onHand,onTable,locked=false}:{view:"hand
   </div>;
 }
 
-export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false}: {
+export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false,publicAction}: {
   testTools?: Props["testTools"];
   tutorial?: boolean;
   select?: TargetAction; pending: boolean; actionLabel: string;
   peekFocus?: PowerTarget; peekReveal?: {slot:number;card:string}; peekLocked?:boolean;
+  publicAction?: import("../lib/engine").TableEvent;
   snap: Snapshot; id: string; back: () => void; transitioning: boolean;
 }) {
   const b = snap.board;
@@ -314,7 +315,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
   const index = select || peekFocus ? players.findIndex(p => p.id === (peekFocus?.other||focusedId)) : -1;
   const focused = index > 0 ? players[index] : undefined;
   const busy = transitioning || returning || pending || peekLocked;
-  return <div className="tableOverview" onClick={e=>{
+  return <div className="tableOverview" data-public-action={publicAction?.kind} onClick={e=>{
     if (focused && !peekLocked && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
     <div className="overviewHeader">
@@ -329,6 +330,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
         {b.host === id && <span className="gameCloseParty overviewExitSpacer" />}
       </div>
     </div>
+    {publicAction&&<div className="publicMoveNotice" role="status">{eventLabel(publicAction,b.players,id)}</div>}
     <div className="overviewBoard">
       <div className="seatRing" style={{ "--seat-height": height / 10 + "cqh" } as CSSProperties}>
         <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused} style={focused ? {
@@ -342,11 +344,11 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
                 <div data-card-anchor="pile"><small>Main pile</small><PileStack count={b.pileCount ?? (b.top?1:0)}><Card c={b.top}/></PileStack></div>
               </div>
               {b.knocker && <small>Final turns · {b.finalTurns}</small>}
-              {actionLabel && <span className="overviewActionNotice" role="status">{actionLabel}</span>}
+              {actionLabel && !publicAction && <span className="overviewActionNotice" role="status">{actionLabel}</span>}
             </div>
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker} held={p.id===b.actor?b.held:null}
+            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker} held={p.id===b.actor?b.held:null} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
             choose={p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
@@ -500,10 +502,11 @@ export function Table(props: Props) {
   const swapEvent=acknowledgedSwap(b,id,activeSwap);
   const swapTarget=activeSwap||((held&&v==="J"&&using)?target:undefined);
   const swapRival=swapTarget?b.players.find(p=>p.id===swapTarget.other):undefined;
-  const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine) || peekingInPlace;
+  const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine) || peekingInPlace || b.phase==="results";
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw||(peekingInPlace?peekIntent?.drawKey:undefined));
   const showSwap=!!swapRival&&!!swapTarget&&camera.view==="hand";
-  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id);
+  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id,true);
+  useLayoutEffect(()=>{if(motion.wantsTable&&camera.view==="hand"&&!peekLocked&&!activeSwap&&!showSwap&&!document.hidden){camera.open();}},[motion.wantsTable,camera.view,peekLocked,activeSwap,showSwap]);
   const pending = serverPending || motion.busy || powerSending;
   const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing"||!!activeSwap;
   useEffect(()=>{
@@ -536,9 +539,9 @@ export function Table(props: Props) {
     return()=>cancelAnimationFrame(frame);
   },[autoCameraKey,mine,pending,camera.view,peekLocked,activeSwap,showSwap]);
   const motionRivals = [...new Set([b.last?.actor,b.last?.target,b.actor].filter((p):p is string=>!!p&&p!==id))].slice(0,2).map(p=>b.players.find(q=>q.id===p)).filter((p):p is Seat=>!!p);
-  const event = [...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
+  const event = b.last?.kind==="draw"&&publicTableAction(b.last)?b.last:[...(b.events || [])].reverse().find(e => e.kind !== "draw") || b.last;
   // A previous power notice must not carry over to a new, undecided draw.
-  const actionLabel = !motion.busy && event && !(event.powerRank && b.phase === "held")
+  const actionLabel = motion.publicAction?eventLabel(motion.publicAction,b.players,id):!motion.busy && event && !(event.powerRank && b.phase === "held")
     ? eventLabel(event, b.players, id) : "";
   useEffect(() => {
     const base = snap.received;
@@ -585,7 +588,7 @@ export function Table(props: Props) {
     };
   }, [playing]);
   if (b.phase === "lobby") return <PartyLobby key={snap.room + JSON.stringify(b.settings)} {...props} />;
-  if (b.phase === "results" && !activeSwap) return <Results {...props} />;
+  if (b.phase === "results" && !activeSwap && !motion.busy) return <Results {...props} />;
   const countdown = (t: number) => Math.max(0, Math.ceil((t - now) / 1000));
   const synchronizedMemory = remember && b.memoryStart !== undefined;
   const readyCount = b.players.filter(p=>p.chosen).length;
@@ -735,7 +738,7 @@ export function Table(props: Props) {
             {remember ? startingMemory ? String(countdown(b.memoryStart!)) : memorizingNow ? "Memorize" : "Ready up" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
           </h2>
           <p>{turnInstruction()}</p>
-          {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
+          {!remember && <div className="actionSpace">{actionLabel && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
         {!remember && motionRivals.length>0 && <div className="motionRivals" aria-label="Other players involved in the move">{motionRivals.map(p=><div className="motionRival" data-back={p.back} key={p.id} data-card-anchor={"player:"+p.id}><span className="motionRivalName">{p.name}’s hand</span><span className="motionRivalCards">{p.cards.filter(Boolean).length} cards</span></div>)}</div>}
         {!remember && (
@@ -913,8 +916,8 @@ export function Table(props: Props) {
       {showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>setOwn([i])} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
       {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
       {camera.visible && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
-        pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked}/>}
-      {overviewAllowed && !showSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={peekLocked||!!activeSwap}
+        pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked} publicAction={motion.publicAction}/>}
+      {overviewAllowed && !showSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}
         onHand={()=>{if(pending)return;camera.cancelAuto();if(camera.view==="table")camera.back();}}
         onTable={()=>{if(!pending&&camera.view==="hand"){motion.capture();camera.open();}}}/>}
       </div>

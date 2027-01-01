@@ -2337,3 +2337,10 @@ header .brand img {flex:none;}
  .swapTravel{position:absolute;z-index:5;pointer-events:none;transform-origin:center;will-change:transform}
 }
 @media(prefers-reduced-motion:reduce){.powerSlots > .card.peekFaceCard{animation:none;opacity:1}.swapStage{animation:none}}
+
+/* Public card movements remain readable even at a crowded table. */
+@media(orientation:landscape){
+ .publicMoveNotice{position:absolute;z-index:4;top:clamp(35px,12dvh,58px);left:50%;transform:translateX(-50%);max-width:76%;width:max-content;background:#112e25f2;color:#f1dfb4;border:1px solid #d7ba7866;border-radius:8px;padding:5px 12px;font-size:clamp(12px,3.5dvh,18px);line-height:1.2;font-weight:650;text-align:center;pointer-events:none;box-shadow:0 3px 10px #0a231b55}
+ .overviewActionSeat .seatPlate{outline:2px solid #e7c77f;outline-offset:2px;box-shadow:0 0 14px #e7c75d55}
+ .overviewActionSeat .seatDetails b{color:#f1d49a}
+}

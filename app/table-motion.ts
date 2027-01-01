@@ -3,7 +3,7 @@ import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
-import { motionFlights, handFallback, flightTransform, pileDepth, type MotionPoint } from "../lib/card-motion";
+import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, nextMotionEvent, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string) {
   const self = e.actor === id;
@@ -11,7 +11,7 @@ export function eventLabel(e: TableEvent, players: Board["players"], id: string)
   const target = players.find(p => p.id === e.target)?.name || "a rival";
   const card = e.publicCards?.[0];
   switch (e.kind) {
-    case "draw": return "";
+    case "draw": return e.source==="pile"?who+(self?" picked up ":" picked up ")+(card?face(card):"a card")+" from the main pile":"";
     case "discard": return who + " discarded" + (card ? " " + face(card) : " a card");
     case "replace": return who + " replaced card " + ((e.slots?.[0] ?? 0) + 1);
     case "match": {const count=(e.slots?.length||0)+(e.direct?0:1);return who+" matched "+count+(count===1?" card!":" cards!");}
@@ -70,7 +70,7 @@ function art(card:string){
  if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
  return node;
 }
-function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false,waitVisible=false){
+function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false,waitVisible=false,prominent=false,arc?:number){
  const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
  // Flights are portalled to body, outside the destination seat's CSS scope.
  if(card==="?"||reveal==="?"){
@@ -89,11 +89,12 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  const waiting=waitVisible?delay:0;
  const pre=waiting+(departFlip?flipMs:0);
  const total=pre+duration+(reveal?flipMs:0)+hold;
- const frames:Keyframe[]=[{transform:flightTransform(from,to,0),opacity:1,offset:0}];
+ const emphasis=prominent?{minWidth:Math.min(76,window.innerHeight*.20),arc}:undefined;
+ const frames:Keyframe[]=[{transform:flightTransform(from,to,0,emphasis),opacity:1,offset:0}];
  if(pre)frames.push({transform:flightTransform(from,to,0),opacity:1,offset:pre/total});
  const start=frames[frames.length-1];
  start.easing="cubic-bezier(.45,0,.72,.65)";
- frames.push({transform:flightTransform(from,to,.5),opacity:1,offset:(pre+duration*.5)/total,easing:"cubic-bezier(.28,.35,.55,1)"});
+ frames.push({transform:flightTransform(from,to,.5,emphasis),opacity:1,offset:(pre+duration*.5)/total,easing:"cubic-bezier(.28,.35,.55,1)"});
  frames.push({transform:flightTransform(from,to,1),opacity:1,offset:(pre+duration)/total});
  if(total>pre+duration)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
  // The base opacity hides delayed flights until departure. Forward fill
@@ -108,12 +109,14 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  animation.onfinish=animation.oncancel=cleanup;
  return animation;
 }
-export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true,handledEvent?:string){
+export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true,handledEvent?:string,sharedPresentation=false){
  const seen=useRef(new Set<string>()),previous=useRef<Anchors>(new Map()),game=useRef(""),mode=useRef(view);
  const active=useRef<Animation[]>([]);
  const previousBoard=useRef(b);
  const [cycle,setCycle]=useState(0);
  const [busy,setBusy]=useState(false);
+ const [publicAction,setPublicAction]=useState<TableEvent>();
+ const wantsTable=sharedPresentation&&game.current===b.gameId&&view!=="table"&&!busy&&(b.events||[]).some(e=>e.id&&!seen.current.has(e.id)&&e.actor!==id&&publicTableAction(e));
  const generation=useRef(0);
  function stop(){generation.current++;active.current.forEach(a=>a.cancel());active.current=[];}
  function capture(){if(scene.current&&(view==="hand"||view==="table"))previous.current=readAnchors(scene.current,view==="table");}
@@ -126,23 +129,33 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(view==="opening"||view==="closing"){stop();setBusy(false);previous.current=new Map();return;}
    // Don't interrupt a visible movement just because the next snapshot arrived.
    if(active.current.length&&pending.length&&!freshGame&&!changedMode)return;
-   events.forEach(e=>{if(e.id)seen.current.add(e.id);});
-   if(seen.current.size>500)seen.current=new Set(events.flatMap(e=>e.id?[e.id]:[]));
+
    const root=scene.current;
-   if(!enabled||!root||!["draw","held","peek"].includes(b.phase)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
-     stop();setBusy(false);previous.current=new Map();previousBoard.current=b;return;
+   const finalPublic=sharedPresentation&&b.phase==="results"&&pending.some(e=>publicTableAction(e)&&e.actor!==id);
+   if(!enabled||!root||(!["draw","held","peek"].includes(b.phase)&&!finalPublic)||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){
+     if(active.current.length&&b.phase==="results"&&!freshGame&&!document.hidden)return;
+     events.forEach(e=>{if(e.id)seen.current.add(e.id);});
+     stop();setBusy(false);setPublicAction(undefined);previous.current=new Map();previousBoard.current=b;return;
    }
+   // Don't consume a public spectator event in the personal hand view.
+   // Wait for the camera to settle, then measure the real table slots.
+   if(sharedPresentation&&view==="hand"&&pending.some(e=>e.actor!==id&&publicTableAction(e)))return;
    const prior=previousBoard.current;previousBoard.current=b;
    const current=readAnchors(root,view==="table"),old=changedMode||!previous.current.size?current:previous.current;
    previous.current=current;
    if(freshGame){stop();setBusy(false);return;}
    if(changedMode&&!pending.length){stop();setBusy(false);return;}
    if(!pending.length)return;
-   // Only the newest event has a corresponding final snapshot. Do not play
-   // stale flights into positions that no longer exist after a reconnect.
+   // Preserve important public actions in order when snapshots coalesce.
+   // Ordinary moves can still collapse to the newest available snapshot.
    stop();setBusy(false);
-   const e=pending.at(-1)!;
-   if(e.id===handledEvent)return;
+   const e=nextMotionEvent(pending,sharedPresentation)!;
+   const consumed=pending.indexOf(e);
+   pending.slice(0,consumed+1).forEach(event=>{if(event.id)seen.current.add(event.id);});
+   if(seen.current.size>500){const ids=new Set(events.map(event=>event.id));seen.current=new Set([...seen.current].filter(key=>ids.has(key)));}
+   const more=consumed<pending.length-1;
+   if(e.id===handledEvent){setPublicAction(undefined);if(more)setCycle(n=>n+1);return;}
+   setPublicAction(publicTableAction(e)?e:undefined);
    const lookup=(key:string,source:boolean)=>{
      if(key.startsWith("compare:")){
        const slotKey=key.slice(8), anchor=old.get(slotKey)||current.get(slotKey);
@@ -202,7 +215,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      // A removed fifth card may no longer exist in the new layout. Reveal
      // at its pre-action rectangle, not at a neighboring surviving slot.
      const end=move.from===move.to?from:to;
-     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible));
+     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible,move.prominent,move.arc));
    }
    // If a temporary slot disappears or penalties expand a seat, glide
    // surviving cards to their new rectangles instead of snapping the layout.
@@ -236,15 +249,15 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      const ticket=++generation.current;
      setBusy(true);
      void Promise.allSettled(active.current.map(a=>a.finished)).then(()=>{
-       if(generation.current===ticket){active.current=[];setBusy(false);setCycle(n=>n+1);}
+       if(generation.current===ticket){active.current=[];setBusy(false);setPublicAction(undefined);setCycle(n=>n+1);}
      });
-   }
- },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle]);
+   }else{setPublicAction(undefined);if(more)setCycle(n=>n+1);}
+ },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle,handledEvent,sharedPresentation]);
  useLayoutEffect(()=>{
-   function cancel(){stop();setBusy(false);capture();}
+   function cancel(){stop();setBusy(false);setPublicAction(undefined);capture();setCycle(n=>n+1);}
    window.addEventListener("resize",cancel);document.addEventListener("visibilitychange",cancel);
    return()=>{window.removeEventListener("resize",cancel);document.removeEventListener("visibilitychange",cancel);};
  },[view]);
  useLayoutEffect(()=>()=>{stop();},[]);
- return {busy,capture};
+ return {busy:busy||wantsTable,capture,wantsTable,publicAction};
 }
