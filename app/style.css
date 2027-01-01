@@ -1674,3 +1674,34 @@ main > header { margin: 0 auto; }
     --table-card:min(13.2cqw,29dvh,150px);
   }
 }
+
+/* Match the clean draw slot: only the cards, labels and a soft active glow. */
+.game.fanGame:not(.memorizing) .piles {
+  border:0; background:transparent; box-shadow:none;
+  padding:0; gap:8px;
+}
+.game.fanGame .piles .card.empty {
+  border:0; background:#032a235c; box-shadow:none; outline:none;
+}
+.game.fanGame .piles button:enabled .card,
+.game.fanGame .piles button[data-card-anchor="stock"]:enabled .card {
+  outline:none;
+  box-shadow:0 0 13px #ffcb5655,0 4px 8px #00261f66;
+}
+.game.fanGame .piles button[data-card-anchor="stock"]:enabled .hiddenCard {
+  box-shadow:0 0 13px #ffcb5655,0 3px #ba453e,0 5px #fde9c2,0 8px #03281f80;
+}
+.game.fanGame .piles button:focus-visible {
+  outline:2px solid var(--gold);outline-offset:4px;border-radius:8px;
+}
+@media (orientation:landscape) {
+  .game.fanGame:not(.memorizing) .piles {
+    --pile-card:min(10.4cqw,23dvh,126px);
+    max-width:280px; gap:clamp(5px,1cqw,12px);
+  }
+}
+@media (orientation:landscape) and (max-height:420px) {
+  .game.fanGame:not(.memorizing) .piles {
+    --pile-card:min(10.4cqw,22dvh,120px);
+  }
+}
