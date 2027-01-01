@@ -2350,3 +2350,7 @@ header .brand img {flex:none;}
  .swapStage[data-receiving="true"] .swapHeader>b{max-width:100%;text-align:center}
  .receivedSwapStatus{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gold);font-size:clamp(13px,3.8dvh,19px);font-weight:650;min-height:40px}
 }
+
+/* The personal hand needs no redundant stats; retain only its invisible
+   layout/motion anchor. Table seats and Knock progress are unaffected. */
+.game.fanGame .handStats.handMotionAnchor{visibility:hidden;pointer-events:none;border:0;padding:0;width:8em;height:2.6em;}

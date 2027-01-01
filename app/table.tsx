@@ -731,10 +731,8 @@ export function Table(props: Props) {
           )}
           </div>
         </div>
-        <div className="handStats" data-card-anchor={"player:"+id}>
-          <b>You · {me.cards.filter(Boolean).length} cards</b>
-          <span>{me.turns} {me.turns === 1 ? "turn" : "turns"} · {me.total} pts</span>
-        </div>
+        {/* Retain the motion fallback anchor without a visible stats panel. */}
+        <div className="handStats handMotionAnchor" data-card-anchor={"player:"+id} aria-hidden="true" />
         <div className={"turnPanel" + (cue && turnPulse === cue ? " turnArrival" : "")} aria-live="polite">
           <h2 className={mine && !remember ? "turnMine" : ""}>
             {remember ? startingMemory ? String(countdown(b.memoryStart!)) : memorizingNow ? "Memorize" : "Ready up" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
