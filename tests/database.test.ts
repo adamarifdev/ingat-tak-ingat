@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }

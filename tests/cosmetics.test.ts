@@ -101,3 +101,15 @@ test("test collection access unlocks all catalog IDs without changing progress o
  assert.deepEqual(validCosmetics({back:"memory",theme:"kingdom",title:"timeless"},{games:0,wins:0}),defaultCosmetics);
  assert.equal(p.games,0);assert.equal(p.wins,0);
 });
+
+
+test("Eternal Kucing unlocks at 100 wins before The Phantom at 150",()=>{
+ const cat=cardBacks.find(i=>i.id==="eternal-cat")!,phantom=cardBacks.find(i=>i.id==="phantom")!;
+ assert.equal(cat.wins,100);assert.equal(phantom.wins,150);
+ assert.equal(cardBacks.indexOf(cat)+1,cardBacks.indexOf(phantom));
+ for(const wins of [99,100,149,150]){
+  const p={wins,games:wins};
+  assert.equal(validCosmetics({back:cat.id},p).back,wins>=100?cat.id:"classic");
+  assert.equal(validCosmetics({back:phantom.id},p).back,wins>=150?phantom.id:"classic");
+ }
+});
