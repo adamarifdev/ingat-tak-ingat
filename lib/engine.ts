@@ -81,6 +81,7 @@ export type TableEvent = {
   penaltySlots?: number[];
   powerRank?: string;
 };
+export const MEMORY_COUNTDOWN_MS = 2000;
 export type Room = {
   host: string;
   players: Player[];
@@ -93,6 +94,8 @@ export type Room = {
   open: boolean;
   knocker: string | null;
   deadline: number;
+  // Undefined only for an in-progress round created before synchronized memory.
+  memoryStart?: number;
   peek: { owner: string; index: number } | null;
   game: number;
   gameId: string;
@@ -159,6 +162,7 @@ function start(r: Room) {
   r.gameId = randomUUID();
   r.pile = [];
   r.phase = "memory";
+  r.memoryStart = 0;
   r.deadline = 0;
   r.last = null;
   r.events = [];
@@ -239,7 +243,9 @@ function end(r: Room, t: number) {
 export function tick(r: Room, t: number) {
   if (
     r.phase === "memory" &&
-    r.players.every((p) => p.until > 0 && p.until <= t)
+    (r.memoryStart === undefined
+      ? r.players.every((p) => p.until > 0 && p.until <= t)
+      : r.memoryStart > 0 && t >= r.deadline)
   ) {
     r.turn = randomInt(r.players.length);
     begin(r, t);
@@ -377,12 +383,19 @@ export function act(r: Room, id: string, a: Play, t: number) {
   check(Array.isArray(slots) && new Set(slots).size === slots.length);
   if (r.phase === "memory") {
     check(
-      k === "remember" && !p.until && slots.length === 2,
-      "Select two cards once.",
+      k === "remember" && !p.until && !p.memory.length && slots.length === 2,
+      "Choose two cards and ready up once.",
     );
     slots.forEach((i) => cardAt(p, i));
-    p.memory = slots;
-    p.until = t + r.settings.seconds * 1000;
+    p.memory = [...slots];
+    if (r.memoryStart === undefined) {
+      // Finish legacy rounds without changing their individual reveal behavior.
+      p.until = t + r.settings.seconds * 1000;
+    } else if (r.players.every(q => q.memory.length === 2)) {
+      r.memoryStart = t + MEMORY_COUNTDOWN_MS;
+      r.deadline = r.memoryStart + r.settings.seconds * 1000;
+      for (const q of r.players) q.until = r.deadline;
+    }
     return;
   }
   check(r.players[r.turn]?.id === id, "Wait for your turn.");
@@ -502,12 +515,20 @@ export function act(r: Room, id: string, a: Play, t: number) {
   end(r, t);
 }
 export function view(r: Room, id: string, t: number) {
-  member(r, id);
+  const me = member(r, id);
+  const sharedMemory = r.phase === "memory" && r.memoryStart !== undefined;
   const actor = r.players[r.turn]?.id,
     active = ["draw", "held", "peek"].includes(r.phase);
   return {
     gameId: r.gameId,
     phase: r.phase,
+    memoryStart: sharedMemory ? r.memoryStart : undefined,
+    memorySelected: sharedMemory ? [...me.memory] : undefined,
+    // Stage only this player's two chosen cards after everyone locks in.
+    // The client displays them at the common start, never another hand.
+    memoryPreview: sharedMemory && r.memoryStart! > 0 && t < r.deadline
+      ? me.cards.map((c,i)=>me.memory.includes(i) ? c : null)
+      : undefined,
     players: r.players.map((p) => ({
       id: p.id,
       handle: p.handle,
@@ -516,7 +537,7 @@ export function view(r: Room, id: string, t: number) {
       ready: p.ready,
       turns: p.turns,
       total: p.total,
-      chosen: !!p.until,
+      chosen: sharedMemory ? p.memory.length === 2 : !!p.until,
       until: id === p.id ? p.until : 0,
       cards: p.cards.map((c, i) => {
         if (!c) return null;
@@ -525,6 +546,7 @@ export function view(r: Room, id: string, t: number) {
           (r.phase === "memory" &&
             p.id === id &&
             t < p.until &&
+            (!sharedMemory || (r.memoryStart! > 0 && t >= r.memoryStart!)) &&
             p.memory.includes(i)) ||
           (r.phase === "peek" &&
             actor === id &&
@@ -554,7 +576,7 @@ export function view(r: Room, id: string, t: number) {
           r.players.length
         : 0,
     deadline:
-      r.phase === "memory" && r.players.every((p) => p.until)
+      r.phase === "memory" && r.memoryStart === undefined && r.players.every((p) => p.until)
         ? Math.max(...r.players.map((p) => p.until))
         : r.deadline,
     dare: r.dare,

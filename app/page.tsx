@@ -82,6 +82,7 @@ type Payload = Partial<Snapshot> & {
   error?: string;
   updateRequired?: boolean;
   unchanged?: boolean;
+  serverElapsed?: number;
   left?: boolean;
 };
 const categories: Record<string, string> = {
@@ -353,6 +354,7 @@ export default function Page() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     let res: Response, data: Payload;
+    const sentAt = performance.now();
     try {
     res = await fetch("/api/game", {
       method: "POST",
@@ -375,6 +377,11 @@ export default function Page() {
     if (res.status >= 500 && ref.current) connectionState("recovering");
     if (!res.ok || data.error) throw Error(data.error || "Please try again.");
     if (data.board || data.unchanged) lastRoomActivity.current = Date.now();
+    // Estimate the receive-side travel time from the existing request, excluding
+    // server work. This reduces countdown skew without another network request.
+    if (data.board?.phase === "memory" && data.board.memoryStart && typeof data.now === "number" && typeof data.serverElapsed === "number") {
+      data.now += Math.max(0, Math.min(500, (performance.now() - sentAt - data.serverElapsed) / 2));
+    }
     return data;
   }
   function accept(d: Payload) {

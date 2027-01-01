@@ -19,7 +19,7 @@ function game(n = 3, ready = true) {
   if (ready) {
     for (const p of r.players)
       move(r, { kind: "remember", slots: [0, 2] }, p.id);
-    tick(r, 6000);
+    tick(r, 8000);
     r.turn = 0;
   }
   return r;
@@ -44,28 +44,58 @@ test("All 54 cards, values, unique deal and no initial discard", () => {
     [1, 0, 0, 10, 10, 10, 10, 10, -1, -1, 7],
   );
 });
-test("Only two initial cards once, with independent expiry even after reconnect", () => {
+test("Ready-up locks two cards and starts one private shared reveal", () => {
   const r = game(2, false);
-  assert.throws(() => move(r, { kind: "remember", slots: [0, 0] }));
-  move(r, { kind: "remember", slots: [2, 3] });
-  const m = view(r, "a", 1001);
-  assert.deepEqual(m.players[0].cards, [
-    "?",
-    "?",
-    ...r.players[0].cards.slice(2),
-  ]);
-  assert.deepEqual(view(r, "b", 1002).players[0].cards, Array(4).fill("?"));
-  assert.throws(() => move(r, { kind: "remember", slots: [0, 1] }));
-  const restored = JSON.parse(JSON.stringify(r));
-  assert.deepEqual(
-    view(restored, "a", 6000).players[0].cards,
-    Array(4).fill("?"),
-  );
-  assert.equal(tick(restored, 9000000), false);
-  act(restored, "b", { kind: "remember", slots: [0, 1] }, 9000001);
-  assert.equal(tick(restored, 9005000), false);
-  assert.equal(tick(restored, 9005001), true);
-  assert.equal(tick(restored, 9999999), false);
+  assert.throws(() => move(r, {kind:"remember",slots:[0,0]}));
+  move(r,{kind:"remember",slots:[2,3]});
+  const waiting = view(r,"a",1001);
+  assert.equal(waiting.players[0].chosen,true);
+  assert.equal(waiting.players[1].chosen,false);
+  assert.deepEqual(waiting.players[0].cards,Array(4).fill("?"));
+  assert.equal(waiting.memoryPreview,undefined);
+  assert.deepEqual(waiting.memorySelected,[2,3]);
+  assert.throws(()=>move(r,{kind:"remember",slots:[0,1]}));
+  assert.equal(tick(r,9000000),false);
+  const restored:Room=JSON.parse(JSON.stringify(r));
+  act(restored,"b",{kind:"remember",slots:[0,1]},9000001);
+  const start=9002001,end=9007001;
+  assert.equal(restored.memoryStart,start);
+  assert.equal(restored.deadline,end);
+  for(const id of ["a","b"]) {
+    const self=restored.players.findIndex(p=>p.id===id),other=1-self;
+    const before=view(restored,id,start-1);
+    assert.deepEqual(before.players[self].cards,Array(4).fill("?"));
+    assert.equal(before.players[other].until,0);
+    assert.deepEqual(before.memoryPreview,restored.players[self].cards.map((c,i)=>restored.players[self].memory.includes(i)?c:null));
+    const reveal=view(restored,id,start);
+    assert.equal(reveal.players[self].until,end);
+    assert.equal(reveal.players[self].cards.filter(c=>c!=="?").length,2);
+    assert.deepEqual(reveal.players[other].cards,Array(4).fill("?"));
+    const expired=view(restored,id,end);
+    assert.deepEqual(expired.players[self].cards,Array(4).fill("?"));
+    assert.equal(expired.memoryPreview,undefined);
+  }
+  assert.equal(tick(restored,end-1),false);
+  assert.equal(tick(restored,end),true);
+  assert.equal(tick(restored,end+1),false);
+});
+test("legacy memory already underway retains individual expiry",()=>{
+  const r=game(2,false);
+  delete r.memoryStart;
+  move(r,{kind:"remember",slots:[0,1]},"a");
+  assert.equal(view(r,"a",1001).players[0].cards.filter(c=>c!=="?").length,2);
+  act(r,"b",{kind:"remember",slots:[2,3]},2000);
+  assert.equal(tick(r,6999),false);
+  assert.equal(tick(r,7000),true);
+});
+test("ten-second synchronized reveal uses configured duration",()=>{
+  const r=game(2,false);
+  r.settings.seconds=10;
+  move(r,{kind:"remember",slots:[0,1]},"a");
+  move(r,{kind:"remember",slots:[2,3]},"b");
+  assert.equal(r.deadline-r.memoryStart!,10000);
+  assert.equal(tick(r,r.deadline-1),false);
+  assert.equal(tick(r,r.deadline),true);
 });
 test("Hidden draw is private and cannot be repeated or made out of turn", () => {
   const r = game();

@@ -644,11 +644,12 @@ export function Table(props: Props) {
     const base = snap.received;
     const serverNow = () => snap.now + Date.now() - base;
     const deadline = remember ? me.until : b.phase === "peek" ? b.deadline : 0;
+    const revealStart = remember ? b.memoryStart || 0 : 0;
     let timer: ReturnType<typeof setTimeout>;
     const update = () => {
       const time = serverNow();
       setNow(time);
-      const remaining = deadline - time;
+      const remaining = (revealStart > time ? revealStart : deadline) - time;
       // Countdown text changes only once per second; hide private cards at
       // the exact deadline instead of rerendering the whole table 10x/sec.
       if (remaining > 0) timer = setTimeout(update, Math.max(1, (remaining % 1000 || 1000) + 1));
@@ -657,7 +658,7 @@ export function Table(props: Props) {
     const resume = () => { clearTimeout(timer); update(); };
     document.addEventListener("visibilitychange", resume);
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", resume); };
-  }, [snap.now, snap.received, remember, b.phase, b.deadline, me.until]);
+  }, [snap.now, snap.received, remember, b.phase, b.deadline, b.memoryStart, me.until]);
   useEffect(() => {
     setOwn([]);
     setTarget(undefined);
@@ -686,6 +687,11 @@ export function Table(props: Props) {
   if (b.phase === "lobby") return <Lobby {...props} />;
   if (b.phase === "results") return <Results {...props} />;
   const countdown = (t: number) => Math.max(0, Math.ceil((t - now) / 1000));
+  const synchronizedMemory = remember && b.memoryStart !== undefined;
+  const readyCount = b.players.filter(p=>p.chosen).length;
+  const startingMemory = synchronizedMemory && !!b.memoryStart && now < b.memoryStart;
+  const memorizingNow = remember && me.chosen && !!me.until && now < me.until &&
+    (!synchronizedMemory || (!!b.memoryStart && now >= b.memoryStart));
   const chooseSelf =
     (remember && !me.chosen) || (held && (!using || v !== "8"));
   function select(i: number) {
@@ -705,11 +711,11 @@ export function Table(props: Props) {
           const count = Math.min(pageSize, p.cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
           const chosen = self
-            ? own.includes(i)
+            ? own.includes(i) || (synchronizedMemory && me.chosen && !memorizingNow && !me.until && !!b.memorySelected?.includes(i))
             : target?.other === p.id && target.slot === i;
-          const shown =
-            (remember && now >= me.until) ||
-            (b.phase === "peek" && now >= b.deadline)
+          const shown = synchronizedMemory
+            ? (self && memorizingNow ? b.memoryPreview?.[i] || (c && "?") : c && "?")
+            : (remember && now >= me.until) || (b.phase === "peek" && now >= b.deadline)
               ? c && "?"
               : c;
           const changed =
@@ -758,7 +764,12 @@ export function Table(props: Props) {
   }
   function turnInstruction() {
     if (remember) {
-      if (!me.chosen) return "Choose two cards";
+      if (!me.chosen) return synchronizedMemory ? "Choose two cards, then ready up" : "Choose two cards";
+      if (synchronizedMemory) {
+        if (startingMemory) return "Everyone ready · revealing in " + countdown(b.memoryStart!) + "s";
+        if (memorizingNow) return "Memorize · " + countdown(me.until) + "s";
+        return b.memoryStart ? "Starting the game…" : "Waiting for everyone · " + readyCount + "/" + b.players.length + " ready";
+      }
       return countdown(me.until) ? "Memorize · " + countdown(me.until) + "s" : "Waiting for the table…";
     }
     if (b.phase === "peek") return mine ? "Private peek · " + countdown(b.deadline) + "s" : "Using a power…";
@@ -778,9 +789,8 @@ export function Table(props: Props) {
           Play in landscape to see all four cards in a row. If the screen stays
           upright, turn off rotation lock.
         </p>
-        {remember && me.chosen && countdown(me.until) > 0 && (
-          <b>{countdown(me.until)}s left to memorize</b>
-        )}
+        {memorizingNow && <b>{countdown(me.until)}s left to memorize</b>}
+        {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
       </section>
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
       <section inert={camera.visible} onClickCapture={e => {
@@ -808,7 +818,7 @@ export function Table(props: Props) {
         </div>
         <div className={"turnPanel" + (cue && turnPulse === cue ? " turnArrival" : "")} aria-live="polite" data-card-anchor={!mine && actor ? "player:" + actor.id : undefined}>
           <h2 className={mine && !remember ? "turnMine" : ""}>
-            {remember ? "Memorization" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
+            {remember ? startingMemory ? String(countdown(b.memoryStart!)) : memorizingNow ? "Memorize" : "Ready up" : mine ? "Your turn" : (actor?.name || "Player") + "’s turn"}
           </h2>
           <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && event?.kind !== "draw" && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
@@ -862,10 +872,11 @@ export function Table(props: Props) {
               className="btn"
               onClick={() => send({ kind: "remember", slots: own })}
             >
-              <Eye />
-              Reveal for {b.settings.seconds}s
+              {synchronizedMemory ? <Check/> : <Eye />}
+              {synchronizedMemory ? "Ready up" : "Reveal for " + b.settings.seconds + "s"}
             </button>
           )}
+          {synchronizedMemory && !memorizingNow && !startingMemory && <span className="memoryReadyStatus" role="status">{readyCount}/{b.players.length} ready{me.chosen ? " · You’re ready" : ""}</span>}
           {draw && !b.knocker && (
             <button
               className="btn"

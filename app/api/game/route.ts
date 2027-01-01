@@ -27,6 +27,7 @@ const respond = (body: unknown, status = 200) =>
     },
   });
 export async function POST(req: Request) {
+  const requestStarted = Date.now();
   try {
     const auth = req.headers.get("authorization");
     if (!auth?.startsWith("Bearer "))
@@ -142,6 +143,7 @@ export async function POST(req: Request) {
         code: d.code,
         live: d.live || [],
         now,
+        serverElapsed: now - requestStarted,
       });
     };
     if (a.kind === "create") {

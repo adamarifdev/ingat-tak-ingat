@@ -98,7 +98,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   r.settings.games = 1;
   act(r, a, { kind: "start" }, 1);
   for (const id of [a, b]) act(r, id, { kind: "remember", slots: [0, 1] }, 1);
-  tick(r, 6000);
+  tick(r, 8000);
   r.turn = 0;
   r.players[0].cards = ["4D"];
   r.stock.push("4S");
