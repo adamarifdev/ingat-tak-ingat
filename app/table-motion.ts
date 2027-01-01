@@ -269,9 +269,13 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
  },[b.gameId,b.events?.at(-1)?.id,b.phase,id,view,enabled,scene,cycle,handledEvent,sharedPresentation,receiving]);
  useLayoutEffect(()=>{
    function cancel(){stop();setBusy(false);setPublicAction(undefined);setReceivedSwap(undefined);capture();setCycle(n=>n+1);}
-   window.addEventListener("resize",cancel);document.addEventListener("visibilitychange",cancel);
-   return()=>{window.removeEventListener("resize",cancel);document.removeEventListener("visibilitychange",cancel);};
- },[view]);
+   // SwapStage handles resize itself, retaining its slot summary and timer.
+   // Do not dismiss the recipient view on a harmless viewport adjustment.
+   function resize(){if(!receiving)cancel();}
+   function visibility(){if(!receiving||document.hidden)cancel();}
+   window.addEventListener("resize",resize);document.addEventListener("visibilitychange",visibility);
+   return()=>{window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);};
+ },[view,receiving]);
  useLayoutEffect(()=>()=>{stop();},[]);
  // Keep the table mounted even when the final swap immediately scores the game.
  return {busy:busy||queuedPublic||!!receiving,capture,wantsTable,publicAction,receivedSwap:receiving,finishReceivedSwap};
