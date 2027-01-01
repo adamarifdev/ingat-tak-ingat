@@ -469,8 +469,10 @@ function OverviewSeat({ p, self, online, active, knocked, x, y, choose }: {
         </span>
       ))}
     </div>
-    {choose && p.cards.some(Boolean) && (
-      <button className="chooseSeat" aria-label={"Choose " + p.name + "’s hand"} onClick={choose} />
+    {choose && (self || p.cards.some(Boolean)) && (
+      <button className={"chooseSeat" + (self ? " returnSeat" : "")}
+        aria-label={self ? "Back to My Cards" : "Choose " + p.name + "’s hand"}
+        title={self ? "Back to My Cards" : undefined} onClick={choose} />
     )}
   </article>;
 }
@@ -534,17 +536,20 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
     if (focused && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
     <div className="overviewHeader">
-      <button className="overviewBack ghost" disabled={transitioning || returning}
-        onClick={focused ? () => setReturning(true) : back}>
-        <ArrowLeft/> {focused ? "Back to Table" : "Back to My Cards"}
-      </button>
+      <span className="overviewMeta">{testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : "Party " + snap.code}</span>
       <b>{select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
             Your draw
           </span>
         : `Game ${b.game} / ${b.settings.games} · ${players.length} players`}</b>
-      <span>{testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : "Party " + snap.code}</span>
+      <div className="gameMetaActions">
+        <button className="overviewBack tableViewToggle" disabled={transitioning || returning}
+          onClick={focused ? () => setReturning(true) : back}>
+          <ArrowLeft size={16}/> {focused ? "Back to Table" : "Back to My Cards"}
+        </button>
+        {b.host === id && <span className="gameCloseParty overviewExitSpacer" aria-hidden="true" />}
+      </div>
     </div>
     <div className="overviewBoard">
       <div className="seatRing" style={{ "--seat-height": height / 10 + "cqh" } as CSSProperties}>
@@ -564,7 +569,8 @@ const TableOverview = memo(function TableOverview({snap,id,back,transitioning,se
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
             online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker}
-            choose={select && i > 0 && !busy ? () => setFocusedId(p.id) : undefined}
+            choose={p.id === id ? (!transitioning && !returning ? back : undefined)
+              : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
         </div>
         {focused && select && !returning && <button type="button" className="handBackdrop" aria-label="Return to table" onClick={()=>setReturning(true)}/>}
@@ -829,7 +835,7 @@ export function Table(props: Props) {
           <div className="gameMetaActions">
           {overviewAllowed && <button className="tableViewToggle" aria-label="View full table" onClick={camera.open}><LayoutGrid size={16}/> View Table</button>}
           {b.host === id && (
-            <button className="ghost" aria-label={testTools ? "Exit test" : "Close party"} title={testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
+            <button className="ghost gameCloseParty" aria-label={testTools ? "Exit test" : "Close party"} title={testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
               <LogOut size={18} />
             </button>
           )}
