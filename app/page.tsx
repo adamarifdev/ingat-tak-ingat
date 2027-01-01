@@ -291,7 +291,7 @@ export default function Page() {
     if(!user||!me||me.id!==user||!membershipKnown)return;
     try {
       if(activeRoom||snap) localStorage.removeItem(homePreviewKey(user));
-      else if(me.handle) localStorage.setItem(homePreviewKey(user),JSON.stringify({profile:{id:me.id,handle:me.handle,name:me.name,avatar:me.avatar,ready:false},practice:!!me.practiceBots?.length}));
+      else if(me.handle) localStorage.setItem(homePreviewKey(user),JSON.stringify({profile:{id:me.id,handle:me.handle,name:me.name,avatar:me.avatar,ready:false}}));
     }catch{}
   },[user,me,membershipKnown,activeRoom,snap?.room]);
   const [restarting, setRestarting] = useState(false);
@@ -782,7 +782,7 @@ export default function Page() {
                 Join party
               </button>
             </div>
-            {(bots || waiting && preview?.practice) && <button className="badge practiceLink" disabled={pending || restarting}
+            {bots && <button className="badge practiceLink" disabled={pending || restarting}
               onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
             <div className="localTitle"><TitleMark compact item={playerTitles.find(t=>t.id===cosmetics.title)||playerTitles[0]}/></div>
             <nav className="links featuredMenu" aria-label="Game menu">

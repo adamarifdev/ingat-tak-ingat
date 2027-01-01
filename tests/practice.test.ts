@@ -6,16 +6,18 @@ import { withPracticeAccess } from "../lib/practice-access";
 import { advancePractice, newPractice, nextDelay, usePracticeTool, type Tester } from "../lib/practice";
 import { act, view } from "../lib/engine";
 
-const me = { id: "local", name: "Player", handle: "mada", ready: true, avatar: "" };
+const me = { id: "local", name: "Player", handle: "test", ready: true, avatar: "" };
 const tester = withPracticeAccess({ me }).me as Tester;
 const options = { bots: 4, memory: false, extraDeck: false };
 
 test("practice roster is returned only to the verified permanent handle", () => {
   assert.equal(tester.practiceBots.length, 12);
-  for (const handle of ["other", "", "madam", "Mada"]) {
-    const friend = { ...me, handle, name: "mada" };
+  for (const handle of ["mada", "other", "", "tester", "Test", "@test"]) {
+    const friend = { ...me, handle, name: "test" };
     assert.deepEqual(withPracticeAccess({ me: friend }), { me: friend });
   }
+  const unverified = { me: { ...me, id: "" } };
+  assert.deepEqual(withPracticeAccess(unverified), unverified);
   assert.deepEqual(withPracticeAccess({}), {});
   assert.equal(randomInt, secureInt);
 });
