@@ -149,7 +149,7 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
   }, [visible, view]);
 
   return {
-    scene, visible, view: visible ? view : "hand",
+    scene, visible, view: visible ? view : ("hand" as const),
     open, targeting,
     cancelAuto: () => cancelAuto.current?.(),
     back: useCallback(() => setView("closing"), []),
