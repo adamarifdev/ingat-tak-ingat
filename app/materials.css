@@ -1,0 +1,310 @@
+[data-back="alchemist"] {
+  --back-art: url("/collection/v2/alchemist.webp");
+}
+.shelfGrid [data-back="alchemist"],
+.pairings [data-back="alchemist"] {
+  --back-art: url("/collection/v2/mini-alchemist.webp");
+}
+[data-back="arctic"] {
+  --back-art: url("/collection/v2/arctic.webp");
+}
+.shelfGrid [data-back="arctic"],
+.pairings [data-back="arctic"] {
+  --back-art: url("/collection/v2/mini-arctic.webp");
+}
+[data-back="atlas"] {
+  --back-art: url("/collection/v2/atlas.webp");
+}
+.shelfGrid [data-back="atlas"],
+.pairings [data-back="atlas"] {
+  --back-art: url("/collection/v2/mini-atlas.webp");
+}
+[data-back="dragon"] {
+  --back-art: url("/collection/v2/dragon.webp");
+}
+.shelfGrid [data-back="dragon"],
+.pairings [data-back="dragon"] {
+  --back-art: url("/collection/v2/mini-dragon.webp");
+}
+[data-back="eternal-cat"] {
+  --back-art: url("/collection/v2/eternal-cat.webp");
+}
+.shelfGrid [data-back="eternal-cat"],
+.pairings [data-back="eternal-cat"] {
+  --back-art: url("/collection/v2/mini-eternal-cat.webp");
+}
+[data-back="grandmaster"] {
+  --back-art: url("/collection/v2/grandmaster.webp");
+}
+.shelfGrid [data-back="grandmaster"],
+.pairings [data-back="grandmaster"] {
+  --back-art: url("/collection/v2/mini-grandmaster.webp");
+}
+[data-back="jade"] {
+  --back-art: url("/collection/v2/jade.webp");
+}
+.shelfGrid [data-back="jade"],
+.pairings [data-back="jade"] {
+  --back-art: url("/collection/v2/mini-jade.webp");
+}
+[data-back="malayan"] {
+  --back-art: url("/collection/v2/malayan.webp");
+}
+.shelfGrid [data-back="malayan"],
+.pairings [data-back="malayan"] {
+  --back-art: url("/collection/v2/mini-malayan.webp");
+}
+[data-back="memory"] {
+  --back-art: url("/collection/v2/memory.webp");
+}
+.shelfGrid [data-back="memory"],
+.pairings [data-back="memory"] {
+  --back-art: url("/collection/v2/mini-memory.webp");
+}
+[data-back="phantom"] {
+  --back-art: url("/collection/v2/phantom.webp");
+}
+.shelfGrid [data-back="phantom"],
+.pairings [data-back="phantom"] {
+  --back-art: url("/collection/v2/mini-phantom.webp");
+}
+[data-back="phoenix"] {
+  --back-art: url("/collection/v2/phoenix.webp");
+}
+.shelfGrid [data-back="phoenix"],
+.pairings [data-back="phoenix"] {
+  --back-art: url("/collection/v2/mini-phoenix.webp");
+}
+[data-back="sakura"] {
+  --back-art: url("/collection/v2/sakura.webp");
+}
+.shelfGrid [data-back="sakura"],
+.pairings [data-back="sakura"] {
+  --back-art: url("/collection/v2/mini-sakura.webp");
+}
+[data-theme="observatory"] {
+  --felt-light: #243f68;
+  --felt-mid: #192c52;
+  --felt-dark: #0a1730;
+  --rim: #2a3854;
+  --rim-edge: #c5d9ea;
+  --table-texture: repeating-linear-gradient(
+    36deg,
+    #cee2ff09 0 1px,
+    transparent 1px 3px
+  );
+  --inlay: url("/collection/v2/observatory.svg");
+}
+[data-theme="palace"] {
+  --felt-light: #382b27;
+  --felt-mid: #201d1b;
+  --felt-dark: #100e0c;
+  --rim: #100d0c;
+  --rim-edge: #dfb96a;
+  --table-texture: linear-gradient(
+    115deg,
+    transparent 25%,
+    #ffdfb10e 35%,
+    transparent 48%
+  );
+  --inlay: url("/collection/v2/palace.svg");
+}
+[data-theme="garden"] {
+  --felt-light: #845155;
+  --felt-mid: #653d43;
+  --felt-dark: #43252e;
+  --rim: #a46944;
+  --rim-edge: #edc6a2;
+  --table-texture: repeating-radial-gradient(
+    ellipse 170% 17% at 75% 80%,
+    #32140b17 0 2px,
+    transparent 3px 7px
+  );
+  --inlay: url("/collection/v2/garden.svg");
+}
+[data-theme="istana"] {
+  --felt-light: #2a5848;
+  --felt-mid: #1b4138;
+  --felt-dark: #102b27;
+  --rim: #76343a;
+  --rim-edge: #e4bb70;
+  --table-texture:
+    repeating-linear-gradient(45deg, #f4da9d09 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, #031c2250 0 1px, transparent 1px 5px);
+  --inlay: url("/collection/v2/istana.svg");
+}
+[data-theme="lounge"] {
+  --felt-light: #373a42;
+  --felt-mid: #212329;
+  --felt-dark: #0d1015;
+  --rim: #484b52;
+  --rim-edge: #d2d5da;
+  --table-texture: repeating-linear-gradient(
+    0deg,
+    #d6ddea09 0 1px,
+    transparent 1px 3px
+  );
+  --inlay: url("/collection/v2/lounge.svg");
+}
+[data-theme="kingdom"] {
+  --felt-light: #205849;
+  --felt-mid: #093f35;
+  --felt-dark: #072620;
+  --rim: #634e2e;
+  --rim-edge: #efcb7c;
+  --table-texture: repeating-linear-gradient(
+    60deg,
+    #edca790a 0 1px,
+    transparent 1px 4px
+  );
+  --inlay: url("/collection/v2/kingdom.svg");
+}
+/* A nested preview never inherits a different table's inlay. */
+:is(
+  [data-theme="emerald"],
+  [data-theme="ocean"],
+  [data-theme="plum"],
+  [data-theme="noir"],
+  [data-theme="nusantara"],
+  [data-theme="kucing"]
+) {
+  --inlay: none;
+}
+.collectionTable,
+.themePreview,
+:root[data-theme] .overviewSurface::before,
+:root[data-theme] .dealFelt {
+  background:
+    var(--inlay, none) center/100% 100% no-repeat,
+    var(--table-texture),
+    radial-gradient(
+      ellipse,
+      var(--felt-light),
+      var(--felt-mid) 62%,
+      var(--felt-dark)
+    );
+  border-color: var(--rim-edge);
+}
+.collectionTable,
+.themePreview {
+  box-shadow:
+    0 0 0 2px var(--rim),
+    0 5px 9px #0006;
+}
+:root[data-theme] .overviewSurface {
+  box-shadow:
+    inset 0 0 0 0.32cqh var(--rim-edge),
+    inset 0 0 1cqh #14110f,
+    0 1cqh 0 var(--felt-dark),
+    0 1.8cqh 3cqh #071310aa;
+}
+:root[data-theme] .dealFelt {
+  box-shadow:
+    0 0 0 5px var(--rim),
+    inset 0 0 30px #06150f44;
+}
+:root[data-theme] .results.cinematicResults {
+  border-color: var(--rim-edge);
+  background:
+    var(--table-texture),
+    radial-gradient(ellipse at top, var(--felt-mid), var(--felt-dark));
+  box-shadow:
+    0 0 0 4px var(--rim),
+    0 10px 24px #07090655;
+}
+:root[data-theme="kucing"] :is(.dealFelt, .cinematicResults),
+[data-theme="kucing"]:is(.themePreview, .collectionTable) {
+  background-size:
+    100% 100%,
+    38px 38px,
+    100% 100%;
+}
+:root[data-theme="kucing"] .overviewSurface::before {
+  background-size:
+    100% 100%,
+    38px 38px,
+    100% 100%;
+}
+:root[data-theme] main:has(.fanGame) .decor:after {
+  background:
+    var(--inlay, none) center/130% 144% no-repeat,
+    var(--table-texture);
+  opacity: 0.34;
+}
+:root[data-theme="kucing"] main:has(.fanGame) .decor:after {
+  background-size:
+    100% 100%,
+    38px 38px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inspect [data-back="eternal-cat"] .card,
+  .unlockArt [data-back="eternal-cat"] .card,
+  :root[data-back="phantom"] .myhand .hiddenCard {
+    overflow: hidden;
+  }
+  .inspect [data-back="eternal-cat"] .card:after,
+  .unlockArt [data-back="eternal-cat"] .card:after,
+  :root[data-back="phantom"] .myhand .hiddenCard:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      113deg,
+      transparent 34%,
+      #ffec9c55,
+      transparent 66%
+    );
+    animation: gild 1.7s 0.1s both;
+  }
+  :root[data-back="phantom"] .myhand .hiddenCard:after {
+    background: linear-gradient(
+      113deg,
+      transparent 30%,
+      #e8f1ff21,
+      transparent 70%
+    );
+    animation-duration: 2.5s;
+  }
+}
+@keyframes gild {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+:root[data-theme="kucing"] .results.cinematicResults {
+  background-size:
+    38px 38px,
+    100% 100%;
+}
+:root[data-theme]
+  main:has(.matchScene[data-view="table"], .dealIntro)
+  .decor:after {
+  background-image: var(--table-texture);
+  background-size: auto;
+}
+:root[data-theme="kucing"]
+  main:has(.matchScene[data-view="table"], .dealIntro)
+  .decor:after {
+  background-size: 38px 38px;
+}
+.dealSeat {
+  padding: 1px 4px;
+  background: #0b1b19c9;
+  border-radius: 4px;
+}
+:root[data-back]:not(
+    [data-back="classic"],
+    [data-back="sapphire"],
+    [data-back="midnight"],
+    [data-back="royal"],
+    [data-back="songket"],
+    [data-back="kucing"]
+  )
+  .overviewSlot:not(.vacant)
+  > span {
+  background: #101b19c9;
+}

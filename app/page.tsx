@@ -27,7 +27,8 @@ import {
 import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
-import { Customize } from "./customize";
+import { TitleMark } from "./insignia";
+import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
 import { PlayerProfile } from "./player-card";
 import type {PlayerCard} from "../lib/player-card";
@@ -82,6 +83,7 @@ type Payload = Partial<Snapshot> & {
   social?: Social;
   playerCard?: PlayerCard;
   appearance?: Cosmetics;
+  wardrobe?: Progress & {id:string;selected?:Cosmetics};
   active?: string;
   stats?: Stat[];
   history?: Past[];
@@ -229,27 +231,33 @@ export default function Page() {
   const [profileCard,setProfileCard]=useState<PlayerCard>();
   const [profileHandle,setProfileHandle]=useState("");
   const [profileBack,setProfileBack]=useState("Friends");
+  const [rewards,setRewards]=useState<string[]>([]);
   const [cosmetics,setCosmetics] = useState<Cosmetics>(defaultCosmetics);
   const [progress,setProgress] = useState<Progress>({games:0,wins:0});
+  const cachedLook=useRef<Cosmetics|undefined>(undefined);
   const [progressLoaded,setProgressLoaded] = useState(false);
   useEffect(()=>{
     setSocial(emptySocial);
+    setRewards([]);
     setProfileCard(undefined);
     setProfileHandle("");
     setProgressLoaded(false);
     setProgress({games:0,wins:0});
+    cachedLook.current=undefined;
     setCosmetics(defaultCosmetics);
     if(!user)return;
     try {
       const saved=JSON.parse(localStorage.getItem("iti.cosmetics."+user)||"null");
       if(saved?.progress && saved?.selected){
         setProgress(saved.progress);
-        setCosmetics(validCosmetics(saved.selected,saved.progress));
+        cachedLook.current=validCosmetics(saved.selected,saved.progress);
+        setCosmetics(cachedLook.current);
       }
     } catch {}
   },[user]);
   function saveCosmetics(selected:Cosmetics, stats=progress){
     const safe=validCosmetics(selected,stats);
+    cachedLook.current=safe;
     setCosmetics(safe);
     if(user)try{localStorage.setItem("iti.cosmetics."+user,JSON.stringify({selected:safe,progress:stats}));}catch{}
   }
@@ -497,6 +505,8 @@ export default function Page() {
       const s = ref.current;
       const d = await request(a.kind, {
         ...a,
+        ...(a.kind==="home" && cachedLook.current && Object.entries(defaultCosmetics).some(([k,id])=>cachedLook.current?.[k as keyof Cosmetics]!==id)
+          ? {cached:cachedLook.current}:{}),
         room: s?.room,
         version: s?.version,
         gameId: s?.board.gameId,
@@ -521,11 +531,16 @@ export default function Page() {
         if(a.kind==="social" && "op" in a && a.op==="invite")setMsg("Invitation sent.");
         if(a.kind==="social" && "op" in a && a.op==="request")setMsg("Friend request sent or already pending.");
       }
+      if(d.wardrobe && d.wardrobe.id===user){
+        const {games,wins,selected}=d.wardrobe;
+        setProgress({games,wins});
+        saveCosmetics(selected||cachedLook.current||defaultCosmetics,{games,wins});
+      }
       if(d.playerCard) {
         setProfileCard(d.playerCard);
-        if(d.playerCard.id===user){const next=d.playerCard.stats;setProgress(next);setProgressLoaded(true);if(d.playerCard.appearanceSaved)saveCosmetics(d.playerCard.appearance,next);}
+        if(d.playerCard.id===user){const next=d.playerCard.stats;setProgress(next);setProgressLoaded(true);saveCosmetics(d.playerCard.appearanceSaved?d.playerCard.appearance:cosmetics,next);}
       }
-      if(d.appearance) {saveCosmetics(d.appearance);setProfileCard(old=>old&&old.id===user?{...old,appearance:d.appearance!,appearanceSaved:true}:old);setMsg("Equipped");}
+      if(d.appearance) {if(a.kind==="saveAppearance" && "reward" in a && a.reward)setRewards(old=>old.filter(id=>id!==a.reward)); saveCosmetics(d.appearance);setProfileCard(old=>old&&old.id===user?{...old,appearance:d.appearance!,appearanceSaved:true}:old);}
       if (d.stats) {
         setStats(d.stats);
         const p=d.stats.find(x=>x.id===user);
@@ -556,6 +571,28 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
+  const resultId=snap?.board.phase==="results"?snap.board.gameId:undefined;
+  // Private Test owns a separate local board. Only online results reach this effect.
+  useEffect(()=>{
+    if(!resultId||!me?.handle||!user)return;
+    let stopped=false;
+    const timer=setTimeout(()=>{
+      void request("playerCard",{handle:me.handle,result:resultId}).then(({playerCard:card})=>{
+        if(stopped||!card||card.id!==user)return;
+        setProgress(card.stats);
+        saveCosmetics(card.appearanceSaved?card.appearance:cosmetics,card.stats);
+        setRewards(previous=>[...new Set([...previous,...(card.reveals||[])])]);
+      }).catch(()=>{/* The next profile load can still show uninspected items. */});
+    },550);
+    return ()=>{stopped=true;clearTimeout(timer)};
+  },[resultId,user,me?.handle]);
+  function inspect(item:string){
+    if(!user)return;
+    setProfileCard(old=>old?.id===user?{...old,fresh:old.fresh?.filter(x=>x!==item)}:old);
+    void request("inspectCosmetic",{item}).catch(()=>{
+      setProfileCard(old=>old?.id===user?{...old,fresh:[...new Set([...(old.fresh||[]),item])]}:old);
+    });
+  }
   useEffect(()=>{if(["Friends","Player profile","Achievements","Collection"].includes(page) && matchInProgress(snap?.board.phase))setPage("");},[page,snap?.board.phase]);
   useEffect(() => {
     if (!room || !db) return;
@@ -748,7 +785,7 @@ export default function Page() {
             </div>
             {(bots || waiting && preview?.practice) && <button className="badge practiceLink" disabled={pending || restarting}
               onClick={() => open("Private test")}><FlaskConical /> Private test</button>}
-            <div className="localTitle">{playerTitles.find(t=>t.id===cosmetics.title)?.name}</div>
+            <div className="localTitle"><TitleMark compact item={playerTitles.find(t=>t.id===cosmetics.title)||playerTitles[0]}/></div>
             <nav className="links featuredMenu" aria-label="Game menu">
               {[
                 {label:"Leaderboard",page:"Global leaderboard",subtitle:"Climb the rankings",Icon:Trophy},
@@ -781,7 +818,7 @@ export default function Page() {
           </section>
   );
   return (
-    <main>
+    <main className={page==="Collection"?"showCollection":undefined}>
       <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
@@ -789,7 +826,7 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      {!testing && <header inert={!ready || startupWaiting}>
+      {!testing && page!=="Collection" && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
         </div>
@@ -832,7 +869,7 @@ export default function Page() {
         ) : page === "Player profile" || page === "Achievements" ? (
           panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
         ) : page === "Collection" ? (
-          panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard&&profileCard.id===user?profileCard.badges:[]} published={!!profileCard&&profileCard.id===user&&!!profileCard.appearanceSaved&&profileCard.appearance.back===cosmetics.back&&profileCard.appearance.theme===cosmetics.theme&&profileCard.appearance.title===cosmetics.title} change={v=>void send({kind:"saveAppearance",...v})}/>)
+          <Customize exit={()=>setPage("")} retry={()=>open("Collection")} fresh={profileCard&&profileCard.id===user?profileCard.fresh||[]:[]} inspect={inspect} selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard&&profileCard.id===user?profileCard.badges:[]} published={!!profileCard&&profileCard.id===user&&profileCard.appearance.back===cosmetics.back&&profileCard.appearance.theme===cosmetics.theme&&profileCard.appearance.title===cosmetics.title} change={v=>void send({kind:"saveAppearance",...v})}/>
         ) : page === "Settings" ? (
           panel(
             <>
@@ -1132,6 +1169,10 @@ export default function Page() {
           homeMenu()
         )}
       </FitStage>
+      {rewards.length>0&&!page&&!testing&&resultId&&me&&
+        <Reward key={rewards[0]} code={rewards[0]} name={me.handle||"Player"} pending={pending}
+         selected={cosmetics} close={()=>setRewards(old=>old.slice(1))}
+         equip={v=>void send({kind:"saveAppearance",reward:rewards[0],...v})}/>}
       {!room && !page && (
         <footer>
           <span />♣ <i>♥</i> <Spade fill="currentColor" /> <i>♦</i>

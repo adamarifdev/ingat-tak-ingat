@@ -1,4 +1,6 @@
 import "./style.css";
+import "./materials.css";
+import "./collection.css";
 export const metadata = {
   title: "Ingat Tak Ingat",
   description:

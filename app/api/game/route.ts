@@ -74,10 +74,10 @@ export async function POST(req: Request) {
       if(data?.error)throw new Rule(data.error);
       return data;
     };
-    if (a.kind === "playerCard" || a.kind === "saveAppearance") {
-      const op=a.kind==="playerCard"?"get":"save";
+    if (a.kind === "playerCard" || a.kind === "saveAppearance" || a.kind==="inspectCosmetic") {
+      const op=a.kind==="playerCard"?"get":a.kind==="inspectCosmetic"?"inspect":"save";
       if(op==="get")check(typeof a.handle==="string" && /^[a-z0-9_]{3,20}$/.test(a.handle),"Invalid username.");
-      const args=op==="get"?{handle:a.handle}:{back:a.back,theme:a.theme,title:a.title};
+      const args=op==="get"?{handle:a.handle,result:a.result}:op==="inspect"?{item:a.item}:{back:a.back,theme:a.theme,title:a.title};
       const {data,error}=await sb.rpc("iti_player_card",{cap,op,args});
       if(error)throw new Rule("Player profiles are temporarily unavailable.");
       if(data?.error)throw new Rule(data.error);
@@ -92,9 +92,12 @@ export async function POST(req: Request) {
     if (a.kind === "home") {
       // Independent reads overlap for returning players. A first-time profile
       // may not exist when social starts; its optional result can be omitted.
-      const [home,inbox]=await Promise.all([rpc("home"),social("list").catch(()=>undefined)]);
+      const [home,inbox,look]=await Promise.all([
+        rpc("home"),social("list").catch(()=>undefined),
+        sb.rpc("iti_player_card",{cap,op:"look",args:{back:a.cached?.back,theme:a.cached?.theme,title:a.cached?.title}}).then(({data})=>data?.wardrobe,()=>undefined),
+      ]);
       const data=withPracticeAccess(home);
-      return respond(inbox?{...data,social:inbox}:data);
+      return respond({...data,social:inbox,wardrobe:look});
     }
     if (a.kind === "stats") return respond(await rpc("stats"));
     if (a.kind === "history")

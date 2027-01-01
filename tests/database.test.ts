@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
+import { lists,defaultCosmetics } from "../lib/cosmetics";
 import { act, join, lobby, tick } from "../lib/engine";
 test("PostgreSQL authorization, RLS, parties, conflict detection, results and rate limits", async () => {
   const db = new PGlite();
@@ -20,6 +21,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec(readFileSync("supabase/003_social.sql", "utf8"));
   await db.exec(readFileSync("supabase/004_achievements_profiles.sql","utf8"));
   await db.exec(readFileSync("supabase/005_collection.sql","utf8"));
+  await db.exec(readFileSync("supabase/006_collection_v2.sql","utf8"));
   await db.query(
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
@@ -128,11 +130,24 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.equal((await rpc("history", { offset: 0 })).history.length, 1);
   const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand","triple_match"]);
+  const first = (await card("get",{handle:"amy",result:r.gameId})).playerCard;
+  assert.deepEqual(first.reveals.sort(),["back:sapphire","badges:first_win","badges:ghost_hand","badges:triple_match","title:sharp"]);
+  assert.equal(first.stats.bestMatch,3);
+  assert.deepEqual((await card("get",{handle:"amy",result:r.gameId})).playerCard.reveals,[]);
+  await card("inspect",{item:"back:sapphire"});
+  const next=(await card("get",{handle:"amy"})).playerCard;
+  assert.ok(!next.fresh.includes("back:sapphire") && next.fresh.includes("title:sharp"));
   assert.match((await card("save",{back:"royal",theme:"emerald",title:"rookie"})).error,/locked/);
   for(const [back,theme] of [["songket","emerald"],["kucing","emerald"],["classic","nusantara"],["classic","kucing"]])assert.match((await card("save",{back,theme,title:"rookie"})).error,/locked/);
+  assert.equal((await card("look",{back:"memory",theme:"emerald",title:"rookie"})).wardrobe.selected,null);
+  const legacy={back:"sapphire",theme:"emerald",title:"sharp"};
+  assert.deepEqual((await card("look",legacy)).wardrobe.selected,legacy);
+  assert.deepEqual((await card("look",defaultCosmetics)).wardrobe.selected,legacy);
   await card("save",{back:"sapphire",theme:"emerald",title:"sharp"});
+  assert.equal((await card("look",{})).wardrobe.selected.back,"sapphire");
   await as(b);
   const publicCard=(await card("get",{handle:"amy"})).playerCard;
+  assert.deepEqual(publicCard.fresh,[]);
   assert.equal(publicCard.appearance.back,"sapphire");assert.equal(publicCard.stats.wins,1);assert.equal(publicCard.history.length,1);assert.equal(publicCard.history[0].dare,undefined);
   await assert.rejects(card("get",{handle:"amy"},"wrong"),/access denied/);
   await assert.rejects(db.exec("select * from iti.appearance"),/permission denied/);
@@ -145,5 +160,31 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for (let i = 0; i < 8; i++)
     assert.match((await rpc("join", { code, network })).error, /unavailable/);
   assert.match((await rpc("join", { code, network })).error, /Too many/);
+  // Synthetic online ledger in isolated PostgreSQL. Check both sides of every
+  // milestone through the same authenticated RPC the game calls.
+  await assert.rejects(db.exec("select * from iti.cosmetic_receipts"),/permission denied/);
+  await assert.rejects(db.exec("select * from iti.cosmetic_rules"),/permission denied/);
+  await db.exec("reset role");
+  const rules=(await db.query("select * from iti.cosmetic_rules")).rows;
+  const kinds=["back","theme","title"] as const;
+  assert.equal(rules.length,kinds.reduce((n,k)=>n+lists[k].length,0));
+  for (const kind of kinds) for (const item of lists[kind]){
+    const {wins,games,id}=item;
+    assert.deepEqual(rules.find((row:any)=>row.kind===kind&&row.id===id),{kind,id,wins,games});
+    const threshold=wins||games;
+    if(!threshold)continue;
+    await db.exec(`reset role; delete from iti.ledger where player='${c}';
+      delete from iti.limits where key='player-card-${c}';
+      insert into iti.ledger(game,player,series,n,last_game,score,place,total,set_place,zero,hits,misses,punished,dare)
+      select gen_random_uuid(),'${c}',gen_random_uuid(),1,true,5,${wins?1:2},5,1,false,0,0,false,''
+      from generate_series(1,${threshold-1}); set role authenticated;`);
+    const desired={...defaultCosmetics,[kind]:id};
+    assert.match((await card("save",{...desired,wins:9999,games:9999})).error,/locked/);
+    await db.exec(`reset role; insert into iti.ledger(game,player,series,n,last_game,score,place,total,set_place,zero,hits,misses,punished,dare)
+      values(gen_random_uuid(),'${c}',gen_random_uuid(),1,true,5,${wins?1:2},5,1,false,0,0,false,'');
+      set role authenticated;`);
+    assert.deepEqual((await card("save",desired)).appearance,desired);
+    assert.deepEqual((await card("look",{})).wardrobe.selected,desired);
+  }
   await db.close();
 });
