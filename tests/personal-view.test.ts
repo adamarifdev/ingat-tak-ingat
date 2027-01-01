@@ -47,10 +47,11 @@ test("only the current player's first available draw gets the tap prompt", () =>
   assert.doesNotMatch(render(room), /tapDeck/);
 });
 
-test("personal stats are separate from the labeled draw piles", () => {
+test("personal stats are hidden while the labeled piles and motion anchor remain", () => {
   const html = render(start());
   assert.doesNotMatch(html, /rivalStrip|rivalChip/);
-  assert.match(html, /class="handStats".*0 turns · 0 pts/);
+  assert.match(html, /class="handStats handMotionAnchor" data-card-anchor="player:a" aria-hidden="true"><\/div>/);
+  assert.doesNotMatch(html, /You · 4 cards|0 turns · 0 pts/);
   assert.match(html, /data-card-anchor="stock"[^>]*><span>Deck<\/span>.*class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
   assert.match(html, /data-card-anchor="pile"[^>]*><span>Main pile<\/span><span class="pileStack" data-pile-count="0".*class="card empty"/);
 });
