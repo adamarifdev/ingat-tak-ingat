@@ -5,7 +5,7 @@ import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {PowerHand,SwapStage} from "../app/table";
 import {act,lobby,join,view,tick} from "../lib/engine";
-import {privateEight,sameEight,acknowledgedSwap,receivedSwapPresentation,swapFrames,SWAP_TRAVEL_MS,RECEIVED_SWAP_PAUSE_MS} from "../lib/power-presentation";
+import {privateEight,sameEight,acknowledgedSwap,receivedSwapPresentation,swapFrames,SWAP_TRAVEL_MS,SWAP_PREVIEW_MS,SWAP_SETTLE_MS,SWAP_TOTAL_MS,swapSlotSummary} from "../lib/power-presentation";
 const profile=(id:string)=>({id,name:id,handle:id,avatar:"",ready:true});
 function room(card:string){
  const r=lobby(profile("me"));join(r,profile("a"));join(r,profile("b"));
@@ -103,6 +103,19 @@ test("only the confirmed swap recipient gets the mirrored, locked two-hand prese
    const final={...b,phase:"results" as const,players:b.players.map(p=>({...p,cards:p.cards.map(c=>c?"QH":null)}))};
    const last=receivedSwapPresentation(final,target,e)!;
    assert.ok([last.me,last.rival].every(p=>p.cards.every(c=>c==="?"||c===null)));
-   assert.ok(RECEIVED_SWAP_PAUSE_MS>=250);
+   assert.match(markup,new RegExp("Your card "+(slot+1)+" ↔ me’s card "+(own+1)));
  }
+});
+
+test("both participants use a readable 4.5 second swap timeline with exact slot summary",()=>{
+ assert.equal(SWAP_PREVIEW_MS,1200);
+ assert.equal(SWAP_TRAVEL_MS,1800);
+ assert.equal(SWAP_SETTLE_MS,1500);
+ assert.equal(SWAP_TOTAL_MS,4500);
+ assert.equal(swapSlotSummary(3,"Mia",0),"Your card 4 ↔ Mia’s card 1");
+ const source=readFileSync("app/table.tsx","utf8");
+ assert.match(source,/const pause=SWAP_PREVIEW_MS;/);
+ assert.match(source,/setTimeout\(finish,SWAP_TOTAL_MS\)/);
+ assert.match(source,/duration:SWAP_TRAVEL_MS,delay:pause/);
+ assert.match(source,/data-landed=\{!!eventId&&landed\}/);
 });

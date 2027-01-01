@@ -30,8 +30,15 @@ export function receivedSwapPresentation(board:Board,self:string,event:TableEven
  const masked=(player:typeof me)=>({...player,cards:player.cards.map(c=>c?"?":null)});
  return {gameId:board.gameId,eventId:event.id,me:masked(me),rival:masked(rival),own,target};
 }
-export const SWAP_TRAVEL_MS=900;
-export const RECEIVED_SWAP_PAUSE_MS=300;
+// Both participants need time to identify the two original positions,
+// follow the exchange, and memorize the new positions. No server delay.
+export const SWAP_PREVIEW_MS=1200;
+export const SWAP_TRAVEL_MS=1800;
+export const SWAP_SETTLE_MS=1500;
+export const SWAP_TOTAL_MS=SWAP_PREVIEW_MS+SWAP_TRAVEL_MS+SWAP_SETTLE_MS;
+export function swapSlotSummary(own:number,rivalName:string,target:number){
+ return "Your card "+(own+1)+" ↔ "+rivalName+"’s card "+(target+1);
+}
 export function swapFrames(dx:number,dy:number,scaleX:number,scaleY:number,side:number):Keyframe[]{
  return [{transform:"translate3d(0,0,0) scale(1)"},
  {transform:`translate3d(${dx*.5+side*30}px,${dy*.5}px,0) rotate(${side*7}deg) scale(${(1+scaleX)/2},${(1+scaleY)/2})`,offset:.5},

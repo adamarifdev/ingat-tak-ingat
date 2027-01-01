@@ -22,7 +22,7 @@ import {
 import type { Snapshot } from "./page";
 import { Paged } from "./viewport";
 import { useTableCamera } from "./table-camera";
-import {privateEight,sameEight,acknowledgedSwap,swapFrames,SWAP_TRAVEL_MS,RECEIVED_SWAP_PAUSE_MS,type PowerTarget,type PeekIntent,type SwapIntent} from "../lib/power-presentation";
+import {privateEight,sameEight,acknowledgedSwap,swapFrames,SWAP_PREVIEW_MS,SWAP_TRAVEL_MS,SWAP_SETTLE_MS,SWAP_TOTAL_MS,swapSlotSummary,type PowerTarget,type PeekIntent,type SwapIntent} from "../lib/power-presentation";
 import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
@@ -373,23 +373,36 @@ export function SwapStage({me,rival,target,own,choose,confirm,change,cancel,lock
  me:Seat;rival:Seat;target:number;own:number|undefined;choose:(i:number)=>void;confirm:()=>void;change:()=>void;cancel:()=>void;locked:boolean;eventId?:string;done:()=>void;receiving?:boolean;
 }){
  const root=useRef<HTMLDivElement>(null),onDone=useRef(done);
+ const [landed,setLanded]=useState(false);
  onDone.current=done;
  useLayoutEffect(()=>{
    if(!eventId)return;
    const el=root.current;
    const a=el?.querySelector<HTMLElement>('[data-swap-side="own"] [data-swap-selected="true"] .card');
    const b=el?.querySelector<HTMLElement>('[data-swap-side="rival"] [data-swap-selected="true"] .card');
-   if(!el||!a||!b||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches||!el.animate){onDone.current();return;}
-   const bounds=el.getBoundingClientRect(),scale= bounds.width/el.offsetWidth;
-   if(!scale){onDone.current();return;}
-   const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
-   if(!ar.width||!br.width){onDone.current();return;}
-   const copies:HTMLElement[]=[],animations:Animation[]=[];
-   const pause=receiving?RECEIVED_SWAP_PAUSE_MS:0;
+   if(document.hidden){onDone.current();return;}
+   setLanded(false);
    let finished=false;
    function finish(){
      if(finished)return;finished=true;onDone.current();
    }
+   const copies:HTMLElement[]=[],animations:Animation[]=[];
+   const bounds=el?.getBoundingClientRect(),scale=bounds&&el?bounds.width/el.offsetWidth:0;
+   const ar=a?.getBoundingClientRect(),br=b?.getBoundingClientRect();
+   const pause=SWAP_PREVIEW_MS;
+   // Keep the highlighted positions and textual summary readable even if
+   // the browser cannot animate, or the device requests reduced motion.
+   const settle=setTimeout(()=>setLanded(true),SWAP_PREVIEW_MS+SWAP_TRAVEL_MS);
+   const timer=setTimeout(finish,SWAP_TOTAL_MS);
+   function clearFlights(){
+     animations.forEach(x=>x.cancel());copies.forEach(x=>x.remove());
+     a?.classList.remove("cardInFlight");b?.classList.remove("cardInFlight");
+   }
+   const resize=()=>clearFlights();
+   const visibility=()=>{if(document.hidden)finish();};
+   window.addEventListener("resize",resize);document.addEventListener("visibilitychange",visibility);
+   const cleanup=()=>{finished=true;clearTimeout(timer);clearTimeout(settle);window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);clearFlights();};
+   if(!el||!a||!b||!bounds||!ar?.width||!br?.width||!scale||matchMedia("(prefers-reduced-motion: reduce)").matches||!el.animate)return cleanup;
    for(const [source,from,to,side] of [[a,ar,br,-1],[b,br,ar,1]] as const){
      const clone=source.cloneNode(true) as HTMLElement;
      const back=source.closest<HTMLElement>("[data-back]")?.dataset.back;
@@ -400,21 +413,19 @@ export function SwapStage({me,rival,target,own,choose,confirm,change,cancel,lock
      source.classList.add("cardInFlight");
      animations.push(layer.animate(swapFrames((to.left+to.width/2-from.left-from.width/2)/scale,(to.top+to.height/2-from.top-from.height/2)/scale,to.width/from.width,to.height/from.height,side),{duration:SWAP_TRAVEL_MS,delay:pause,easing:"cubic-bezier(.42,0,.28,1)",fill:"both"}));
    }
-   // Keep the incoming card backs at the exact destinations for a brief beat.
-   const timer=setTimeout(finish,pause+SWAP_TRAVEL_MS+(receiving?300:180));
-   const abort=()=>finish();
-   window.addEventListener("resize",abort);document.addEventListener("visibilitychange",abort);
-   return()=>{finished=true;clearTimeout(timer);window.removeEventListener("resize",abort);document.removeEventListener("visibilitychange",abort);animations.forEach(x=>x.cancel());copies.forEach(x=>x.remove());a.classList.remove("cardInFlight");b.classList.remove("cardInFlight");};
+   // The clones stay at their destination through the entire settling
+   // interval. A resize restores static cards but does not cut the view short.
+   return cleanup;
  },[eventId]);
  function row(p:Seat,side:"own"|"rival",selected:number|undefined){
    const cards=visibleCardSlots(hiddenSlots(p.cards));
    const {columns,size}=slotGrid(cards.length,1.8,.29);
    return <div className="swapRow" data-swap-side={side} data-back={p.back}><div className="swapIdentity"><Avatar p={p} localOnly/><b>{side==="own"?"Your hand":p.name}</b></div><div className="swapSlots" style={{"--swap-card":size*100+"cqh",gridTemplateColumns:`repeat(${columns},1em)`} as CSSProperties}>{cards.map((c,i)=><button type="button" key={i} className="swapSlot" data-swap-selected={selected===i} disabled={receiving||locked||side!=="own"||!c} aria-label={(side==="own"?"Your":p.name+"'s")+" slot "+(i+1)+(c?", hidden card":", empty")} aria-pressed={selected===i} onClick={()=>choose(i)}><Card c={c}/></button>)}</div></div>;
  }
- return <div className="swapStage" data-receiving={receiving} ref={root} role="dialog" aria-modal="true" aria-label={"Blind swap with "+rival.name}>
+ return <div className="swapStage" data-receiving={receiving} data-committed={!!eventId} data-landed={!!eventId&&landed} ref={root} role="dialog" aria-modal="true" aria-label={"Blind swap with "+rival.name}>
    <div className="swapHeader">{receiving?<b>{rival.name+" is swapping with you"}</b>:<><button type="button" className="ghost" disabled={locked} onClick={change}><ArrowLeft size={17}/> Change target</button><b>{eventId?"Swapping cards…":locked?"Confirming…":"Swap with "+rival.name}</b><button type="button" className="ghost" disabled={locked} onClick={cancel}>Cancel</button></>}</div>
    {row(rival,"rival",target)}{row(me,"own",own)}
-   <div className="swapFooter">{receiving?<span className="receivedSwapStatus" role="status"><Shuffle size={18}/> Swapping cards…</span>:<><button className="btn" data-tutorial-action="power" disabled={locked||own===undefined} onClick={confirm}><Shuffle size={18}/> {eventId?"Swapping…":"Discard & swap"}</button><small>{locked?"Both cards stay hidden":own===undefined?"Choose one of your cards":"Both cards stay hidden"}</small></>}</div>
+   <div className="swapFooter">{eventId&&own!==undefined?<div className="swapConfirmedStatus" role="status"><span className="receivedSwapStatus">{landed?<Check size={18}/>:<Shuffle size={18}/>} {landed?"Swap complete":"Swapping cards…"}</span><small>{swapSlotSummary(own,rival.name,target)}</small></div>:<><button className="btn" data-tutorial-action="power" disabled={locked||own===undefined} onClick={confirm}><Shuffle size={18}/> Discard & swap</button><small>{locked?"Both cards stay hidden":own===undefined?"Choose one of your cards":"Both cards stay hidden"}</small></>}</div>
  </div>;
 }
 

@@ -2354,3 +2354,12 @@ header .brand img {flex:none;}
 /* The personal hand needs no redundant stats; retain only its invisible
    layout/motion anchor. Table seats and Knock progress are unaffected. */
 .game.fanGame .handStats.handMotionAnchor{visibility:hidden;pointer-events:none;border:0;padding:0;width:8em;height:2.6em;}
+
+/* Keep the two exchanged positions unmistakable throughout the close-up. */
+@media(orientation:landscape){
+ .swapConfirmedStatus{display:flex;align-items:center;justify-content:center;gap:12px;min-height:40px;max-width:100%;min-width:0}
+ .swapConfirmedStatus .receivedSwapStatus{flex:none}
+ .swapConfirmedStatus small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ecdbb7;font-variant-numeric:tabular-nums}
+ .swapStage[data-committed="true"] .swapSlot[data-swap-selected="true"]{outline-color:#f1d590;outline-width:2px;box-shadow:0 0 12px #e3c47b55}
+ .swapStage[data-landed="true"] .swapSlot[data-swap-selected="true"]{outline-color:#f5dda2;box-shadow:0 0 14px #e3c47b70}
+}
