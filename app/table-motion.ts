@@ -39,8 +39,8 @@ function readAnchors(root:HTMLElement, overview:boolean):Anchors {
    if(!r.width||!r.height||getComputedStyle(el).display==="none")return;
    const exact=key!=="held" ? !key.startsWith("player:") : true;
    // A player marker is a named endpoint, not a giant card-sized rectangle.
-   const width=exact?node.offsetWidth*scale:Math.min(40,r.width);
-   const height=exact?node.offsetHeight*scale:width*1.4;
+   const width=exact?(overview?r.width:node.offsetWidth*scale):Math.min(40,r.width);
+   const height=exact?(overview?r.height:node.offsetHeight*scale):width*1.4;
    if(!width||!height)return;
    const slot=el.closest<HTMLElement>(".slot");
    const angle=slot?Number.parseFloat(slot.style.getPropertyValue("--fan-angle"))||0:0;
@@ -70,7 +70,7 @@ function art(card:string){
  if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
  return node;
 }
-function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false){
+function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false,waitVisible=false){
  const node=document.createElement("div");node.className="flyingCard routedFlight";node.setAttribute("aria-hidden","true");
  // Flights are portalled to body, outside the destination seat's CSS scope.
  if(card==="?"||reveal==="?"){
@@ -86,7 +86,8 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  Object.assign(node.style,{left:from.x-from.width/2+"px",top:from.y-from.height/2+"px",width:from.width+"px",height:from.height+"px",fontSize:from.width+"px"});
  document.body.appendChild(node);
  const release=hideLanding(land?(landing||to):undefined);
- const pre=departFlip?flipMs:0;
+ const waiting=waitVisible?delay:0;
+ const pre=waiting+(departFlip?flipMs:0);
  const total=pre+duration+(reveal?flipMs:0)+hold;
  const frames:Keyframe[]=[{transform:flightTransform(from,to,0),opacity:1,offset:0}];
  if(pre)frames.push({transform:flightTransform(from,to,0),opacity:1,offset:pre/total});
@@ -98,7 +99,7 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  // The base opacity hides delayed flights until departure. Forward fill
  // preserves the exact last frame until the real destination is restored.
  node.style.opacity="0";
- const animation=node.animate(frames,{duration:total,delay,easing:"linear",fill:"forwards"});
+ const animation=node.animate(frames,{duration:total,delay:waitVisible?0:delay,easing:"linear",fill:"forwards"});
  // The back turns into the authorized face only at landing.
  let flip:Animation|undefined;
  if(flipped)flip=inner.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(180deg)"}],{duration:flipMs,delay:delay+(departFlip?0:duration),fill:"forwards",easing:"cubic-bezier(.42,0,.25,1)"});
@@ -161,10 +162,17 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    // Keep the previous public discard visible beneath incoming flights.
    // A hidden stock draw never supplies a face to spectators.
    const pile=current.get("pile");
-   const arrivals=moves.filter(m=>m.to==="pile");
-   if(pile&&prior.top&&arrivals.length){
-     const duration=Math.max(...arrivals.map(m=>m.delay+m.duration+(m.departFlip?m.flipMs||150:0)+(m.reveal?m.flipMs||150:0)+(m.hold||0)));
-     active.current.push(flying(pile,pile,prior.top,0,duration,false,undefined,150,0,undefined,undefined,true));
+   const arrival=(m:typeof moves[number])=>m.delay+m.duration+((m.departFlip||m.reveal)?m.flipMs||150:0)+(m.hold||0);
+   const arrivals=moves.filter(m=>m.to==="pile").sort((a,b)=>arrival(a)-arrival(b));
+   if(pile&&arrivals.length){
+     const first=arrival(arrivals[0]);
+     if(prior.top)active.current.push(flying(pile,pile,prior.top,0,first,false,undefined,150,0,undefined,undefined,true));
+     // A multi-card match builds the pile in the same order as the engine.
+     for(let i=0;i<arrivals.length-1;i++){
+       const move=arrivals[i],face=move.departFlip||move.reveal||move.card;
+       const duration=arrival(arrivals[i+1])-arrival(move);
+       if(duration>0&&face!=="?")active.current.push(flying(pile,pile,face,arrival(move),duration,false,undefined,150,0,undefined,undefined,true));
+     }
    }
    for(const move of moves){
      const from=lookup(move.from,true),to=lookup(move.to,false);
@@ -175,7 +183,26 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      // A removed fifth card may no longer exist in the new layout. Reveal
      // at its pre-action rectangle, not at a neighboring surviving slot.
      const end=move.from===move.to?from:to;
-     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to));
+     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible));
+   }
+   // If a temporary slot disappears or penalties expand a seat, glide
+   // surviving cards to their new rectangles instead of snapping the layout.
+   if(view==="table"&&!changedMode){
+     const involved=new Set(moves.flatMap(m=>[m.from,m.to]));
+     for(const [key,now] of current){
+       if(!key.startsWith("slot:")||involved.has(key))continue;
+       const before=old.get(key);
+       if(!before||!now.exact||!now.node.isConnected)continue;
+       const dx=before.x-now.x,dy=before.y-now.y;
+       const sx=before.width/now.width,sy=before.height/now.height;
+       if(Math.hypot(dx,dy)<1&&Math.abs(sx-1)<.02&&Math.abs(sy-1)<.02)continue;
+       // The parent FitStage can scale the screen; convert viewport px to local px.
+       const scale=now.width/now.node.offsetWidth||1;
+       active.current.push(now.node.animate([
+         {transform:"translate3d("+dx/scale+"px,"+dy/scale+"px,0) scale("+sx+","+sy+")"},
+         {transform:"none"}
+       ],{duration:370,easing:"cubic-bezier(.22,.61,.36,1)"}));
+     }
    }
    // A private peek is visible to spectators as a pulse, never a face.
    if(e.kind==="peek"&&e.actor!==id&&e.target&&e.index!==undefined){

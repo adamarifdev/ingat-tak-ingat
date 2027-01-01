@@ -2214,3 +2214,5 @@ header .brand img {flex:none;}
  .seatSlots .overviewSlot.vacant,.powerSlots .overviewSlot.vacant {visibility:hidden;}
 }
 .routedFlight {transform-origin:center;}
+
+@media(orientation:landscape){.overviewSeat:has(.seatDrawVisible){z-index:4}.seatDraw .card.empty{visibility:hidden}}

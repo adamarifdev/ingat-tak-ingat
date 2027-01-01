@@ -1,5 +1,5 @@
 import type {TableEvent} from "./engine";
-export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;hold?:number;departFlip?:string};
+export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;hold?:number;departFlip?:string;waitVisible?:boolean};
 export const handSlot=(player:string,i:number)=>"slot:"+player+":"+i;
 // Explicit logical routes. No center-screen or invented hand positions.
 export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:boolean,priorHeld?:string|null):Flight[]{
@@ -9,7 +9,7 @@ export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:bool
  const heldFace=priorHeld&&priorHeld!=="?"?priorHeld:undefined;
  const discardHeld=(duration:number)=>{
    const face=cards[0]||"?";
-   out.push({from:"held",to:"pile",card:heldFace||"?",departFlip:!heldFace&&face!=="?"?face:undefined,flipMs:220,delay:0,duration,land:true});
+   out.push({from:"held",to:"pile",card:heldFace===face?face:"?",departFlip:heldFace!==face&&face!=="?"?face:undefined,flipMs:220,delay:0,duration,land:true});
  };
  if(e.kind==="draw"){
    const open=e.source==="pile";
@@ -19,7 +19,7 @@ export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:bool
    // The old card turns over at its original position and travels to the
    // discard pile. The replacement moves from the drawn card's actual place.
    out.push({from:own(slots[0]),to:"pile",card:"?",departFlip:cards[0],flipMs:220,delay:0,duration:470,land:true});
-   out.push({from:"held",to:own(slots[0]),card:heldFace||"?",reveal:heldFace?"?":undefined,flipMs:180,delay:235,duration:480,land:true});
+   out.push({from:"held",to:own(slots[0]),card:heldFace||"?",reveal:heldFace?"?":undefined,flipMs:180,delay:235,duration:480,land:true,waitVisible:true});
  }else if(e.kind==="match"||e.kind==="miss"){
    if(!slots.length)return out;
    const compare="compare:"+own(slots[0]);
@@ -36,8 +36,8 @@ export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:bool
    (e.penaltySlots||[]).forEach((i,j)=>add("stock",own(i),"?",penaltyStart+j*85,420));
  }else if(e.kind==="swap"&&e.target&&e.index!==undefined&&slots.length===1){
    discardHeld(390);
-   add(own(slots[0]),handSlot(e.target,e.index),"?",250,540);
-   add(handSlot(e.target,e.index),own(slots[0]),"?",285,540);
+   out.push({from:own(slots[0]),to:handSlot(e.target,e.index),card:"?",delay:250,duration:540,land:true,waitVisible:true});
+   out.push({from:handSlot(e.target,e.index),to:own(slots[0]),card:"?",delay:285,duration:540,land:true,waitVisible:true});
  }else if(["discard","king","peek","power"].includes(e.kind)){
    discardHeld(470);
  }
