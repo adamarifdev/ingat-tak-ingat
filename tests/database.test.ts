@@ -19,6 +19,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec(readFileSync("supabase/002_password.sql", "utf8"));
   await db.exec(readFileSync("supabase/003_social.sql", "utf8"));
   await db.exec(readFileSync("supabase/004_achievements_profiles.sql","utf8"));
+  await db.exec(readFileSync("supabase/005_collection.sql","utf8"));
   await db.query(
     "insert into iti.guard values(sha256(convert_to($1,'UTF8')))",
     [cap],
@@ -128,6 +129,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   const card = async(op:string,args:object,key:string=cap)=>(await db.query<{data:any}>("select public.iti_player_card($1,$2,$3) data",[key,op,JSON.stringify(args)])).rows[0].data;
   assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand","triple_match"]);
   assert.match((await card("save",{back:"royal",theme:"emerald",title:"rookie"})).error,/locked/);
+  for(const [back,theme] of [["songket","emerald"],["kucing","emerald"],["classic","nusantara"],["classic","kucing"]])assert.match((await card("save",{back,theme,title:"rookie"})).error,/locked/);
   await card("save",{back:"sapphire",theme:"emerald",title:"sharp"});
   await as(b);
   const publicCard=(await card("get",{handle:"amy"})).playerCard;

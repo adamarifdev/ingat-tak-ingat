@@ -9,3 +9,10 @@ test("cosmetics are gated by completed online games and wins",()=>{
 test("five cards overlap more, retaining the base card size",()=>{
  assert.equal(fanOverlap(4),.08);assert.equal(fanOverlap(5),.24);assert.ok(fanOverlap(6)>fanOverlap(5));
 });
+
+test("heritage and mascot unlocks respect different progression requirements",()=>{
+ assert.equal(validCosmetics({back:"songket",theme:"nusantara"},{games:14,wins:10}).back,"classic");
+ assert.deepEqual(validCosmetics({back:"songket",theme:"nusantara"},{games:15,wins:0}),{back:"songket",theme:"nusantara",title:"rookie"});
+ assert.equal(validCosmetics({back:"kucing",theme:"kucing"},{games:40,wins:19}).back,"classic");
+ assert.deepEqual(validCosmetics({back:"kucing",theme:"kucing"},{games:40,wins:20}),{back:"kucing",theme:"kucing",title:"rookie"});
+});

@@ -525,7 +525,7 @@ export default function Page() {
         setProfileCard(d.playerCard);
         if(d.playerCard.id===user){const next=d.playerCard.stats;setProgress(next);setProgressLoaded(true);if(d.playerCard.appearanceSaved)saveCosmetics(d.playerCard.appearance,next);}
       }
-      if(d.appearance) {saveCosmetics(d.appearance);setMsg("Appearance saved to your profile.");}
+      if(d.appearance) {saveCosmetics(d.appearance);setProfileCard(old=>old&&old.id===user?{...old,appearance:d.appearance!,appearanceSaved:true}:old);setMsg("Equipped");}
       if (d.stats) {
         setStats(d.stats);
         const p=d.stats.find(x=>x.id===user);
@@ -556,7 +556,7 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
-  useEffect(()=>{if(["Friends","Player profile","Achievements"].includes(page) && matchInProgress(snap?.board.phase))setPage("");},[page,snap?.board.phase]);
+  useEffect(()=>{if(["Friends","Player profile","Achievements","Collection"].includes(page) && matchInProgress(snap?.board.phase))setPage("");},[page,snap?.board.phase]);
   useEffect(() => {
     if (!room || !db) return;
     let connected = false;
@@ -693,8 +693,9 @@ export default function Page() {
   }
   function open(p: string) {
     setPage(p);
-    if (p === "Global leaderboard" || p === "My profile" || p === "Customize")
+    if (p === "Global leaderboard" || p === "My profile")
       void send({ kind: "stats" });
+    if(p==="Collection" && me?.handle){setProgressLoaded(false);void send({kind:"playerCard",handle:me.handle});}
     if (p === "Game history") void send({ kind: "history" });
     if (p === "Friends") void send({kind:"social",op:"list"});
     if(p==="Achievements" && me?.handle)viewProfile(me.handle,"",true);
@@ -762,7 +763,7 @@ export default function Page() {
                 {label:"Game history",Icon:History},
                 {label:"My profile",Icon:UserRound},
                 {label:"Friends",Icon:Users},
-                {label:"Customize",Icon:Palette},
+                {label:"Collection",Icon:Palette},
                 {label:"How to play",Icon:BookOpen},
                 {label:"Settings",Icon:Settings2},
               ].map(({label,Icon})=>(
@@ -830,8 +831,8 @@ export default function Page() {
           panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send} viewProfile={h=>viewProfile(h)}/>)
         ) : page === "Player profile" || page === "Achievements" ? (
           panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
-        ) : page === "Customize" ? (
-          panel(<><Customize selected={cosmetics} progress={progress} loaded={progressLoaded} change={v=>{saveCosmetics(v);void send({kind:"saveAppearance",...v});}}/><button className="ghost" disabled={pending||!progressLoaded} onClick={()=>void send({kind:"saveAppearance",...cosmetics})}>Publish current appearance to profile</button></>)
+        ) : page === "Collection" ? (
+          panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard?.id===user?profileCard.badges:[]} published={profileCard?.id===user&&!!profileCard.appearanceSaved&&JSON.stringify(profileCard.appearance)===JSON.stringify(cosmetics)} change={v=>void send({kind:"saveAppearance",...v})}/>)
         ) : page === "Settings" ? (
           panel(
             <>
