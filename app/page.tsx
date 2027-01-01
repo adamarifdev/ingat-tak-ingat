@@ -8,6 +8,7 @@ import {
   LogOut,
   History,
   Trophy,
+  Medal,
   Plus,
   KeyRound,
   ArrowLeft,
@@ -254,6 +255,8 @@ export default function Page() {
   useEffect(()=>{
     document.documentElement.dataset.back=cosmetics.back;
     document.documentElement.dataset.theme=cosmetics.theme;
+    const color=getComputedStyle(document.documentElement).getPropertyValue("--felt-mid").trim();
+    if(color)document.querySelector('meta[name="theme-color"]')?.setAttribute("content",color);
   },[cosmetics.back,cosmetics.theme]);
   useEffect(() => {
     if (!sound) return;
@@ -700,6 +703,7 @@ export default function Page() {
   const mine = stats.find((x) => x.id === user);
   return (
     <main>
+      <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
         <i>♦</i>
@@ -1081,8 +1085,9 @@ export default function Page() {
                 ["My profile", UserRound],
                 ["How to play", BookOpen],
                 ["Customize", Palette],
-                ["Achievements", Trophy],
+                ["Achievements", Medal],
                 [social.invites.length+social.friends.filter(f=>f.status==="incoming").length ? "Friends • "+(social.invites.length+social.friends.filter(f=>f.status==="incoming").length) : "Friends", Users],
+                ["Settings", Settings2],
               ].map(([label, Icon]) => (
                 <button key={String(label)} onClick={() => open(String(label).startsWith("Friends") ? "Friends" : String(label))}>
                   <Icon />

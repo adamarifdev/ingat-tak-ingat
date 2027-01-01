@@ -1822,3 +1822,31 @@ input,select,textarea {background:#142e25;border-radius:8px;}
 @keyframes dealExit{to{opacity:0;transform:scale(1.2) translateY(-7%);}}
 @media(orientation:portrait){.dealIntro{display:none;}}
 @media(prefers-reduced-motion:reduce){.dealIntro{display:none;}}
+
+/* Seamless PWA chrome: a real, opaque, full-width fixed edge gives iOS a
+   color to sample, while the felt fades in below the same solid color. */
+html, body { background-color: var(--felt-mid,#234837); }
+.statusEdge { display:none; }
+@media (orientation:portrait) {
+  .statusEdge {
+    display:block; position:fixed; top:0; left:0; right:0;
+    height:max(12px,env(safe-area-inset-top));
+    z-index:2; pointer-events:none;
+    background-color:var(--felt-mid,#234837);
+  }
+  .decor, :root[data-theme] .decor {
+    background:
+      linear-gradient(to bottom,var(--felt-mid) 0,var(--felt-mid) max(12px,env(safe-area-inset-top)),transparent calc(max(12px,env(safe-area-inset-top)) + 120px)),
+      radial-gradient(ellipse at 50% 42%,var(--felt-light) 0%,var(--felt-mid) 59%,var(--felt-dark) 100%);
+  }
+  .decor:after {
+    mask-image:linear-gradient(to bottom,transparent 0,transparent max(12px,env(safe-area-inset-top)),black calc(max(12px,env(safe-area-inset-top)) + 120px));
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent max(12px,env(safe-area-inset-top)),black calc(max(12px,env(safe-area-inset-top)) + 120px));
+  }
+  html.keyboardEditing .statusEdge { display:none; }
+}
+.menu .links { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media (orientation:landscape) {
+  .menu .links { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,720px); }
+  .menu .links button { min-height:64px; padding:8px 5px; font-size:clamp(11px,1.8vw,15px); }
+}
