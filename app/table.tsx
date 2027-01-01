@@ -818,7 +818,7 @@ export function Table(props: Props) {
       <div className="matchScene" ref={camera.scene} data-view={camera.view}>
       <section inert={camera.visible || dealing} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
-      }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held && powerName && !using ? " hasPowerControls" : "")}>
+      }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held ? " hasHeldControls" : "") + (held && powerName && !using ? " hasPowerControls" : "") + (held && using ? " confirmingPower" : "")}>
         <div className="row between">
           <b>
             {testTools && b.knocker ? "Final turns · " + b.finalTurns : `Game ${b.game} / ${b.settings.games}`}
@@ -984,8 +984,8 @@ export function Table(props: Props) {
                     })
                   }
                 >
-                  Discard &amp; {v === "8" ? "peek" : powerName?.toLowerCase()}
-                  {target && <> · <span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span>#{target.slot + 1}</>}
+                  <span className="confirmActionLabel">Discard &amp; {v === "8" ? "peek" : powerName?.toLowerCase()}</span>
+                  {target && <span className="confirmTarget"><span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span><span>#{target.slot + 1}</span></span>}
                 </button>
                 {target && <button className="ghost" disabled={pending} onClick={camera.open}>Change target</button>}
                 <button
