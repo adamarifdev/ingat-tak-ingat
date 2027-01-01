@@ -1,3 +1,4 @@
+import { randomInt } from "#game-random";
 import { act, check, deck, join, lobby, shuffle, tick, view, type Room } from "./engine";
 import { rank, value, type Play, type Profile } from "./cards";
 
@@ -110,8 +111,9 @@ export function usePracticeTool(r: Room, tool: PracticeTool, now: number) {
       const bot=r.players[botIndex],me=r.players.find(p=>p.id===r.host)!;
       const slots=(cards:(string|null)[])=>cards.flatMap((c,i)=>c?[i]:[]);
       // Choose occupied slots without using their values.
-      const target=shuffle(slots(me.cards))[0];
-      const own=tool.power==="J"?[shuffle(slots(bot.cards))[0]]:[];
+      const pick=(indices:number[])=>indices[randomInt(indices.length)];
+      const target=pick(slots(me.cards));
+      const own=tool.power==="J"?[pick(slots(bot.cards))]:[];
       r.turn=botIndex;
       r.stock.push(tool.power+"H");
       act(r,bot.id,{kind:"draw",source:"stock"},now);
