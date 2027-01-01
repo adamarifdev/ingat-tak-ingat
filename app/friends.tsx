@@ -1,22 +1,60 @@
 "use client";
 import {useState} from "react";
-import {UserPlus,RefreshCw,Check,X,Send,Users} from "lucide-react";
+import {UserPlus,RefreshCw,Check,X,Send,Users,UserMinus,Inbox,Mail,AtSign} from "lucide-react";
 import {Paged} from "./viewport";
-import type {Social} from "../lib/social";
-export function Friends({social,pending,lobby,inRoom,action,viewProfile}:{social:Social;pending:boolean;lobby:boolean;inRoom:boolean;action:(move:{kind:string;[key:string]:unknown})=>Promise<void>;viewProfile:(handle:string)=>void}) {
+import type {Social,Friend} from "../lib/social";
+
+type Props={social:Social;pending:boolean;lobby:boolean;inRoom:boolean;action:(move:{kind:string;[key:string]:unknown})=>Promise<void>;viewProfile:(handle:string)=>void};
+const activityLabels:Record<Friend["activity"],string>={"in party":"In party","recently active":"Recently active",away:"Away",unknown:"Unknown"};
+function FriendAvatar({name,activity}:{name:string;activity?:Friend["activity"]}){
+ return <span className="friendAvatarWrap"><span className="avatar friendAvatar" aria-hidden="true">{name.slice(0,2).toUpperCase()}</span>{activity&&<span className="friendPresence" data-activity={activity} aria-hidden="true"/>}</span>;
+}
+function EmptyFriends({section}:{section:"friends"|"requests"|"invites"}){
+ const Icon=section==="friends"?Users:section==="requests"?Inbox:Mail;
+ return <div className="friendEmpty"><Icon size={25} aria-hidden="true"/><b>{section==="friends"?"No friends yet":section==="requests"?"No pending requests":"No invitations"}</b>{section==="friends"&&<span>Add a friend by username.</span>}</div>;
+}
+export function Friends({social,pending,lobby,inRoom,action,viewProfile}:Props) {
  const [handle,setHandle]=useState("");
  const [section,setSection]=useState<"friends"|"requests"|"invites">("friends");
- const friends=social.friends.filter(f=>f.status==="friend"), requests=social.friends.filter(f=>f.status!=="friend");
+ const friends=social.friends.filter(f=>f.status==="friend"), requests=social.friends.filter(f=>f.status!=="friend").sort((a,b)=>Number(b.status==="incoming")-Number(a.status==="incoming"));
+ const normalized=handle.trim().toLowerCase().replace(/^@/,"");
+ const items=section==="friends"?friends.map(f=><div className="friendLine" key={f.id}>
+  <button type="button" className="friendIdentity" onClick={()=>viewProfile(f.handle)} aria-label={"View profile of "+f.name}>
+   <FriendAvatar name={f.name} activity={f.activity}/>
+   <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.activity}>{activityLabels[f.activity]}</span></span>
+  </button>
+  <div className="friendActions">
+   {lobby&&<button type="button" className="friendPrimary" disabled={pending||f.activity==="in party"} onClick={()=>void action({kind:"social",op:"invite",handle:f.handle})}><Send size={14}/>Invite</button>}
+   <button type="button" className="friendQuiet friendRemove" aria-label={"Remove "+f.name} disabled={pending} onClick={()=>{if(confirm("Remove "+f.name+" from friends?"))void action({kind:"social",op:"remove",handle:f.handle});}}><UserMinus size={18}/></button>
+  </div>
+ </div>):section==="requests"?requests.map(f=><div className="friendLine" key={f.id}>
+  <button type="button" className="friendIdentity" onClick={()=>viewProfile(f.handle)} aria-label={"View profile of "+f.name}>
+   <FriendAvatar name={f.name}/>
+   <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.status}>{f.status==="incoming"?"Incoming request":"Request sent"}</span></span>
+  </button>
+  <div className="friendActions">
+   {f.status==="incoming"&&<button type="button" className="friendPrimary" disabled={pending} onClick={()=>void action({kind:"social",op:"accept",handle:f.handle})}><Check size={15}/>Accept</button>}
+   <button type="button" className="friendQuiet" disabled={pending} aria-label={(f.status==="incoming"?"Decline request from ":"Cancel request to ")+f.name} onClick={()=>void action({kind:"social",op:"remove",handle:f.handle})}><X size={18}/></button>
+  </div>
+ </div>):social.invites.map(i=><div className="friendLine" key={i.room}>
+  <button type="button" className="friendIdentity" onClick={()=>viewProfile(i.handle)} aria-label={"View profile of "+i.name}>
+   <FriendAvatar name={i.name}/>
+   <span className="friendDetails"><b>{i.name}</b><small>@{i.handle}</small><span className="friendStatus">Party invitation</span></span>
+  </button>
+  <div className="friendActions">
+   <button type="button" className="friendPrimary" disabled={pending||inRoom} onClick={()=>void action({kind:"join",code:i.code,invitedRoom:i.room})}>Join</button>
+   <button type="button" className="friendQuiet" disabled={pending} aria-label={"Dismiss invite from "+i.name} onClick={()=>void action({kind:"social",op:"dismiss",room:i.room})}><X size={18}/></button>
+  </div>
+ </div>);
  return <div className="friendsPanel">
-  <form className="friendSearch" onSubmit={e=>{e.preventDefault();const h=handle.trim().toLowerCase().replace(/^@/,"");if(h)void action({kind:"social",op:"request",handle:h});}}>
-   <input aria-label="Friend username" placeholder="Friend username" value={handle} onChange={e=>setHandle(e.target.value)} required maxLength={21} autoCapitalize="none" autoCorrect="off"/>
-   <button className="btn" disabled={pending} aria-label="Send friend request"><UserPlus size={18}/> Add</button>
-   <button type="button" className="round" disabled={pending} aria-label="Refresh friends" onClick={()=>void action({kind:"social",op:"list"})}><RefreshCw/></button>
+  <form className="friendSearch" onSubmit={e=>{e.preventDefault();if(!pending&&normalized)void action({kind:"social",op:"request",handle:normalized});}}>
+   <div className="friendUsername"><AtSign size={17} aria-hidden="true"/><input aria-label="Friend username" placeholder="Username" value={handle} onChange={e=>setHandle(e.target.value)} required maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false}/></div>
+   <button className="btn" disabled={pending||!normalized} aria-label="Send friend request"><UserPlus size={17}/>Add</button>
+   <button type="button" className="friendQuiet friendRefresh" disabled={pending} aria-label="Refresh friends" onClick={()=>void action({kind:"social",op:"list"})}><RefreshCw size={18}/></button>
   </form>
-  <div className="friendTabs">{([["friends","Friends",friends.length],["requests","Requests",requests.length],["invites","Invites",social.invites.length]] as const).map(([k,label,n])=><button key={k} aria-pressed={section===k} onClick={()=>setSection(k)}>{label} · {n}</button>)}</div>
-  {section==="friends" && (friends.length?<Paged label="Friends" perPage={3} items={friends.map(f=><div className="friendLine" key={f.id}><span className="avatar">{f.name.slice(0,2).toUpperCase()}</span><div><button className="profileLink" onClick={()=>viewProfile(f.handle)}>{f.name}</button><small>@{f.handle} · {f.activity}</small></div>{lobby&&<button className="ghost" disabled={pending||f.activity==="in party"} onClick={()=>void action({kind:"social",op:"invite",handle:f.handle})}><Send size={15}/> Invite</button>}<button className="round" aria-label={"Remove "+f.name} disabled={pending} onClick={()=>{if(confirm("Remove "+f.name+" from friends?"))void action({kind:"social",op:"remove",handle:f.handle});}}><X size={15}/></button></div>)}/>:<p><Users size={20}/> Add your friends by username to invite them.</p>)}
-  {section==="requests" && (requests.length?<Paged label="Requests" perPage={3} items={requests.map(f=><div className="friendLine" key={f.id}><div><b>{f.name}</b><small>@{f.handle} · {f.status==="incoming"?"Wants to be friends":"Request sent"}</small></div>{f.status==="incoming"&&<button className="btn" disabled={pending} onClick={()=>void action({kind:"social",op:"accept",handle:f.handle})}><Check size={15}/> Accept</button>}<button className="round" disabled={pending} aria-label="Decline or cancel request" onClick={()=>void action({kind:"social",op:"remove",handle:f.handle})}><X/></button></div>)}/>:<p>No pending friend requests.</p>)}
-  {section==="invites" && (social.invites.length?<Paged label="Invitations" perPage={3} items={social.invites.map(i=><div className="friendLine" key={i.room}><div><b>{i.name}</b><small>Invited you to their party</small></div><button className="btn" disabled={pending||inRoom} onClick={()=>void action({kind:"join",code:i.code,invitedRoom:i.room})}>Join</button><button className="round" disabled={pending} aria-label="Dismiss invite" onClick={()=>void action({kind:"social",op:"dismiss",room:i.room})}><X/></button></div>)}/>:<p>No party invitations yet.</p>)}
-  <small>{lobby?"Invite friends directly from this lobby.":"Open or refresh Friends to check new requests and invitations."} Activity reflects recent app or table activity.</small>
+  <div className="friendTabs" aria-label="Friend categories">{([["friends","Friends",friends.length],["requests","Requests",requests.length],["invites","Invites",social.invites.length]] as const).map(([k,label,n])=><button type="button" key={k} aria-pressed={section===k} onClick={()=>setSection(k)}>{label}<span className="friendCount">{n}</span></button>)}</div>
+  <div className="friendList" aria-label={section==="friends"?"Friends":section==="requests"?"Friend requests":"Party invitations"}>
+   {items.length?<Paged key={section} label={section==="friends"?"Friends":section==="requests"?"Requests":"Invitations"} perPage={3} items={items}/>:<EmptyFriends section={section}/>}
+  </div>
  </div>;
 }
