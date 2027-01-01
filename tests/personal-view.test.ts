@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CameraSwitch, Table, OverviewSeat, PowerHand } from "../app/table";
+import { CameraSwitch, Table, OverviewSeat, PowerHand, StockCard, TableOverview } from "../app/table";
 import { act, join, lobby, tick, view, type Room } from "../lib/engine";
 
 function start() {
@@ -51,7 +51,7 @@ test("personal stats are separate from the labeled draw piles", () => {
   const html = render(start());
   assert.doesNotMatch(html, /rivalStrip|rivalChip/);
   assert.match(html, /class="handStats".*0 turns · 0 pts/);
-  assert.match(html, /data-card-anchor="stock"[^>]*><span>Deck · 46<\/span>.*class="card hiddenCard"/);
+  assert.match(html, /data-card-anchor="stock"[^>]*><span>Deck<\/span>.*class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
   assert.match(html, /data-card-anchor="pile"[^>]*><span>Main pile<\/span><span class="card empty"/);
 });
 
@@ -140,5 +140,21 @@ test("each viewer sees the owner's chosen unnumbered back on table and power-tar
    assert.doesNotMatch(target,/<span>\d+<\/span>/);
    assert.doesNotMatch(target,/classicFace|faceArtwork/);
   }
+ }
+});
+
+
+test("the shared table labels the stock Deck and puts the count on the card itself",()=>{
+ const room=start();
+ const snap={room:"test",code:"1234",version:1,board:view(room,"a",8000),live:["a","b"],now:8000,received:Date.now()};
+ const html=renderToStaticMarkup(createElement(TableOverview,{snap,id:"a",back:()=>{},transitioning:false,pending:false,actionLabel:""}));
+ assert.match(html,/<div data-card-anchor="stock"><small>Deck<\/small><span class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
+ assert.match(html,/<div data-card-anchor="pile"><small>Main pile<\/small>/);
+ assert.doesNotMatch(html,/Deck ·/);
+ for(const count of [0,2,104]){
+  const stock=renderToStaticMarkup(createElement(StockCard,{count}));
+  assert.match(stock,new RegExp('aria-label="'+count+' cards remaining"'));
+  assert.match(stock,new RegExp('class="deckRemaining" aria-hidden="true">'+count+'</span>'));
+  assert.match(stock,count===0?/stockFace empty/:/stockFace hiddenCard/);
  }
 });
