@@ -432,7 +432,7 @@ function Results({ snap, id, send, pending, testTools }: Props) {
     </section>
   );
 }
-function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held }: {
+export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held }: {
   choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
   x: number; y: number; held: string|null;
@@ -468,9 +468,7 @@ function OverviewSeat({ p, self, online, active, knocked, x, y, choose, held }: 
     <div className="seatSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
       {cards.map((card, i) => (
         <span key={i} data-slot={i} data-card-anchor={"slot:"+p.id+":"+i} className={"overviewSlot" + (card ? "" : " vacant")}
-          aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`}>
-          <span>{i + 1}</span>
-        </span>
+          aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`} />
       ))}
     </div>
     <div className={"seatDraw"+(held?" seatDrawVisible":"")} data-card-anchor={"held:"+p.id}
@@ -490,8 +488,8 @@ type PowerTarget = { other: string; slot: number };
 type TargetAction = (target: PowerTarget) => void;
 
 // Keep every slot in its original location. Even a stale private value from
-// a reconnected client can only produce a numbered back here.
-function PowerHand({ player, select, disabled }: {
+// a reconnected client can only produce an unmarked cosmetic back here.
+export function PowerHand({ player, select, disabled }: {
   player: Seat; select: TargetAction; disabled: boolean;
 }) {
   const cards=visibleCardSlots(hiddenSlots(player.cards));
@@ -507,9 +505,7 @@ function PowerHand({ player, select, disabled }: {
         <button key={slot} className={"overviewSlot" + (card ? "" : " vacant")}
           disabled={disabled || !card}
           aria-label={`${player.name} slot ${slot + 1}, ${card ? "hidden card" : "empty"}`}
-          onClick={() => select({ other: player.id, slot })}>
-          <span>{slot + 1}</span>
-        </button>
+          onClick={() => select({ other: player.id, slot })} />
       ))}
     </div>
   </div>;
@@ -822,7 +818,6 @@ export function Table(props: Props) {
               <span className="flipSlot" key={shown || "empty"}>
                 <Card c={shown} />
               </span>
-              <small>{i + 1}</small>
             </button>
           );
         })}/>
@@ -1039,7 +1034,7 @@ export function Table(props: Props) {
                   }
                 >
                   <span className="confirmActionLabel">Discard &amp; {v === "J" ? "swap" : "peek"}</span>
-                  {target && <span className="confirmTarget"><span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span><span>#{target.slot + 1}</span></span>}
+                  {target && <span className="confirmTarget"><span className="targetName">{rivals.find(p => p.id === target.other)?.name}</span><span>· Selected</span></span>}
                 </button>
                 {target && <button className="ghost" disabled={pending} onClick={camera.open}>Change target</button>}
                 <button
