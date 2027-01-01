@@ -10,7 +10,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   const cap = randomUUID();
   await db.exec(`create role service_role;create role anon;create role authenticated;
  create schema auth;
- create table auth.users(id uuid primary key,raw_app_meta_data jsonb,banned_until timestamptz,deleted_at timestamptz);
+ create table auth.users(id uuid primary key,raw_app_meta_data jsonb,banned_until timestamptz,deleted_at timestamptz,email text);
  create table auth.sessions(id uuid primary key,user_id uuid);
  create table auth.identities(user_id uuid,identity_data jsonb,provider text);
  create function auth.uid() returns uuid language sql as $$select current_setting('test.id')::uuid$$;
@@ -28,10 +28,12 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     [cap],
   );
   const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
-  async function as(id: string, method = "password") {
-    await db.exec(`reset role;insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : "carl"}"}') on conflict do nothing;
+  for(const id of [a,b,c]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : "carl"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
- set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
+`);
+  for(const file of ["008_account_security","009_game_access"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  async function as(id: string, method = "password") {
+    await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
   const rpc = async (op: string, args: object = {}, key: string = cap) =>
     (
@@ -83,6 +85,9 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.equal((await social("list")).friends[0].status,"incoming");
   assert.equal((await social("accept",{handle:"bob"})).friends[0].status,"friend");
   await social("invite",{handle:"bob"});
+  assert.ok((await social("invite",{handle:"bob"})).retry);
+  assert.ok((await social("request",{handle:"amy"})).error);
+  assert.ok((await rpc("profile",{handle:"amy",name:"Bob"})).error);
   await as(b);
   assert.equal((await social("list")).invites[0].code,code);
   assert.equal(
@@ -90,13 +95,14 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     0,
   );
   assert.equal((await rpc("read")).left, true);
-  const j = await rpc("join", { code, network });
+  assert.match((await rpc("join",{code,network,invitedRoom:randomUUID()})).error,/expired/);
+  const j = await rpc("join", { code, network,invitedRoom:d.room });
   assert.equal(j.room, d.room);
   join(r, { ...B, ready: false });
   const commit = (version: number, action = "play") =>
-    tableRpc("commit", { room: d.room, code, body: r, version, action });
+    tableRpc("commit", { room: d.room, code, body: r, version, action,invitedRoom:action==="join"?d.room:undefined });
   assert.equal((await commit(1, "join")).version, 2);
-  assert.equal((await commit(1, "join")).retry, true);
+  assert.match((await commit(1,"join")).error,/expired/);
   assert.equal(
     (await db.query("select * from public.iti_changes")).rows.length,
     1,
@@ -180,7 +186,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   act(r, a, { kind: "close" }, 10001);
   assert.equal((await commit(7)).left, true);
   await register(c, "carl");
-  for (let i = 0; i < 8; i++)
+  for (let i = 0; i < 5; i++)
     assert.match((await rpc("join", { code, network })).error, /unavailable/);
   assert.match((await rpc("join", { code, network })).error, /Too many/);
   // Synthetic online ledger in isolated PostgreSQL. Check both sides of every
@@ -209,5 +215,59 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     assert.deepEqual((await card("save",desired)).appearance,desired);
     assert.deepEqual((await card("look",{})).wardrobe.selected,desired);
   }
+  await db.exec("reset role");
+  assert.ok((await db.query("select 1 from iti.security_events where event='rapid_wins'")).rows.length);
+  const sid=randomUUID();
+  await db.exec(`insert into auth.sessions values('${sid}','${a}');
+    set test.id='${a}';set test.jwt='{"session_id":"${sid}","amr":[{"method":"password"}]}';set role authenticated;`);
+  await assert.rejects(rpc("home"),/access denied/);
+  await assert.rejects(tableRpc("read"),/access denied/);
+  await assert.rejects(social("list"),/access denied/);
+  await assert.rejects(card("get",{handle:"amy"}),/access denied/);
+  await assert.rejects(db.exec("select * from iti.approved_sessions"),/permission denied/);
+  const gate=async(op:string,args:object={},key:string=cap)=>(await db.query<{r:any}>("select public.iti_auth_gate($1,$2,$3) r",[key,op,JSON.stringify({network:"b".repeat(64),account:"a".repeat(64),...args})])).rows[0].r;
+  await assert.rejects(gate("approve",{login:"amy"},"bad"),/access denied/);
+  assert.ok((await gate("approve",{login:"amy"})).approved);
+  assert.equal((await rpc("home")).me.handle,"amy");
+  await db.exec("reset role;set role anon");
+  await assert.rejects(db.exec("select public.iti_account_gate('x','x','x',true)"),/permission denied/);
+  await assert.rejects(gate("register",{},"wrong"),/access denied/);
+  assert.equal((await gate("login")).challenge,false);
+  for(let i=1;i<=6;i++){
+    const f=await gate("failure");
+    if(i<3)continue;
+    assert.equal(f.retry,[3,10,30,60][i-3]);
+    assert.ok((await gate("login")).retry);
+    await db.exec("reset role;update iti.budgets set expires=now() where k like 'cool%';set role anon");
+    assert.ok((await gate("login")).challenge);
+  }
+  for(let i=1;i<=20;i++){
+    assert.ok((await gate("register")).allowed);
+    if(i===10||i===20)assert.ok((await gate("register")).retry>(i===10?3590:86390));
+    if(i%10%3===0 && i%10!==0)assert.ok((await gate("register")).retry>=59);
+    await db.exec("reset role;update iti.budgets set hits='{}' where k like 'reg-m%' and cardinality(hits)=3;set role anon");
+    if(i===10)await db.exec("reset role;update iti.budgets set hits='{}' where k like 'reg-h%' or k like 'reg-m%';set role anon");
+  }
+  for(let i=1;i<=81;i++){
+    const r=await gate("register",{network:i.toString(16).padStart(64,"0")});
+    if(i<=80)assert.ok(r.allowed);else assert.ok(r.retry);
+  }
+  const email="p"+"f".repeat(56)+"@players.ingat.invalid", proof="9".repeat(64);
+  const claim={proof,signup:true,email,login:"newplayer"};
+  const {ticket}=await gate("claim",claim);
+  assert.ok(ticket);
+  assert.equal((await gate("claim",claim)).ticket,null);
+  const redeem=async(login:string)=>(await db.query<{ok:boolean}>("select public.iti_redeem($1,$2,$3,$4) ok",[cap,ticket,login,email])).rows[0].ok;
+  await assert.rejects(redeem("newplayer"),/permission denied/);
+  await db.exec("reset role");
+  const signup=()=>db.query("insert into auth.users(id,email) values(gen_random_uuid(),$1)",[email]);
+  await assert.rejects(signup(),/registration unavailable/);
+  await db.exec("set role service_role");
+  assert.equal(await redeem("other"),false);
+  assert.equal(await redeem("newplayer"),true);
+  assert.equal(await redeem("newplayer"),false);
+  await db.exec("reset role");
+  await signup();
+  await assert.rejects(signup(),/registration unavailable/);
   await db.close();
 });

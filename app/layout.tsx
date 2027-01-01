@@ -1,3 +1,4 @@
+import {connection} from "next/server";
 import "./style.css";
 import "./materials.css";
 import "./collection.css";
@@ -10,7 +11,8 @@ export const metadata = {
   appleWebApp: { capable: true, title: "Ingat Tak Ingat", statusBarStyle: "default" as const },
 };
 export const viewport = { themeColor: "#234837", viewportFit: "cover" };
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  await connection();
   return (
     <html lang="en">
       <body>{children}</body>

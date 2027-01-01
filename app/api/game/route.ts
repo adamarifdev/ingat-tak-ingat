@@ -1,4 +1,6 @@
-import { createHash, randomInt } from "node:crypto";
+import { InvalidRequest, networkId, readJson } from "../../../lib/http-guard";
+import {validateAction} from "../../../lib/game-request";
+import { randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import {
   act,
@@ -17,6 +19,14 @@ import { unchangedSync } from "../../../lib/sync-policy";
 export const runtime = "nodejs";
 // The game database is in AWS ap-southeast-1 (Singapore).
 export const preferredRegion = "sin1";
+class RateLimit extends Rule {
+  constructor(message:string,readonly retry:number){super(message)}
+}
+function checkResult(data:{error?:string; retry?:number}){
+  if(!data?.error)return;
+  if(data.retry || data.error.startsWith("Too many")) throw new RateLimit(data.error,data.retry||60);
+  throw new Rule(data.error);
+}
 const respond = (body: unknown, status = 200) =>
   Response.json(body, {
     status,
@@ -30,17 +40,15 @@ export async function POST(req: Request) {
   const requestStarted = Date.now();
   try {
     const auth = req.headers.get("authorization");
-    if (!auth?.startsWith("Bearer "))
+    if (!auth || auth.length>8192 || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(auth))
       return respond({ error: "Please sign in." }, 401);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
       key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       cap = process.env.GAME_CAPABILITY;
     if (!url || !key || !cap)
       return respond({ error: "Server setup is still in progress." }, 503);
-    if (Number(req.headers.get("content-length")) > 16000)
-      return respond({ error: "Request too large." }, 413);
-    const a = await req.json();
-    check(a && typeof a.kind === "string" && JSON.stringify(a).length < 16000);
+    const a = await readJson(req,16000);
+    validateAction(a);
     const clientBuild = req.headers.get("x-game-build");
     if (needsCurrentBuild(a.kind) && clientBuild !== GAME_BUILD)
       return respond({ error: UPDATE_MESSAGE, updateRequired: true }, 409);
@@ -69,13 +77,13 @@ export async function POST(req: Request) {
           throw new Rule("Please sign in again.");
         throw new Error("Database unavailable");
       }
-      if (data?.error) throw new Rule(data.error);
+      checkResult(data);
       return data;
     };
     const social = async (op:string,args:Record<string,unknown>={}) => {
       const {data,error}=await sb.rpc("iti_social",{cap,op,args});
       if(error)throw new Rule("Friends are temporarily unavailable.");
-      if(data?.error)throw new Rule(data.error);
+      checkResult(data);
       return data;
     };
     if (a.kind === "playerCard" || a.kind === "saveAppearance" || a.kind==="inspectCosmetic") {
@@ -84,7 +92,7 @@ export async function POST(req: Request) {
       const args=op==="get"?{handle:a.handle,result:a.result}:op==="inspect"?{item:a.item}:{back:a.back,theme:a.theme,title:a.title};
       const {data,error}=await sb.rpc("iti_player_card",{cap,op,args});
       if(error)throw new Rule("Player profiles are temporarily unavailable.");
-      if(data?.error)throw new Rule(data.error);
+      checkResult(data);
       return respond(data);
     }
     if (a.kind === "social") {
@@ -127,14 +135,7 @@ export async function POST(req: Request) {
         })),
       );
     }
-    const network = createHash("sha256")
-      .update(
-        cap +
-          (req.headers.get("x-vercel-forwarded-for") ||
-            req.headers.get("x-real-ip") ||
-            "local"),
-      )
-      .digest("hex");
+    const network = ["create","join"].includes(a.kind) ? networkId(req,cap) : undefined;
     const profile = (p: Profile) => ({
       id: p.id,
       handle: p.handle,
@@ -194,7 +195,7 @@ export async function POST(req: Request) {
     for (let i = 0; i < 4; i++) {
       const d =
         a.kind === "join"
-          ? await rpc("join", { code: a.code, network })
+          ? await rpc("join", { code: a.code, network, invitedRoom:a.invitedRoom })
           : await rpc("read", a.kind === "sync"
               ? { knownRoom: a.room, knownVersion: a.version }
               : {});
@@ -225,9 +226,9 @@ export async function POST(req: Request) {
         const concurrentMemory =
           a.kind === "remember" &&
           r.phase === "memory" &&
-          r.gameId === a.gameId;
+          a.version <= d.version && r.gameId === a.gameId;
         check(
-          (a.version === d.version || concurrentMemory) && a.room === d.room,
+          (a.version === d.version || concurrentMemory) && a.room === d.room && a.gameId===r.gameId,
           "The table changed. Try again.",
         );
         act(r, d.actor, a, now);
@@ -235,7 +236,8 @@ export async function POST(req: Request) {
       const next = await rpc("commit", {
         room: d.room,
         version: d.version,
-        action: a.kind,
+        action: progressed ? "sync" : a.kind,
+        invitedRoom: a.invitedRoom,
         code: d.code,
         body: r,
       });
@@ -243,7 +245,17 @@ export async function POST(req: Request) {
     }
     return respond({ error: "The table is busy. Please retry." }, 409);
   } catch (e) {
-    if (e instanceof Rule) return respond({ error: e.message }, 400);
+    if (e instanceof InvalidRequest) return respond({error:e.message},e.status);
+    if (e instanceof RateLimit) {
+      console.warn(JSON.stringify({event:"game_rate_limited"}));
+      const response=respond({error:e.message,retry:e.retry},429);
+      response.headers.set("Retry-After",String(e.retry));
+      return response;
+    }
+    if (e instanceof Rule) {
+      console.warn(JSON.stringify({event:"game_request_denied"}));
+      return respond({error:e.message},400);
+    }
     return respond(
       { error: "Could not reach the game. Reconnect and try again." },
       503,

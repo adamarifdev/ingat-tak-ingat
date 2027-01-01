@@ -14,7 +14,7 @@ function sourceBuild() {
     }
   }
   for (const dir of ["app", "lib", "public"]) walk(dir);
-  for (const file of ["package.json", "package-lock.json", "next.config.mjs"]) hash.update(readFileSync(file));
+  for (const file of ["package.json", "package-lock.json", "next.config.mjs", "proxy.ts"]) hash.update(readFileSync(file));
   return hash.digest("hex").slice(0, 20);
 }
 export default {
@@ -32,11 +32,12 @@ export default {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
-          {
-            key: "Content-Security-Policy",
-            value:
-              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; img-src 'self' data: https://*.googleusercontent.com",
-          },
+          { key: "X-Frame-Options", value:"DENY" },
+          { key: "Strict-Transport-Security", value:"max-age=31536000" },
+          { key: "Cross-Origin-Resource-Policy", value:"same-origin" },
+          { key: "Cross-Origin-Opener-Policy", value:"same-origin" },
+          { key: "Permissions-Policy", value:"camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Content-Security-Policy", value:"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'" },
         ],
       },
     ];

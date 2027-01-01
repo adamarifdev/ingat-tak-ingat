@@ -2178,3 +2178,23 @@ header .brand img {flex:none;}
 
 :root[data-theme="kucing"] .decor:after {background-size:38px 38px;}
 :root[data-theme="kucing"] .overviewSurface::before,:root[data-theme="kucing"] .dealFelt{background-size:38px 38px,100% 100%;}
+
+.verification { margin-top: 10px; text-align: center; min-width: 0; }
+.welcome:has(.verification) .cat { width: min(21svh, 160px); }
+@media(max-height: 740px) {
+  .welcome:has(.verification) .cat, .welcome:has(.verification) > p { display:none; }
+}
+@media(max-height: 580px) {
+  .welcome:has(.verification) > :is(h1,.learn) {display:none}
+  .account:has(.verification) :is(label,.btn) {margin:4px 0}
+  .account:has(.verification) input {padding-block:6px;min-height:38px}
+  .account:has(.verification) .btn {min-height:38px;padding:6px}
+  .account:has(.verification) .ghost {padding:5px}
+}
+@media(max-height: 455px) and (min-width: 620px) {
+  .account:has(.verification) {display:grid;width:min(90vw,690px);grid-template-columns:1fr 1fr;column-gap:20px;align-items:center}
+  .account:has(.verification) > :is(label,small) {grid-column:1}
+  .account:has(.verification) > .verification {grid-column:2;grid-row:1;margin:0}
+  .account:has(.verification) > .btn {grid-column:2;grid-row:2}
+  .account:has(.verification) > .ghost {grid-column:2;grid-row:3}
+}

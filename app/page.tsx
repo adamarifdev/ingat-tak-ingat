@@ -1,5 +1,6 @@
 "use client";
 import { lazy, Suspense, useEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
+import { Verification } from "./verification";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   CircleHelp,
@@ -50,7 +51,7 @@ const db =
           flowType: "pkce",
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: true,
+          detectSessionInUrl: false,
         },
       })
     : null;
@@ -275,6 +276,8 @@ export default function Page() {
     return () => {window.removeEventListener("pointerdown", unlock);window.removeEventListener("keydown", unlock);};
   }, [sound]);
   const [register, setRegister] = useState(false);
+  const [challenge,setChallenge]=useState(false);
+  const [challengeId,setChallengeId]=useState(0);
   const [working, setWorking] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [membershipKnown, setMembershipKnown] = useState(false);
@@ -507,7 +510,7 @@ export default function Page() {
         ...a,
         ...(a.kind==="home" && cachedLook.current && Object.entries(defaultCosmetics).some(([k,id])=>cachedLook.current?.[k as keyof Cosmetics]!==id)
           ? {cached:cachedLook.current}:{}),
-        room: s?.room,
+        room: a.kind==="social" && "room" in a ? a.room : s?.room,
         version: s?.version,
         gameId: s?.board.gameId,
       });
@@ -669,6 +672,8 @@ export default function Page() {
   async function authenticate(form: HTMLFormElement) {
     if (!db || working) return;
     const fields = new FormData(form);
+    const token=fields.get("verification");
+    if(register && !token){setMsg("Complete verification first.");return;}
     setWorking(true);
     setMsg("");
     try {
@@ -677,34 +682,28 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           username: fields.get("username"),
-          password: register ? fields.get("password") : undefined,
+          password: fields.get("password"),
+          token: token || undefined,
           action: register ? "register" : "login",
         }),
       });
       const data = await res.json();
       if (!res.ok) {
+        setChallenge(!!data.challenge);
         setMsg(data.error || "Please try again.");
         return;
       }
-      const { error } = await db.auth.signInWithPassword({
-        email: data.identifier,
-        password: String(fields.get("password")),
-      });
-      if (error)
-        setMsg(
-          error.status === 429
-            ? "Please wait a minute before trying again."
-            : register
-              ? "Account created. Please sign in."
-              : "Incorrect username or password.",
-        );
+      const {error}=await db.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+      if(error) setMsg("Couldn’t save this session. Please sign in again.");
       else {
+        setChallenge(false);
         setRegister(false);
         setPage("");
       }
     } catch {
       setMsg("Could not connect. Try again.");
     } finally {
+      setChallengeId(n=>n+1);
       setWorking(false);
     }
   }
@@ -959,7 +958,8 @@ export default function Page() {
               {register && (
                 <small>Save your password. There’s no email reset.</small>
               )}
-              <button className="btn" disabled={!ready || !db || working}>
+              {(register||challenge)&&<Verification key={String(register)+challengeId} signup={register}/>}
+              <button className="btn" disabled={!ready || !db || working || (register&&!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)}>
                 {working
                   ? "Please wait…"
                   : register
@@ -973,6 +973,7 @@ export default function Page() {
                 disabled={working}
                 onClick={() => {
                   setRegister(!register);
+                  setChallenge(false);
                   setMsg("");
                 }}
               >
