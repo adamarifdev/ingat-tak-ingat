@@ -29,6 +29,7 @@ import {
 import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
+import {AvatarEditor} from "./avatar-editor";
 import { TitleMark } from "./insignia";
 import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
@@ -1039,9 +1040,20 @@ export default function Page() {
           </section>
         ) : !me ? (
           <section className="panel"><h2>Couldn’t load your profile</h2><button className="btn" disabled={pending} onClick={()=>void send({kind:"home"})}>Retry</button><button className="ghost" onClick={logout}>Sign out</button></section>
+        ) : page === "Profile picture" && me && session ? (
+          <AvatarEditor key={me.id} me={me} exit={()=>setPage("My profile")} save={async image=>{
+            const token=(await db?.auth.getSession())?.data.session?.access_token;
+            if(!token)throw Error("Sign in again.");
+            const res=await fetch("/api/avatar",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(image===null?{action:"remove"}:{action:"upload",image}),signal:AbortSignal.timeout(20000)});
+            const d=await res.json();if(!res.ok||typeof d.avatar!=="string")throw Error(d.error||"Could not save photo.");
+            setMe(old=>old?.id===me.id?{...old,avatar:d.avatar}:old);
+            setProfileCard(old=>old?.id===me.id?{...old,avatar:d.avatar}:old);
+            setStats(old=>old.map(p=>p.id===me.id?{...p,avatar:d.avatar}:p));
+          }}/>
         ) : page === "My profile" ? (
           panel(
             <>
+              {me.handle&&!snap&&!activeRoom&&<button className="ghost avatarProfileLink" disabled={pending} onClick={()=>setPage("Profile picture")}><Avatar p={me}/><span>{me.avatar?"Edit profile picture":"Add profile picture"}</span><ArrowRight size={17}/></button>}
               {me.handle && <button className="ghost profileLink" disabled={pending} onClick={()=>viewProfile(me.handle,"My profile")}>{bots ? "Preview my profile" : "View my public profile"}</button>}
               <Paged label="Profile" items={[
               <div key="profile"><form

@@ -5,6 +5,7 @@ export type PlayerCard = {
   id: string;
   handle: string;
   name: string;
+  avatar?: string;
   stats: {
     games: number;
     wins: number;

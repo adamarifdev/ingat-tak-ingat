@@ -2,12 +2,13 @@
 import {useState} from "react";
 import {UserPlus,RefreshCw,Check,X,Send,Users,UserMinus,Inbox,Mail,AtSign} from "lucide-react";
 import {Paged} from "./viewport";
+import {Avatar} from "./avatar";
 import type {Social,Friend} from "../lib/social";
 
 type Props={social:Social;pending:boolean;lobby:boolean;inRoom:boolean;action:(move:{kind:string;[key:string]:unknown})=>Promise<void>;viewProfile:(handle:string)=>void};
 const activityLabels:Record<Friend["activity"],string>={"in party":"In party","recently active":"Recently active",away:"Away",unknown:"Unknown"};
-function FriendAvatar({name,activity}:{name:string;activity?:Friend["activity"]}){
- return <span className="friendAvatarWrap"><span className="avatar friendAvatar" aria-hidden="true">{name.slice(0,2).toUpperCase()}</span>{activity&&<span className="friendPresence" data-activity={activity} aria-hidden="true"/>}</span>;
+function FriendAvatar({name,avatar,activity}:{name:string;avatar?:string;activity?:Friend["activity"]}){
+ return <span className="friendAvatarWrap"><Avatar p={{name,avatar:avatar||""}} className="friendAvatar"/>{activity&&<span className="friendPresence" data-activity={activity} aria-hidden="true"/>}</span>;
 }
 function EmptyFriends({section}:{section:"friends"|"requests"|"invites"}){
  const Icon=section==="friends"?Users:section==="requests"?Inbox:Mail;
@@ -20,7 +21,7 @@ export function Friends({social,pending,lobby,inRoom,action,viewProfile}:Props) 
  const normalized=handle.trim().toLowerCase().replace(/^@/,"");
  const items=section==="friends"?friends.map(f=><div className="friendLine" key={f.id}>
   <button type="button" className="friendIdentity" onClick={()=>viewProfile(f.handle)} aria-label={"View profile of "+f.name}>
-   <FriendAvatar name={f.name} activity={f.activity}/>
+   <FriendAvatar name={f.name} avatar={f.avatar} activity={f.activity}/>
    <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.activity}>{activityLabels[f.activity]}</span></span>
   </button>
   <div className="friendActions">
@@ -29,7 +30,7 @@ export function Friends({social,pending,lobby,inRoom,action,viewProfile}:Props) 
   </div>
  </div>):section==="requests"?requests.map(f=><div className="friendLine" key={f.id}>
   <button type="button" className="friendIdentity" onClick={()=>viewProfile(f.handle)} aria-label={"View profile of "+f.name}>
-   <FriendAvatar name={f.name}/>
+   <FriendAvatar name={f.name} avatar={f.avatar}/>
    <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.status}>{f.status==="incoming"?"Incoming request":"Request sent"}</span></span>
   </button>
   <div className="friendActions">
@@ -38,7 +39,7 @@ export function Friends({social,pending,lobby,inRoom,action,viewProfile}:Props) 
   </div>
  </div>):social.invites.map(i=><div className="friendLine" key={i.room}>
   <button type="button" className="friendIdentity" onClick={()=>viewProfile(i.handle)} aria-label={"View profile of "+i.name}>
-   <FriendAvatar name={i.name}/>
+   <FriendAvatar name={i.name} avatar={i.avatar}/>
    <span className="friendDetails"><b>{i.name}</b><small>@{i.handle}</small><span className="friendStatus">Party invitation</span></span>
   </button>
   <div className="friendActions">

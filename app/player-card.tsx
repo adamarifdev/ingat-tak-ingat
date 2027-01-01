@@ -5,6 +5,7 @@ import { cardBacks, tableThemes, playerTitles } from "../lib/cosmetics";
 import type { PlayerCard } from "../lib/player-card";
 import { TitleMark, MedalArt } from "./insignia";
 import { Paged } from "./viewport";
+import {Avatar} from "./avatar";
 export function PlayerProfile({
   profile,
   onlyBadges = false,
@@ -19,7 +20,7 @@ export function PlayerProfile({
   return (
     <div className="publicPlayerCard">
       <div className="playerCardHero">
-        <span className="avatar">{profile.name.slice(0, 2).toUpperCase()}</span>
+        <Avatar p={{name:profile.name,avatar:profile.avatar||""}}/>
         <div>
           <b>{profile.name}</b>
           <small>

@@ -22,7 +22,7 @@ export function proxy(req: NextRequest) {
       (dev ? " 'unsafe-eval'" : ""),
     "style-src 'self' 'unsafe-inline'",
     "frame-src " + cf,
-    "img-src 'self' data: blob: https://*.googleusercontent.com",
+    "img-src 'self' data: blob: " + db.origin,
     "connect-src 'self' " +
       db.origin +
       " wss://" +

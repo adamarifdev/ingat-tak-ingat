@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -375,5 +375,18 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.equal((await rpc("tutorial",{status:"completed"})).tutorialSaved,true);
   await db.exec("reset role");
   assert.equal((await db.query<{status:string}>("select status from iti.tutorial_progress where player=$1",[c])).rows[0].status,"completed");
+  await as(b);
+  await assert.rejects(db.exec("select * from iti.avatar_pending"),/permission denied/);
+  const photo=async(op:string,ticket?:string)=>(await db.query<{r:any}>("select public.iti_avatar($1,$2,$3) r",[cap,op,ticket??null])).rows[0].r;
+  const upload=await photo("reserve");assert.equal(upload.player,b);assert.ok(upload.ticket);
+  assert.ok((await photo("reserve")).retry);
+  assert.ok((await photo("commit",randomUUID())).error);
+  const saved=await photo("commit",upload.ticket);
+  assert.equal(saved.avatar,b+"/"+upload.ticket+".webp");
+  assert.equal((await rpc("home")).me.avatar,saved.avatar);
+  assert.equal((await card("get",{handle:"bob"})).playerCard.avatar,saved.avatar);
+  assert.ok((await photo("commit",upload.ticket)).error);
+  assert.equal((await photo("remove")).avatar,"");
+  assert.equal((await rpc("home")).me.avatar,"");
   await db.close();
 });
