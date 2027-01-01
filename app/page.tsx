@@ -31,6 +31,7 @@ import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import {AvatarEditor} from "./avatar-editor";
 import {Leaderboard} from "./leaderboard";
+import "./leaderboard.css";
 import {rankingCategories as categories,type RankingCategory} from "../lib/leaderboard";
 import { TitleMark } from "./insignia";
 import { Customize,Reward } from "./customize";

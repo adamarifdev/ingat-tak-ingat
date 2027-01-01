@@ -3,7 +3,6 @@ import {useState} from "react";
 import {ArrowLeft,ChevronLeft,ChevronRight,ChevronDown,Crown,Trophy,RefreshCw} from "lucide-react";
 import {Avatar} from "./avatar";
 import {rankPlayers,podiumEntries,rankingCategories,rankingScore,type RankedPlayer,type RankingCategory,type RankingEntry} from "../lib/leaderboard";
-import "./leaderboard.css";
 type Props={players:readonly RankedPlayer[];user?:string;category:RankingCategory;onCategory:(c:RankingCategory)=>void;back:()=>void;view:(handle:string)=>void;refresh:()=>void;loading:boolean};
 const PAGE_SIZE=4;
 function Portrait({entry,category,mine,view}:{entry:RankingEntry;category:RankingCategory;mine:boolean;view:()=>void}){

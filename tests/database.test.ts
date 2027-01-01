@@ -393,6 +393,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec("reset role;alter table auth.users disable trigger iti_authorize_signup");
   await db.query("insert into auth.users(id,raw_app_meta_data) values($1,$2)",[tester2,JSON.stringify({provider:"email",iti_handle:"test2"})]);
   await db.query("insert into auth.sessions values($1,$1)",[tester2]);
+  await db.query("insert into iti.approved_sessions(sid,player) values($1,$1)",[tester2]);
   await db.exec("alter table auth.users enable trigger iti_authorize_signup");
   const hidden2=await register(tester2,"test2");
   assert.equal((await card("get",{handle:"test2"})).playerCard.id,tester2);
