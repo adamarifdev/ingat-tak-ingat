@@ -334,9 +334,6 @@ main.learning .decor:after {
   width: 22px;
   height: 22px;
 }
-.learnRotate {
-  display: none;
-}
 .learnScene .learnTable {
   position: absolute;
   inset: 0;

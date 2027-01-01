@@ -2386,9 +2386,6 @@ header .brand img {flex:none;}
  .matchScene .game.fanGame:not(.memorizing) .piles {--pile-card:min(20cqw,98px);align-self:center;justify-self:center;max-width:100%;margin:0;padding:0 3px;gap:6px;}
  .matchScene .game.fanGame .drawLabel,.matchScene .game.fanGame .piles button {font-size:12px;gap:6px;}
  .matchScene .game.fanGame .myhand,.matchScene .game.fanGame.memorizing .myhand {padding:0;grid-column:1/-1;min-width:0;}
- .matchScene .game.fanGame .myhand .wideHand {--fan-card:min(17cqw,94px);}
- .matchScene .game.fanGame .myhand .hand .slot {transform:translateY(calc(var(--fan-drop,0px)*.4)) rotate(calc(var(--fan-angle,0deg)*.6));}
- .matchScene .game.fanGame .myhand .hand .slot.selected {transform:translateY(calc(var(--fan-drop,0px)*.4 - 9px)) rotate(calc(var(--fan-angle,0deg)*.6));}
  .matchScene .game.fanGame:not(.memorizing) .controls,.matchScene .game.fanGame.hasPowerControls:not(.memorizing) .controls,.matchScene .game.fanGame.confirmingPower:not(.memorizing) .controls {grid-column:1/-1;padding:0;height:auto;max-height:88px;flex-wrap:wrap;gap:6px;}
  .matchScene .game.fanGame .controls button,.matchScene .game.fanGame:not(.memorizing) .controls button {font-size:13px;min-height:38px;height:38px;padding:6px 9px;}
  .matchScene .game.fanGame .confirmTarget .targetName {max-width:24cqw;}
