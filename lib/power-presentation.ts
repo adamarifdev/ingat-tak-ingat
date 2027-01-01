@@ -18,6 +18,18 @@ export function acknowledgedSwap(b:Board,self:string,intent:SwapIntent|undefined
  const candidates=previous>=0?events.slice(previous+1):b.last&&b.last.id!==intent.after?[b.last]:[];
  return candidates.find(e=>e.id&&e.kind==="swap"&&e.actor===self&&e.target===intent.other&&e.index===intent.slot&&e.slots?.length===1&&e.slots[0]===intent.own);
 }
+export const RECEIVED_PEEK_MS=3000;
+export function isReceivedEight(event:TableEvent,viewer:string){
+ return !!event.id&&event.kind==="peek"&&event.powerRank==="8"&&event.actor!==viewer&&event.target===viewer&&Number.isInteger(event.index)&&event.index!>=0;
+}
+export type ReceivedPeek={gameId:string;eventId:string;player:Board["players"][number];actorName:string;slot:number};
+export function receivedPeekPresentation(board:Board,viewer:string,event:TableEvent):ReceivedPeek|undefined{
+ if(!isReceivedEight(event,viewer))return;
+ const player=board.players.find(p=>p.id===viewer),actor=board.players.find(p=>p.id===event.actor),slot=event.index!;
+ if(!player?.cards[slot]||!actor)return;
+ // This presentation cannot contain a face, even with a later results snapshot.
+ return {gameId:board.gameId,eventId:event.id!,player:{...player,cards:player.cards.map(c=>c?"?":null)},actorName:actor.name,slot};
+}
 export type ReceivedSwap={gameId:string;eventId:string;me:Board["players"][number];rival:Board["players"][number];own:number;target:number};
 // Only the recipient gets this presentation. Freeze the two hands with
 // all faces masked, including when a swap immediately ends the game.

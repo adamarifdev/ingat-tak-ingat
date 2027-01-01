@@ -107,3 +107,14 @@ test("recipient stays on dedicated swap view while spectators route to the table
  assert.equal(needsPublicTable({kind:"draw",source:"pile",actor:"a"},"b"),true);
  assert.equal(needsPublicTable({kind:"draw",source:"stock",actor:"a"},"b"),false);
 });
+
+test("targeted Eight notifications are queued even when a later event arrives, without forcing table view",()=>{
+ const peek={kind:"peek",powerRank:"8",actor:"a",target:"b",index:3,id:"p"};
+ const later={kind:"draw",actor:"c",source:"stock" as const,id:"later"};
+ assert.equal(waitingPublicMotion([peek,later],new Set(),"b"),true);
+ assert.equal(waitingPublicMotion([peek,later],new Set(),"c"),false);
+ assert.equal(waitingPublicMotion([peek],new Set(["p"]),"b"),false);
+ assert.equal(nextMotionEvent([peek,later],true,"b")?.id,"p");
+ assert.equal(nextMotionEvent([peek,later],true,"c")?.id,"later");
+ assert.equal(needsPublicTable(peek,"b"),false);
+});

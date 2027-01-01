@@ -1,16 +1,17 @@
 import type {TableEvent} from "./engine";
+import {isReceivedEight} from "./power-presentation";
 export type Flight = {from:string;to:string;card:string;delay:number;duration:number;land?:boolean;reveal?:string;flipMs?:number;hold?:number;departFlip?:string;waitVisible?:boolean;prominent?:boolean;arc?:number};
 // Public actions are safe to replay from the event stream, even when a
 // later snapshot has already advanced the turn.
 export function publicTableAction(e:TableEvent){return e.kind==="swap"||(e.kind==="draw"&&e.source==="pile");}
 export function waitingPublicMotion(events:TableEvent[],seen:ReadonlySet<string>,viewer:string){
- return events.some(e=>!!e.id&&!seen.has(e.id)&&e.actor!==viewer&&publicTableAction(e));
+ return events.some(e=>!!e.id&&!seen.has(e.id)&&e.actor!==viewer&&(publicTableAction(e)||isReceivedEight(e,viewer)));
 }
 export function needsPublicTable(event:TableEvent|undefined,viewer:string){
  return !!event&&event.actor!==viewer&&publicTableAction(event)&&!(event.kind==="swap"&&event.target===viewer);
 }
-export function nextMotionEvent(events:TableEvent[],shared:boolean){
- return shared?(events.find(publicTableAction)||events.at(-1)):events.at(-1);
+export function nextMotionEvent(events:TableEvent[],shared:boolean,viewer?:string){
+ return shared?(events.find(e=>publicTableAction(e)||!!viewer&&isReceivedEight(e,viewer))||events.at(-1)):events.at(-1);
 }
 export const handSlot=(player:string,i:number)=>"slot:"+player+":"+i;
 // Explicit logical routes. No center-screen or invented hand positions.

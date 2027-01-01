@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {PowerHand,SwapStage} from "../app/table";
+import {PowerHand,SwapStage,ReceivedPeekStage} from "../app/table";
 import {act,lobby,join,view,tick} from "../lib/engine";
-import {privateEight,sameEight,acknowledgedSwap,receivedSwapPresentation,swapFrames,SWAP_TRAVEL_MS,SWAP_PREVIEW_MS,SWAP_SETTLE_MS,SWAP_TOTAL_MS,swapSlotSummary} from "../lib/power-presentation";
+import {privateEight,sameEight,acknowledgedSwap,receivedSwapPresentation,receivedPeekPresentation,RECEIVED_PEEK_MS,swapFrames,SWAP_TRAVEL_MS,SWAP_PREVIEW_MS,SWAP_SETTLE_MS,SWAP_TOTAL_MS,swapSlotSummary} from "../lib/power-presentation";
 const profile=(id:string)=>({id,name:id,handle:id,avatar:"",ready:true});
 function room(card:string){
  const r=lobby(profile("me"));join(r,profile("a"));join(r,profile("b"));
@@ -118,4 +118,29 @@ test("both participants use a readable 4.5 second swap timeline with exact slot 
  assert.match(source,/setTimeout\(finish,SWAP_TOTAL_MS\)/);
  assert.match(source,/duration:SWAP_TRAVEL_MS,delay:pause/);
  assert.match(source,/data-landed=\{!!eventId&&landed\}/);
+});
+
+test("the target of an Eight sees only their own masked cards, exact slot and peeker name",()=>{
+ for(const [target,slot] of [["a",3],["b",1]] as const){
+   const r=room("8H");
+   assert.equal(receivedPeekPresentation(view(r,target,1100),target,r.last!),undefined);
+   act(r,"me",{kind:"power",other:target,slot},1200);
+   const b=view(r,target,1300),e=r.last!;
+   const notice=receivedPeekPresentation(b,target,e)!;
+   assert.equal(notice.slot,slot);assert.equal(notice.actorName,"me");
+   assert.ok(notice.player.cards.every(c=>c==="?"||c===null));
+   const other=target==="a"?"b":"a";
+   assert.equal(receivedPeekPresentation(view(r,other,1300),other,e),undefined);
+   assert.equal(receivedPeekPresentation(view(r,"me",1300),"me",e),undefined);
+   assert.equal(receivedPeekPresentation(b,target,{...e,powerRank:"7"}),undefined);
+   const later={...b,phase:"results" as const,players:b.players.map(p=>({...p,cards:p.cards.map(c=>c?"6H":null)}))};
+   const masked=receivedPeekPresentation(later,target,e)!;
+   const markup=renderToStaticMarkup(createElement(ReceivedPeekStage,{peek:masked,done:()=>{}}));
+   assert.match(markup,new RegExp("me peeked at your card "+(slot+1)));
+   assert.match(markup,/Only me can see its value/);
+   assert.equal((markup.match(/data-peeked="true"/g)||[]).length,1);
+   assert.equal((markup.match(/class="card hiddenCard"/g)||[]).length,4);
+   assert.doesNotMatch(markup,/class="card shown|faceArtwork|6H/);
+   assert.equal(RECEIVED_PEEK_MS,3000);
+ }
 });

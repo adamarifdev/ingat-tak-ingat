@@ -2362,3 +2362,21 @@ header .brand img {flex:none;}
  .swapStage[data-committed="true"] .swapSlot[data-swap-selected="true"]{outline-color:#f1d590;outline-width:2px;box-shadow:0 0 12px #e3c47b55}
  .swapStage[data-landed="true"] .swapSlot[data-swap-selected="true"]{outline-color:#f5dda2;box-shadow:0 0 14px #e3c47b70}
 }
+
+/* A clear, face-down notification for the player whose card is peeked at. */
+@media(orientation:landscape){
+ .receivedPeekStage{position:absolute;inset:0;z-index:13;isolation:isolate;container-type:size;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:5px 4% 12px;background:radial-gradient(ellipse at center,#2b5141,#1d3d31);color:var(--cream);text-align:center;overflow:hidden;animation:swapStageIn .22s ease-out both}
+ .receivedPeekHeading{display:flex;justify-content:center;align-items:center;gap:9px;min-height:42px;color:var(--gold);min-width:0}
+ .receivedPeekHeading svg{flex:none}
+ .receivedPeekHeading h2{margin:0;font-size:clamp(18px,5dvh,28px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .receivedPeekHand{display:grid;justify-content:center;align-content:center;gap:.12em;font-size:min(var(--peek-card),13cqw);min-height:0;min-width:0;padding-top:.20em}
+ .receivedPeekSlot{position:relative;width:1em;height:1.4em;display:grid;place-items:center;border-radius:.065em}
+ .receivedPeekSlot .card{font-size:inherit;width:100%;height:100%;margin:0;animation:none}
+ .receivedPeekSlot[data-peeked="true"]{z-index:2;outline:3px solid #f5d78e;outline-offset:3px;box-shadow:0 0 .22em #f5d78e88;animation:receivedPeekLift .65s cubic-bezier(.2,.75,.2,1) both}
+ .receivedPeekEye{position:absolute;display:grid;place-items:center;left:50%;top:0;transform:translate(-50%,-55%);width:clamp(28px,8dvh,42px);height:clamp(28px,8dvh,42px);border-radius:50%;background:#ead097;color:#203c31;box-shadow:0 2px 8px #10281e99}
+ .receivedPeekCaption{display:flex;justify-content:center;align-items:center;gap:12px;min-height:40px;font-size:clamp(12px,3.5dvh,18px);color:#e8dac1}
+ .receivedPeekCaption b{color:#f0d38c;flex:none}
+ .receivedPeekCaption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ @keyframes receivedPeekLift{from{transform:translateY(0) scale(1)}to{transform:translateY(-.09em) scale(1.07)}}
+}
+@media(prefers-reduced-motion:reduce){.receivedPeekStage,.receivedPeekSlot[data-peeked="true"]{animation:none}}
