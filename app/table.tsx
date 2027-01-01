@@ -751,7 +751,7 @@ export function Table(props: Props) {
           <p>{turnInstruction()}</p>
           {!remember && <div className="actionSpace">{actionLabel && <div key={event?.id || actionLabel} className={"actionNotice " + (event?.kind === "miss" ? "actionMiss" : event?.kind === "match" ? "actionMatch" : "")}>{actionLabel}</div>}</div>}
         </div>
-        {!remember && motionRivals.length>0 && <div className="motionRivals" aria-label="Other players involved in the move">{motionRivals.map(p=><div className="motionRival" data-back={p.back} key={p.id} data-card-anchor={"player:"+p.id}><span className="motionRivalName">{p.name}’s hand</span><span className="motionRivalCards">{p.cards.filter(Boolean).length} cards</span></div>)}</div>}
+        {!remember && motionRivals.length>0 && <div className="motionRivals" aria-hidden="true">{motionRivals.map(p=><div className="motionRival rivalMotionAnchor" data-back={p.back} key={p.id} data-card-anchor={"player:"+p.id}/>)}</div>}
         {!remember && (
           <div className="piles">
             <button

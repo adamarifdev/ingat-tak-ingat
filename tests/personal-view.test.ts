@@ -52,6 +52,14 @@ test("personal stats are hidden while the labeled piles and motion anchor remain
   assert.doesNotMatch(html, /rivalStrip|rivalChip/);
   assert.match(html, /class="handStats handMotionAnchor" data-card-anchor="player:a" aria-hidden="true"><\/div>/);
   assert.doesNotMatch(html, /You · 4 cards|0 turns · 0 pts/);
+  const room=start();
+  room.stock.push("3D");
+  act(room,"a",{kind:"draw",source:"stock"},8001);
+  act(room,"a",{kind:"discard"},8002);
+  const next=render(room,"a");
+  assert.match(next,/class="motionRivals" aria-hidden="true"/);
+  assert.match(next,/class="motionRival rivalMotionAnchor"[^>]*data-card-anchor="player:b"><\/div>/);
+  assert.doesNotMatch(next,/motionRivalName|motionRivalCards|b’s hand/);
   assert.match(html, /data-card-anchor="stock"[^>]*><span>Deck<\/span>.*class="card stockFace hiddenCard" aria-label="46 cards remaining"><span class="deckRemaining" aria-hidden="true">46<\/span>/);
   assert.match(html, /data-card-anchor="pile"[^>]*><span>Main pile<\/span><span class="pileStack" data-pile-count="0".*class="card empty"/);
 });
