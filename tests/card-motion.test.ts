@@ -55,3 +55,12 @@ test("pile thickness is zero for empty and single cards, and grows monotonically
    assert.ok(pileDepth(count)<1);
  }
 });
+
+test("direct matches never animate a nonexistent drawn card and deal hidden penalties after discards",()=>{
+ const moves=motionFlights({kind:"miss",actor:"a",direct:true,slots:[2,0,1],publicCards:["QS","QH","KD"],penaltySlots:[0,1]},null,false);
+ assert.ok(moves.every(m=>m.from!=="held"&&m.to!=="held"&&!m.from.startsWith("compare:")));
+ assert.deepEqual(moves.filter(m=>m.to==="pile").map(m=>m.card),["QS","QH","KD"]);
+ const arrivals=moves.filter(m=>m.to==="pile");const penalties=moves.filter(m=>m.from==="stock");
+ assert.equal(penalties.length,2);assert.ok(penalties[0].delay>=arrivals.at(-1)!.delay+arrivals.at(-1)!.duration);
+ assert.ok(penalties.every(m=>m.card==="?"&&!m.reveal));assert.deepEqual(moves.slice(0,3).map(m=>m.reveal),["QS","QH","KD"]);
+});

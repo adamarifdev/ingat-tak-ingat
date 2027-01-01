@@ -398,6 +398,7 @@ export function Table(props: Props) {
     remember = b.phase === "memory",
     held = b.phase === "held" && mine,
     draw = b.phase === "draw" && mine;
+  const directMatch=draw && !!b.top && b.last?.kind!=="king";
   useEffect(()=>{
     if(!remember||me.chosen||b.memoryStart||!b.gameId)return;
     const landscape=matchMedia("(orientation: landscape)");
@@ -415,7 +416,7 @@ export function Table(props: Props) {
   },[b.gameId,remember,me.chosen,b.memoryStart]);
   const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
   // A discarded King grants another draw without incrementing turns.
-  const guideDraw = draw && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !serverPending;
+  const guideDraw = draw && !own.length && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !serverPending;
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
@@ -525,7 +526,7 @@ export function Table(props: Props) {
   const memorizingNow = remember && me.chosen && !!me.until && now < me.until &&
     (!synchronizedMemory || (!!b.memoryStart && now >= b.memoryStart));
   const chooseSelf =
-    (remember && !me.chosen) || (held && (!using || v !== "8"));
+    (remember && !me.chosen) || directMatch || (held && (!using || v !== "8"));
   function select(i: number) {
     soundRef.current?.("flip");
     if (own.includes(i)) setOwn(own.filter((x) => x !== i));
@@ -605,7 +606,7 @@ export function Table(props: Props) {
       return countdown(me.until) ? "Memorize · " + countdown(me.until) + "s" : "Waiting for the table…";
     }
     if (b.phase === "peek") return mine ? "Private peek · " + countdown(b.deadline) + "s" : "Using a power…";
-    if (draw) return guideDraw ? "Tap the deck to draw" : "Draw a card";
+    if (draw) return directMatch ? own.length ? "Match the main pile" : "Draw or match" : guideDraw ? "Tap the deck to draw" : "Draw a card";
     if (!held) return b.phase === "held" ? "Choosing a move…" : "Waiting for their move";
     if (!using) return "Replace, match or discard your card";
     if (v === "7") return "Pick one of your cards";
@@ -709,7 +710,12 @@ export function Table(props: Props) {
             </button>
           )}
           {synchronizedMemory && !memorizingNow && !startingMemory && <span className="memoryReadyStatus" role="status">{readyCount}/{b.players.length} ready{me.chosen ? " · You’re ready" : ""}</span>}
-          {draw && !b.knocker && (
+          {directMatch && own.length>0 && (
+            <button className="btn light" disabled={pending} data-tutorial-action="match" onClick={()=>send({kind:"match",slots:own})}>
+              <Layers/> Match {own.length}
+            </button>
+          )}
+          {draw && !b.knocker && !(directMatch && own.length) && (
             <button
               className="btn"
               disabled={pending || !b.canKnock}

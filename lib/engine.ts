@@ -82,6 +82,7 @@ export type TableEvent = {
   source?: "stock" | "pile";
   publicCards?: Card[];
   penaltySlots?: number[];
+  direct?: boolean; // Match the public main-pile rank without drawing.
   powerRank?: string;
 };
 export const MEMORY_COUNTDOWN_MS = 2000;
@@ -270,6 +271,38 @@ function cardAt(p: Player, i?: number) {
   );
   return p.cards[i]!;
 }
+// A bonus King draw must be taken before any new match. Matching directly
+// never takes the existing public card out of the main pile.
+export function canDirectMatch(r: Room) {
+  return r.phase === "draw" && !r.held && !!r.pile.length && r.last?.kind !== "king";
+}
+function matchCards(r:Room,p:Player,slots:number[],reference:Card,drawn:boolean){
+  check(slots.length>=1,"Select at least one card.");
+  const picked=slots.map(i=>cardAt(p,i));
+  const v=rank(reference),hit=picked.every(c=>rank(c)===v);
+  for(const i of slots)p.cards[i]=null;
+  if(drawn)r.pile.push(reference);
+  r.pile.push(...picked);
+  r.last={actor:p.id,kind:hit?"match":"miss",slots:[...slots],publicCards:drawn?[reference,...picked]:picked,...(!drawn?{direct:true}:{})};
+  if(hit){
+    const count=picked.length+Number(drawn);
+    p.hits++;
+    trackMatch(p.feats??=emptyFeats(),count);
+    note(r,p.name+" matched "+count+(count===1?" card":" cards")+" ("+(v==="X"?"Jokers":v)+").");
+  }else{
+    p.misses++;
+    const count=Math.min(2,r.stock.length);
+    (p.feats??=emptyFeats()).penalties+=count;
+    const vacated=[...slots].sort((a,b)=>a-b),penaltySlots:number[]=[];
+    for(let i=0;i<count;i++){
+      const slot=vacated[i]??p.cards.length;
+      p.cards[slot]=r.stock.pop()!;
+      penaltySlots.push(slot);
+    }
+    r.last.penaltySlots=penaltySlots;
+    note(r,p.name+" failed the match — "+count+" penalty "+(count===1?"card":"cards")+".");
+  }
+}
 function canKnock(r: Room) {
   return (
     r.phase === "draw" &&
@@ -406,6 +439,12 @@ export function act(r: Room, id: string, a: Play, t: number) {
   check(r.players[r.turn]?.id === id, "Wait for your turn.");
   const msg = (s: string) => note(r, p.name + " " + s);
   if (r.phase === "draw") {
+    if(k==="match"){
+      check(canDirectMatch(r),"Match the main pile before drawing a card.");
+      matchCards(r,p,slots,r.pile.at(-1)!,false);
+      record(r);
+      return end(r,t);
+    }
     if (k === "knock") {
       check(canKnock(r), "Knocking is locked.");
       r.knocker = id;
@@ -443,33 +482,7 @@ export function act(r: Room, id: string, a: Play, t: number) {
     r.last.publicCards = [old];
     msg("replaced card " + (slots[0] + 1) + ".");
   } else if (k === "match") {
-    check(slots.length >= 1, "Select at least one card.");
-    const picked = slots.map((i) => cardAt(p, i));
-
-    const hit = picked.every((x) => rank(x) === v);
-    for (const i of slots) p.cards[i] = null;
-    r.pile.push(c, ...picked);
-    r.last.slots = slots;
-    r.last.publicCards = [c, ...picked];
-    if (hit) {
-      p.hits++;
-      trackMatch(p.feats ??= emptyFeats(),picked.length+1);
-      msg("matched " + (picked.length + 1) + " cards (" + (v === "X" ? "Jokers" : v) + ").");
-    } else {
-      p.misses++;
-      const count = Math.min(2, r.stock.length);
-      (p.feats ??= emptyFeats()).penalties += count;
-      const vacated = [...slots].sort((a,b) => a-b);
-      const penaltySlots: number[] = [];
-      for (let i = 0; i < count; i++) {
-        const slot = vacated[i] ?? p.cards.length;
-        p.cards[slot] = r.stock.pop()!;
-        penaltySlots.push(slot);
-      }
-      r.last.penaltySlots = penaltySlots;
-      msg("failed the match — " + count + " penalty " + (count === 1 ? "card" : "cards") + ".");
-    }
-    r.last.kind = hit ? "match" : "miss";
+    matchCards(r,p,slots,c,true);
   } else if (k === "discard" || k === "power") {
     r.pile.push(c);
     r.last.publicCards = [c];

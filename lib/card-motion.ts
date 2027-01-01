@@ -22,6 +22,16 @@ export function motionFlights(e:TableEvent, held:string|null, isCurrentDraw:bool
    out.push({from:"held",to:own(slots[0]),card:heldFace||"?",reveal:heldFace?"?":undefined,flipMs:180,delay:235,duration:480,land:true,waitVisible:true});
  }else if(e.kind==="match"||e.kind==="miss"){
    if(!slots.length)return out;
+   if(e.direct){
+     // No drawn card exists. Reveal each selected card at its actual
+     // position, then land on the pile in selection order.
+     const departure=600+Math.max(0,slots.length-1)*75;
+     slots.forEach((i,j)=>out.push({from:own(i),to:own(i),card:"?",delay:0,duration:75*j+100,flipMs:320,reveal:cards[j],hold:departure-(75*j+100)-320,land:true}));
+     slots.forEach((i,j)=>add(own(i),"pile",cards[j]||"?",departure+j*70,370));
+     const penaltyStart=departure+Math.max(0,slots.length-1)*70+370;
+     (e.penaltySlots||[]).forEach((i,j)=>add("stock",own(i),"?",penaltyStart+j*85,420));
+     return out;
+   }
    const compare="compare:"+own(slots[0]);
    const approach=380, flip=420, stagger=85, pause=180;
    const departure=approach+flip+Math.max(0,slots.length-1)*stagger+pause;

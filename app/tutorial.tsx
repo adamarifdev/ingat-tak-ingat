@@ -40,7 +40,7 @@ type Props = {
 const motionLabel: Record<string, string> = {
   draw: "Drawing…",
   replace: "Replacing the 10…",
-  match: "Three of a kind",
+  match: "Matching cards…",
   miss: "Watch the penalty",
   swap: "Swapping cards…",
   king: "Discarding the King…",
@@ -341,7 +341,7 @@ function Lesson({
           aria-atomic="true"
         >
           <strong key={message}>
-            {showPrompt && done && index !== 4 && <Check aria-hidden />}
+            {showPrompt && done && index !== 4 && index !== 10 && <Check aria-hidden />}
             {message} {timerText && <b>{timerText}</b>}
           </strong>
           {showPrompt && (hint || cue.hint) && (

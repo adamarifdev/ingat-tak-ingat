@@ -147,11 +147,13 @@ function Guide() {
         face up on the pile.
       </p>
       </div>, <div key="matches"><h3>Match by rank</h3>
+      <p>Before drawing, select one or more of your cards that match the top of the main pile. Tap Match to discard them and end your turn. No powers activate. If any is wrong, discard all selected cards and take two hidden penalty cards.</p>
+      </div>, <div key="drawn-matches"><h3>Match after drawing</h3>
       <p>
         Select one or more slots with the same rank as your draw. Suits and
         colours don’t matter. If even one is wrong, discard the whole selection
         and the drawn card, then take two hidden penalty cards. Refill the failed slots first, then add new slots.
-        Your last selection goes on top of the pile.
+        Your last selection goes on top of the pile in either type of match.
       </p>
       </div>, <div key="powers"><h3>Use a power</h3>
       <p>

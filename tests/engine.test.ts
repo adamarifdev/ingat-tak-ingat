@@ -379,3 +379,39 @@ test("table backs follow seat owners across viewers without exposing faces or th
   assert.equal(view(r,"a",9000).players[0].back, undefined);
   assert.equal(view(r,"a",9000).players[1].back, "classic");
 });
+
+test("direct matching uses the existing pile rank and discards only selected cards in order",()=>{
+ const r=game();r.pile=["QC"];r.players[0].cards=["QH","4D","QS","2S"];
+ const stock=r.stock.length;
+ move(r,{kind:"match",slots:[2,0]});
+ assert.deepEqual(r.pile,["QC","QS","QH"]);assert.equal(r.stock.length,stock);
+ assert.deepEqual(r.players[0].cards,[null,"4D",null,"2S"]);assert.equal(r.players[0].turns,1);assert.equal(r.turn,1);
+ assert.equal(r.held,null);assert.equal(r.last?.kind,"match");assert.equal(r.last?.direct,true);assert.equal(r.players[0].hits,1);
+ assert.deepEqual(r.last?.publicCards,["QS","QH"]);
+});
+test("mixed direct match discards every selected card and deals just two unknown penalties",()=>{
+ const r=game();r.pile=["QC"];r.players[0].cards=["QH","KD","QS","2S"];
+ r.stock=["3H","4S","5C"];
+ move(r,{kind:"match",slots:[2,0,1]});
+ assert.deepEqual(r.pile,["QC","QS","QH","KD"]);
+ assert.deepEqual(r.players[0].cards,["5C","4S",null,"2S"]);
+ assert.equal(r.players[0].misses,1);assert.equal(r.players[0].turns,1);assert.equal(r.turn,1);
+ assert.deepEqual(r.last?.penaltySlots,[0,1]);assert.deepEqual(r.last?.publicCards,["QS","QH","KD"]);
+ const b=view(r,"b",1001);assert.deepEqual(b.players[0].cards,["?","?",null,"?"]);
+ assert.ok(!JSON.stringify(b.events).includes("5C"));assert.ok(!JSON.stringify(b.events).includes("4S"));
+});
+test("direct match is unavailable on empty piles, out of turn, in bonus King draws and with invalid slots",()=>{
+ const r=game();
+ assert.throws(()=>move(r,{kind:"match",slots:[0]}));
+ r.pile=["7H"];r.players[0].cards=["7D",null,"8H","2S"];
+ for(const slots of [[],[0,0],[1],[9],[-1]]){const before=JSON.stringify(r);assert.throws(()=>move(r,{kind:"match",slots}));assert.equal(JSON.stringify(r),before);}
+ assert.throws(()=>move(r,{kind:"match",slots:[0]},"b"));
+ r.last={kind:"king",actor:"a"};assert.throws(()=>move(r,{kind:"match",slots:[0]}));
+ r.last=null;move(r,{kind:"match",slots:[0]});assert.equal(r.phase,"draw");assert.equal(r.turn,1);assert.equal(r.last?.powerRank,undefined);
+});
+test("direct matches support Jokers, empty-hand wins, and penalties with an exhausted deck",()=>{
+ const r=game();r.pile=["X1"];r.players[0].cards=[null,"X2",null,null];
+ move(r,{kind:"match",slots:[1]});assert.equal(r.phase,"results");assert.equal(r.outcome[0].score,-2);
+ const m=game();m.pile=["QC"];m.players[0].cards=["KD","3S",null,null];m.stock=["AS"];
+ move(m,{kind:"match",slots:[0]});assert.equal(m.phase,"results");assert.deepEqual(m.last?.penaltySlots,[0]);assert.equal(m.players[0].cards[0],"AS");assert.equal(m.pile.at(-1),"KD");
+});

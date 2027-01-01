@@ -49,6 +49,10 @@ test("each lesson is playable through the real engine and never creates an onlin
     if (i === 7) assert.equal(r.players[0].cards[0], "9C");
     if (i === 8) assert.equal(r.players[0].turns, 1);
     if (i === 9) {
+      assert.equal(r.players[0].hits,1);assert.deepEqual(r.pile,["QC","QH","QS"]);assert.equal(r.players[0].turns,1);
+    }
+    if(i===10){assert.equal(r.players[0].misses,1);assert.deepEqual(r.pile,["QC","QH","KD"]);assert.deepEqual(r.last?.penaltySlots,[0,1]);}
+    if (i === 11) {
       r = tutorialFinalTurn(r, 2000);
       r = tutorialFinalTurn(r, 3000);
       assert.equal(r.phase, "results");
@@ -199,16 +203,30 @@ test("a King from Main has no bonus, but the hidden King keeps the turn", () => 
 });
 
 test("the scoring cue waits for the last opponent discard", () => {
-  const r = tutorialRoom(me, 9, 1000);
+  const r = tutorialRoom(me, 11, 1000);
   assert.ok(r.players.every((p) => p.turns === 5));
   act(r, me.id, { kind: "knock" }, 1100);
   const held = tutorialFinalTurn(r, 1200);
   for (const room of [r, held])
-    assert.equal(guidance(9, 1, room, { own: [] }, 1200).target, "watch");
+    assert.equal(guidance(11, 1, room, { own: [] }, 1200).target, "watch");
   const end = tutorialFinalTurn(held, 1300);
   assert.deepEqual(
     end.outcome.map((x) => x.score),
     [2, 29],
   );
-  assert.equal(guidance(9, 1, end, { own: [] }, 1300).target, "done");
+  assert.equal(guidance(11, 1, end, { own: [] }, 1300).target, "done");
+});
+
+test("direct match tutorial guides both the correct match and mixed-rank penalty without a draw",()=>{
+ for(const i of [9,10]){
+   const r=tutorialRoom(me,i,1000),selected:number[]=[];
+   for(const slot of lessons[i].goals[0].move.slots!){
+     const cue=guidance(i,0,r,{own:selected},1000);
+     assert.equal(cue.target,"own");assert.ok(slotAllowed(cue,selected,slot));selected.push(slot);
+   }
+   assert.equal(guidance(i,0,r,{own:selected},1000).button,"Match");
+   assert.equal(tutorialMoveAllowed(i,0,{kind:"draw",source:"stock"}),false);
+   act(r,me.id,{kind:"match",slots:selected},1001);
+   assert.equal(guidance(i,1,r,{own:[]},1001).target,"done");
+ }
 });

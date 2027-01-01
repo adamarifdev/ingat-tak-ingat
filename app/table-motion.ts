@@ -14,7 +14,7 @@ export function eventLabel(e: TableEvent, players: Board["players"], id: string)
     case "draw": return "";
     case "discard": return who + " discarded" + (card ? " " + face(card) : " a card");
     case "replace": return who + " replaced card " + ((e.slots?.[0] ?? 0) + 1);
-    case "match": return who + " matched " + ((e.slots?.length || 0) + 1) + " cards!";
+    case "match": {const count=(e.slots?.length||0)+(e.direct?0:1);return who+" matched "+count+(count===1?" card!":" cards!");}
     case "miss": return who + " failed the match · +" + (e.penaltySlots?.length ?? 2) + " penalty cards";
     case "swap": return who + " used a Jack · swapped with " + (e.target === id ? "you" : target);
     case "peek": return who + " used " + (e.powerRank === "8" ? "an 8" : "a " + (e.powerRank || "power")) + " · private peek";

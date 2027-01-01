@@ -95,6 +95,24 @@ export const lessons: Lesson[] = [
     goals: [draw, power, draw, discard],
   },
   {
+    success: "Two Queens matched!",
+    note: "No draw needed. Matching the main pile ends your turn.",
+    cards: ["QH","3D","QS","2S"],
+    rival,
+    draws: [],
+    pile: "QC",
+    goals: [{move:{kind:"match",slots:[0,2]}}],
+  },
+  {
+    success: "Wrong match = 2 penalty cards",
+    note: "Both selected cards stay discarded. The new cards are hidden.",
+    cards: ["QH","KD","6H","2S"],
+    rival,
+    draws: ["AS","2D"],
+    pile: "QC",
+    goals: [{move:{kind:"match",slots:[0,1]}}],
+  },
+  {
     success: "You win!",
     note: "Add up your cards. The lowest score wins.",
     cards: ["AH", "QD", "X1", "2S"],
@@ -192,7 +210,17 @@ export function guidance(
       ? pick("Choose 1 more card")
       : press("Press Ready", "Ready");
   }
-  if (i === 9)
+  if(i===9){
+    if(!own.length)return pick("Tap the first Queen","Match the Queen on the main pile without drawing.",0);
+    if(own.length===1)return pick("Tap the other Queen","It’s in slot 3.",2);
+    return press("Tap Match","Match","Both Queens go to the main pile.");
+  }
+  if(i===10){
+    if(!own.length)return pick("Tap the Queen","Let’s practise a mixed-rank mistake.",0);
+    if(own.length===1)return pick("Tap the King on purpose","It does not match the Queen.",1);
+    return press("Try a wrong match","Match","Both cards go to the pile; you get 2 penalty cards.");
+  }
+  if (lesson.knock)
     return press("Tap Knock", "Knock", "By default, knock after 5 turns each.");
   if (r.phase === "draw") {
     if (i === 2)
