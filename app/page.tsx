@@ -832,7 +832,7 @@ export default function Page() {
         ) : page === "Player profile" || page === "Achievements" ? (
           panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
         ) : page === "Collection" ? (
-          panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard?.id===user?profileCard.badges:[]} published={profileCard?.id===user&&!!profileCard.appearanceSaved&&JSON.stringify(profileCard.appearance)===JSON.stringify(cosmetics)} change={v=>void send({kind:"saveAppearance",...v})}/>)
+          panel(<Customize selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard&&profileCard.id===user?profileCard.badges:[]} published={!!profileCard&&profileCard.id===user&&!!profileCard.appearanceSaved&&profileCard.appearance.back===cosmetics.back&&profileCard.appearance.theme===cosmetics.theme&&profileCard.appearance.title===cosmetics.title} change={v=>void send({kind:"saveAppearance",...v})}/>)
         ) : page === "Settings" ? (
           panel(
             <>

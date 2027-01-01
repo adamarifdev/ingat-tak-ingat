@@ -13,8 +13,8 @@ function TitleArt({name}:{name:string}){return <span className="collectionTitleA
 export function Customize({selected,progress,change,loaded,pending,name,badges,published}:{selected:Cosmetics;progress:Progress;change:(value:Cosmetics)=>void;loaded:boolean;pending:boolean;name:string;badges:string[];published:boolean}) {
  const [category,setCategory]=useState<Category>("back"),[filter,setFilter]=useState<Filter>("All"),[preview,setPreview]=useState("");
  const badgeMode=category==="badges";
- const items:readonly CosmeticItem[]=badgeMode?[]:lists[category];
- const equipped=badgeMode?"":selected[category];
+ const items:readonly CosmeticItem[]=category==="badges"?[]:lists[category];
+ const equipped=category==="badges"?"":selected[category];
  const owned=(i:CosmeticItem)=>isOwned(i,progress);
  const filtered=items.filter(i=>filter==="All"||filter==="Owned"&&owned(i)||filter==="Locked"&&!owned(i)||filter==="Equipped"&&i.id===equipped);
  const focus=filtered.find(i=>i.id===preview)||filtered.find(i=>i.id===equipped)||filtered[0];
