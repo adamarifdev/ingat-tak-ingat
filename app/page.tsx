@@ -31,6 +31,8 @@ import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import {AvatarEditor} from "./avatar-editor";
 import {Leaderboard} from "./leaderboard";
+import {JoinParty} from "./join-party";
+import "./join-party.css";
 import "./leaderboard.css";
 import {rankingCategories as categories,type RankingCategory} from "../lib/leaderboard";
 import { TitleMark } from "./insignia";
@@ -1125,31 +1127,7 @@ export default function Page() {
             </>,
           )
         ) : page === "Join party" && !bots ? (
-          panel(
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send({ kind: "join", code });
-              }}
-            >
-              <label>
-                Four-digit party code
-                <input
-                  className="pin"
-                  autoFocus
-                  inputMode="numeric"
-                  value={code}
-                  placeholder="0000"
-                  onChange={(e) =>
-                    setCode(e.target.value.replace(/\D/g, "").slice(0, 4))
-                  }
-                />
-              </label>
-              <button className="btn" disabled={pending || code.length !== 4}>
-                Join party
-              </button>
-            </form>,
-          )
+          <JoinParty code={code} pending={pending} message={msg} onCode={value=>{if(value.length>code.length)feedback(false,buzz);setCode(value);setMsg("");}} join={()=>void send({kind:"join",code})} back={()=>{setMsg("");setPage("");}}/>
         ) : page === "Global leaderboard" ? (
           <Leaderboard players={stats} user={user} category={sort} onCategory={setSort} back={()=>setPage("")} view={h=>viewProfile(h,"Global leaderboard")} refresh={()=>void send({kind:"stats"})} loading={pending}/>
         ) : page === "Game history" ? (
@@ -1212,7 +1190,7 @@ export default function Page() {
           {deferredUpdate ? <span>Update available · Restart after this match</span> : <button className="btn" disabled={pending || working || restarting} onClick={() => void restartGame()}>{restarting ? "Restarting…" : UPDATE_MESSAGE}</button>}
         </div>
       )}
-      {msg && (
+      {msg && page!=="Join party" && (
         <div role="status" className="toast" onClick={() => setMsg("")}>
           {msg}
         </div>

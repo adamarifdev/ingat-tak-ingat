@@ -1,0 +1,31 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {cleanPartyCode,pastedPartyCode,readyPartyCode} from "../lib/party-code";
+import {JoinParty} from "../app/join-party";
+import {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+test("party code entry preserves zeroes, supports deletion and bounded numeric input",()=>{
+ assert.equal(cleanPartyCode("01x2-3 4"),"0123");
+ assert.equal(cleanPartyCode("012"),"012");
+ assert.equal(cleanPartyCode(""),"");
+ assert.equal(pastedPartyCode(" 0 1-2 3 "),"0123");
+ for(const text of ["123","12345","call 1234","https://x.test/?join=0123",""])assert.equal(pastedPartyCode(text),null);
+ assert.equal(readyPartyCode("0000",false),true);
+ assert.equal(readyPartyCode("1234",true),false);
+ assert.equal(readyPartyCode("123",false),false);
+});
+test("four card slots share one accessible native input, paste, errors and join state",()=>{
+ const render=(code:string,pending=false,message="")=>renderToStaticMarkup(createElement(JoinParty,{code,pending,message,onCode:()=>{},join:()=>{},back:()=>{}}));
+ const empty=render("");
+ assert.equal((empty.match(/data-filled=/g)||[]).length,4);
+ assert.equal((empty.match(/<input /g)||[]).length,1);
+ assert.match(empty,/inputMode="numeric"|inputmode="numeric"/i);
+ assert.match(empty,/Paste code/);
+ assert.match(empty,/<button[^>]+type="submit"[^>]+disabled=""/);
+ const full=render("0123");
+ assert.equal((full.match(/data-filled="true"/g)||[]).length,4);
+ assert.match(full,/value="0123"/);
+ assert.doesNotMatch(full,/<button[^>]+type="submit"[^>]+disabled=""/);
+ assert.match(render("0123",true),/Joining…/);
+ assert.match(render("0123",false,"Party not found."),/Party not found\./);
+});

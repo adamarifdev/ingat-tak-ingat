@@ -1,0 +1,41 @@
+/* Join uses the same cream playing-card digits and open felt as Party Lobby. */
+.partySheet.joinParty{width:min(100%,420px);padding:12px 14px 0;background:none;display:flex;flex-direction:column;gap:clamp(24px,5dvh,40px);text-align:center;box-sizing:border-box}
+.joinPartyHeading{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+.joinPartyHeading h2{font:600 clamp(28px,8vw,38px)/1.06 Georgia,serif;letter-spacing:-.04em;margin:0;color:var(--cream)}
+.joinParty .joinBack{width:44px;height:44px;justify-content:center;color:var(--cream);border:0;background:none}
+.partySheet .joinPartyForm{display:grid;gap:clamp(16px,3.5dvh,28px);margin:0}
+.joinCodeSection{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.joinCodeLabel{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.16em;color:#efdab0;margin:0;line-height:1.15}
+.joinHelp{font-size:15px;font-weight:500;color:#c9d9ce;margin:0;line-height:1.3}
+.joinCodeField{position:relative;width:min(100%,350px);padding:12px 4px 9px;isolation:isolate;--digit:min(17vw,68px)}
+.joinCodeField .joinDigits{display:flex;justify-content:center;align-items:center;gap:.19em;font-size:var(--digit);line-height:1;pointer-events:none}
+.joinDigits>span{font-size:1em;flex:none;background:#fff9ea;transition:box-shadow .15s,background .15s;color:#293c32}
+.joinDigits>span b{font:inherit}
+.joinDigits>span:nth-child(even){color:#ac302f}
+.joinDigits>span[data-filled="false"] b{color:#a69f8b;font-weight:500;font-size:.7em}
+.joinDigits>span[data-filled="false"]{background:#f2e8d1}
+.joinDigits>span[data-active="true"]{background:#fffbed;box-shadow:0 0 0 2px #ebc978,0 0 0 5px #e4c47235,0 6px 9px #10281e66}
+.joinCodeField[data-error="true"] .joinDigits>span{box-shadow:0 0 0 1.5px #dca198,0 5px 8px #10281e55}
+.joinNativeCode{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0!important;padding:0!important;opacity:.01;color:transparent;caret-color:transparent;background:transparent;border:0;outline:0;box-shadow:none;font-size:16px;text-align:center;border-radius:8px;cursor:text;appearance:none;-webkit-appearance:none}
+.joinCodeField:focus-within{outline:none}
+.joinCodeField:has(.joinNativeCode:focus-visible){outline:1px solid #e9ca8540;outline-offset:3px;border-radius:8px}
+.joinParty .joinPaste{min-height:44px;padding:5px 14px;gap:7px;font-size:14px;font-weight:600;color:#e4d4ae;background:none;border:0}
+.joinParty .joinPaste:disabled{opacity:.4}
+.joinActions{display:grid;gap:9px}
+.joinParty .joinSubmit{width:100%;min-height:54px;padding:12px 16px;font-size:18px;display:flex;justify-content:center;gap:10px;background:linear-gradient(180deg,#ead097,#d5b879);color:#193329;border:0;border-radius:10px;box-shadow:0 3px 0 #927646,0 5px 12px #10281e55}
+.joinParty .joinSubmit:disabled{opacity:1;background:#19372e;color:#afc2b4;border:1px solid #d8e7d126;box-shadow:none}
+.joinParty .joinSubmit:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #927646}
+.joinStatus{min-height:2.6em;line-height:1.3;font-size:13px;color:#c8d6c9;text-align:center;overflow-wrap:anywhere}
+.joinStatus[data-error="true"]{color:#ffc6ba}
+.joinSpinner{animation:joinSpin .8s linear infinite}
+@keyframes joinSpin{to{transform:rotate(360deg)}}
+@media(max-width:360px){.partySheet.joinParty{padding-inline:4px}.joinCodeField{--digit:min(17vw,60px)}}
+@media(orientation:landscape) and (max-height:520px){.partySheet.joinParty{width:min(100%,690px);padding:2px 12px;gap:8px}.joinPartyHeading h2{font-size:25px}.joinParty .joinBack{height:36px}.partySheet .joinPartyForm{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:22px}.joinCodeSection{gap:4px}.joinCodeField{--digit:min(10vw,17dvh,65px);padding:7px 0}.joinHelp{font-size:13px}.joinParty .joinPaste{min-height:35px}.joinParty .joinSubmit{min-height:44px;font-size:16px}}
+html.keyboardEditing .partySheet.joinParty{gap:10px;padding-top:0}
+html.keyboardEditing .joinPartyHeading h2{font-size:25px}
+html.keyboardEditing .partySheet .joinPartyForm{gap:8px}
+html.keyboardEditing .joinCodeSection{gap:4px}
+html.keyboardEditing .joinCodeField{--digit:min(15vw,52px);padding:6px 0}
+html.keyboardEditing .joinParty .joinPaste{min-height:38px}
+html.keyboardEditing .joinParty .joinSubmit{min-height:44px;padding:8px}
+@media(prefers-reduced-motion:reduce){.joinDigits>span,.joinParty button{transition:none}.joinSpinner{animation:none}}
