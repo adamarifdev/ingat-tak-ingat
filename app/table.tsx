@@ -936,15 +936,6 @@ export function Table(props: Props) {
               </>
             ))}
         </div>
-        {b.log.length > 0 && (
-          <details className="fanHistory">
-            <summary>Activity history</summary>
-            <div className="fanHistoryBody"><h3>Table history</h3>
-            <Paged label="Table history" perPage={2} items={b.log.map((x, i) => (
-              <p key={i}>{x}</p>
-            ))}/></div>
-          </details>
-        )}
       </section>
       {receivedSwap&&<SwapStage key={"received:"+receivedSwap.eventId} me={receivedSwap.me} rival={receivedSwap.rival} target={receivedSwap.target} own={receivedSwap.own} choose={()=>{}} confirm={()=>{}} change={()=>{}} cancel={()=>{}} locked eventId={receivedSwap.eventId} done={motion.finishReceivedSwap} receiving/>}
       {!receivedSwap&&!receivedPeek&&showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>setOwn([i])} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}

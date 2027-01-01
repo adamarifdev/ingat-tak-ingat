@@ -300,3 +300,21 @@ test("knock countdown respects the slowest seat, custom rules and King bonus dra
   act(room, "a", { kind: "power" }, 8002);
   assert.doesNotMatch(render(room), /data-tutorial-action="knock"|Knock in 0/);
 });
+
+
+test("in-game activity history is not rendered; action feedback and game history navigation remain", async () => {
+  const room = start();
+  room.stock.push("3D");
+  act(room, "a", {kind:"draw", source:"stock"}, 8001);
+  act(room, "a", {kind:"discard"}, 8002);
+  assert.ok(view(room, "a", 8002).log.length > 0);
+  const html = render(room);
+  assert.doesNotMatch(html, /fanHistory|Activity history|Table history/);
+  assert.match(html, /actionSpace/);
+  const {readFile} = await import("node:fs/promises");
+  const css = await readFile(new URL("../app/style.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /fanHistory|"history history history"/);
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.ok(page.includes('{(room || page || !displayMe?.handle) && <>'));
+  for (const label of ["Game history", "How to play", "Settings"]) assert.ok(page.includes('{label:"'+label+'",Icon:'));
+});

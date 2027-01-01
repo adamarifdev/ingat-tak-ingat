@@ -872,20 +872,14 @@ export default function Page() {
             </button>
           )}
           {snap?.board.phase==="lobby" && <button className="round" aria-label="Invite friends" onClick={()=>open("Friends")}><Users/></button>}
-          <button
-            className="round"
-            aria-label="How to play"
-            onClick={() => open("How to play")}
-          >
-            <CircleHelp />
-          </button>
-          <button
-            className="round"
-            aria-label="Settings"
-            onClick={() => open("Settings")}
-          >
-            <Settings2 />
-          </button>
+          {(room || page || !displayMe?.handle) && <>
+            <button className="round" aria-label="How to play" onClick={() => open("How to play")}>
+              <CircleHelp />
+            </button>
+            <button className="round" aria-label="Settings" onClick={() => open("Settings")}>
+              <Settings2 />
+            </button>
+          </>}
         </div>
       </header>}
       <FitStage screenKey={page || (snap ? `party:${snap.room}:${snap.board.phase === "lobby" || snap.board.phase === "results" ? snap.board.phase : "playing"}` : session ? displayMe?.handle ? "home" : "profile" : ready ? "login" : "startup")}>
