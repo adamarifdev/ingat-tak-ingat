@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -12,4 +12,23 @@ test("audio only plays the newest unseen public event and ignores old events on 
 test("score animation finishes on exact authoritative values including negative scores",()=>{
  for(const n of [-2,-1,0,12,53]) {assert.equal(scoreAt(n,0),0===n?0:Math.trunc(n*0));assert.equal(scoreAt(n,1),n);assert.equal(scoreAt(n,2),n);}
  assert.equal(scoreAt(12,.5),10);
+});
+
+test("private card flip cues only on actual reveal and conceal, not selection or mount",()=>{
+ const board={gameId:"g",phase:"memory",actor:null as string|null,deadline:6000,memoryStart:1000,memoryPreview:["AH","KS",null,null],players:[{id:"a",chosen:true,until:6000,cards:["?","?","?","?"]},{id:"b",chosen:true,until:0,cards:["?","?","?","?"]}]};
+ const waiting=privateFlipState(board,"a",999);
+ const revealed=privateFlipState(board,"a",1000);
+ const hidden=privateFlipState(board,"a",6000);
+ assert.equal(waiting.visible,undefined);
+ assert.equal(revealed.visible,"memory");
+ assert.equal(privateFlipChanged(waiting,revealed),true);
+ assert.equal(privateFlipChanged(revealed,privateFlipState(board,"a",2000)),false);
+ assert.equal(privateFlipChanged(revealed,hidden),true);
+ assert.equal(privateFlipChanged(undefined,revealed),false);
+ assert.equal(privateFlipChanged(revealed,{game:"next",visible:undefined}),false);
+ const peek={...board,phase:"peek",actor:"a",players:[board.players[0],{...board.players[1],cards:["?","2H","?","?"]}]};
+ assert.equal(privateFlipState(peek,"a",4000).visible,"peek");
+ assert.equal(privateFlipState(peek,"b",4000).visible,undefined);
+ assert.equal(privateFlipState(peek,"a",6000).visible,undefined);
+ assert.equal(privateFlipState({...peek,phase:"results"},"a",4000).visible,undefined);
 });

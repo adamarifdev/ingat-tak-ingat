@@ -174,6 +174,9 @@ export function Settings({
         <section className="settingsAbout">
           <h3>About</h3>
           <InstallApp />
+          <a className="settingsRow" href="/sound-credits.txt" target="_blank" rel="noopener noreferrer">
+            <Volume2 /> Sound credits <ChevronRight />
+          </a>
           <div className="settingsRow">
             <Info /> Game version <small>{GAME_BUILD.slice(0, 8)}</small>
           </div>

@@ -24,6 +24,7 @@ import {
 } from "../lib/tutorial";
 import type { TutorialStatus } from "../lib/tutorial-status";
 import { eventSound, type GameSound } from "../lib/game-feedback";
+import { usePrivateFlipSound } from "./private-flip-audio";
 import { Card, PileStack, StockCard } from "./table";
 import { useTableMotion } from "./table-motion";
 import { useTableCamera } from "./table-camera";
@@ -114,6 +115,7 @@ function Lesson({
   const camera = useTableCamera(true, room.gameId);
   const snapshot = useMemo(() => tutorialSnapshot(room, now), [room, now]);
   const board = snapshot.board;
+  usePrivateFlipSound(board, me.id, now, soundEffect);
   // Keep the final discard on the felt until its flight lands.
   const motion = useTableMotion(
     board.phase === "results" ? { ...board, phase: "draw" } : board,
@@ -183,13 +185,7 @@ function Lesson({
         setRoom(tutorialTick(room, t));
         select(empty);
         setSettling(true);
-        soundEffect("flip");
-      } else if (
-        room.memoryStart &&
-        now < room.memoryStart &&
-        t >= room.memoryStart
-      )
-        soundEffect("flip");
+      }
     }, delay + 3);
     return () => clearTimeout(id);
   }, [room, timer, now, live]);
@@ -413,7 +409,6 @@ function Lesson({
                         tabIndex={active ? 0 : -1}
                         onClick={() =>
                           tap(active, () => {
-                            soundEffect("flip");
                             select({
                               ...selection,
                               own: [...selection.own, j],

@@ -15,3 +15,32 @@ export function scoreAt(score: number, progress: number) {
   const p = Math.max(0,Math.min(1,progress));
   return p === 1 ? score : Math.trunc(score * (1 - (1-p)**3));
 }
+
+// Only the viewer's already-authorized private faces can produce this cue.
+// Selection, public action logs, opponent peeks, results and reconnect mounts
+// are deliberately not flip triggers.
+type PrivateFlipBoard = {
+  gameId: string;
+  phase: string;
+  actor?: string | null;
+  deadline: number;
+  memoryStart?: number;
+  memoryPreview?: (string | null)[];
+  players: {id: string; chosen: boolean; until: number; cards: (string | null)[]}[];
+};
+export type PrivateFlipState = {game: string; visible: "memory" | "peek" | undefined};
+export function privateFlipState(board: PrivateFlipBoard, id: string, now: number): PrivateFlipState {
+  const result: PrivateFlipState = {game: board.gameId, visible: undefined};
+  const hasFace = (cards: (string | null)[]) => cards.some(c => !!c && c !== "?");
+  if (board.phase === "memory") {
+    const me = board.players.find(p => p.id === id);
+    if (me?.chosen && me.until > now &&
+        (board.memoryStart === undefined || (board.memoryStart > 0 && now >= board.memoryStart)) &&
+        hasFace(board.memoryStart === undefined ? me.cards : board.memoryPreview || [])) result.visible = "memory";
+  } else if (board.phase === "peek" && board.actor === id && now < board.deadline &&
+             board.players.some(p => hasFace(p.cards))) result.visible = "peek";
+  return result;
+}
+export function privateFlipChanged(previous: PrivateFlipState | undefined, current: PrivateFlipState): boolean {
+  return !!previous && previous.game === current.game && previous.visible !== current.visible;
+}

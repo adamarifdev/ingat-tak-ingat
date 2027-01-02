@@ -30,6 +30,7 @@ import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
 import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
+import { usePrivateFlipSound } from "./private-flip-audio";
 import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
 import {
   rank,
@@ -484,6 +485,7 @@ export function Table(props: Props) {
   const [powerSending,setPowerSending]=useState(false);
   const powerLock=useRef(false);
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
+  usePrivateFlipSound(b, id, now, props.soundEffect);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
     remember = b.phase === "memory",
@@ -642,7 +644,6 @@ export function Table(props: Props) {
   const chooseSelf =
     (remember && !me.chosen) || directMatch || (held && (!using || v !== "8"));
   function select(i: number) {
-    soundRef.current?.("flip");
     if (own.includes(i)) setOwn(own.filter((x) => x !== i));
     else if (using || pileReplacement) setOwn([i]);
     else if (!remember || own.length < 2) setOwn([...own, i]);
