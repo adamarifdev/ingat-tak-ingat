@@ -2354,7 +2354,10 @@ header .brand img {flex:none;}
 :root[data-theme]:not([data-theme="emerald"]) .testSizes button.selected {
   background:var(--gold);color:#182b23;
 }
-:root[data-theme]:not([data-theme="emerald"]) :is(.collection:not(.menuDetail),.collectionHeading,.collectionTools button[aria-pressed="true"],.itemState:not(:empty)) {
+/* Collection is an open menu, not a modal. Let the equipped felt show
+   through exactly as it does for The Original. Only the item indicator
+   needs an opaque surface; the active filter keeps its translucent fill. */
+:root[data-theme]:not([data-theme="emerald"]) .itemState:not(:empty) {
   background-color: var(--ui-surface, var(--felt-dark));
 }
 @media (orientation: portrait) {

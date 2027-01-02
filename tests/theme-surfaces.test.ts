@@ -48,3 +48,15 @@ test("only the signed-in home header hides the in-app brand icon",()=>{
  assert.match(page,/const homeHeader=!page&&!room&&!!displayMe\?\.handle;/);
  assert.match(page,/\{!homeHeader&&<img src="\/icon.svg"/);
 });
+
+test("Collection stays transparent across equipped themes, including heading and active filters",()=>{
+ const menus=readFileSync("app/menu-screens.css","utf8");
+ assert.doesNotMatch(css,/\.collection:not\(\.menuDetail\)/);
+ assert.doesNotMatch(css,/:root\[data-theme\][^{\n]*\.collectionHeading/);
+ assert.doesNotMatch(css,/:root\[data-theme\][^{\n]*\.collectionTools/);
+ assert.match(menus,/\.menuSubpage :is\(\.menuDetail\.panel,\.rankingScreen,\.recordScreen,\.collection\) \{[^}]*background: transparent;/);
+ assert.match(menus,/\.menuSubpage :is\(\.menuDetail \.heading,\.rankingHeader,\.recordHeader,\.collectionHeading\) \{[^}]*background: transparent;/);
+ assert.match(menus,/\.menuSubpage \.inspect \{background:transparent;/);
+ assert.match(menus,/\.menuSubpage \.collectionTools button\[aria-pressed="true"\] \{background:#d8e6d115;/);
+ assert.match(css,/:root\[data-theme\]:not\(\[data-theme="emerald"\]\) \.itemState:not\(:empty\) \{\s*background-color: var\(--ui-surface/);
+});
