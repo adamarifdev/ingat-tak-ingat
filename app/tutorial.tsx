@@ -195,9 +195,13 @@ function Lesson({
       () => {
         const t = time();
         motion.capture();
-        setRoom(tutorialFinalTurn(room, t));
+        const nextRoom = tutorialFinalTurn(room, t);
+        setRoom(nextRoom);
         setNow(t);
-        soundEffect(room.phase === "draw" ? "draw" : "discard");
+        if (nextRoom.last !== undefined && nextRoom.last?.id !== room.last?.id) {
+          const sound = eventSound(nextRoom.last.kind, nextRoom.last.source);
+          if (sound) soundEffect(sound);
+        }
       },
       room.phase === "draw" ? 1400 : 1100,
     );
@@ -275,7 +279,7 @@ function Lesson({
         copy.last?.kind !== "swap"
       )
         select(empty);
-      const sound = eventSound(copy.last?.kind);
+      const sound = eventSound(copy.last?.kind,copy.last?.source);
       if (sound && sound !== "match" && sound !== "miss") soundEffect(sound);
     } catch {
       lock.current = false;

@@ -7,7 +7,7 @@ test("audio only plays the newest unseen public event and ignores old events on 
  assert.equal(freshSound("b",events),undefined);
  assert.equal(freshSound("a",events),"match");
  assert.equal(eventSound("unknown"),undefined);
- for(const kind of ["draw","discard","replace","match","miss","swap","knock","peek","king"])assert.equal(eventSound(kind),kind);
+ for(const kind of ["discard","replace","match","miss","swap","knock","peek","king"])assert.equal(eventSound(kind),kind);
 });
 test("score animation finishes on exact authoritative values including negative scores",()=>{
  for(const n of [-2,-1,0,12,53]) {assert.equal(scoreAt(n,0),0===n?0:Math.trunc(n*0));assert.equal(scoreAt(n,1),n);assert.equal(scoreAt(n,2),n);}
@@ -31,4 +31,17 @@ test("private card flip cues only on actual reveal and conceal, not selection or
  assert.equal(privateFlipState(peek,"b",4000).visible,undefined);
  assert.equal(privateFlipState(peek,"a",6000).visible,undefined);
  assert.equal(privateFlipState({...peek,phase:"results"},"a",4000).visible,undefined);
+});
+
+test("draw sound is exclusive to confirmed hidden-stock draws",()=>{
+ assert.equal(eventSound("draw","stock"),"draw");
+ assert.equal(eventSound("draw","pile"),undefined);
+ assert.equal(eventSound("draw"),undefined);
+ const stock={id:"b",kind:"draw",source:"stock"};
+ const pile={id:"c",kind:"draw",source:"pile"};
+ assert.equal(freshSound("a",[stock]),"draw");
+ assert.equal(freshSound("b",[stock]),undefined);
+ assert.equal(freshSound(undefined,[stock]),undefined);
+ assert.equal(freshSound("b",[stock,pile]),undefined);
+ assert.equal(freshSound("c",[pile,{...stock,id:"d"}]),"draw");
 });
