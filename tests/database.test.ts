@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer","022_fix_unranked_profile_alias"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer","022_fix_unranked_profile_alias","023_unranked_bot_parties"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -469,5 +469,27 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.deepEqual((await db.query("select * from iti.ledger order by game,player")).rows,beforeTest);
   await as(tester);
   assert.deepEqual((await rpc("history",{offset:0})).history,[]);
+  // Bot participants never create real accounts or ranked ledger entries.
+  await db.exec("reset role;delete from iti.rooms where id='"+trainingParty.room+"';delete from iti.limits;delete from iti.budgets");
+  await as(b);
+  const botRoom=lobby({...B,ready:false});
+  botRoom.settings.games=1;
+  const party=await rpc("create",{body:botRoom,code:"0035",network:"bots"});
+  let bv=party.version;
+  const commitBot=async(action:string)=>{const x=await tableRpc("commit",{room:party.room,code:"0035",version:bv,action,body:botRoom});assert.equal(x.version,bv+1);bv=x.version;};
+  act(botRoom,b,{kind:"addBot",difficulty:"Expert"},100);
+  const bot=botRoom.players[1];
+  await commitBot("addBot");
+  act(botRoom,b,{kind:"start"},200);
+  for(const p of botRoom.players)act(botRoom,p.id,{kind:"remember",slots:[0,1]},300);
+  tick(botRoom,10000);botRoom.turn=0;botRoom.stock=["3D"];
+  await commitBot("start");
+  act(botRoom,b,{kind:"draw",source:"stock"},10001);await commitBot("draw");
+  act(botRoom,b,{kind:"discard"},10002);await commitBot("discard");
+  assert.equal(botRoom.phase,"results");
+  await db.exec("reset role");
+  assert.deepEqual((await db.query("select * from iti.ledger order by game,player")).rows,beforeTest);
+  assert.equal((await db.query("select * from iti.profiles where id=$1",[bot.id])).rows.length,0);
+  assert.equal((await db.query("select * from iti.seats where player=$1",[bot.id])).rows.length,0);
   await db.close();
 });

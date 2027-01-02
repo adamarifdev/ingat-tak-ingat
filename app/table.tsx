@@ -100,7 +100,7 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, f
 }) {
   const cards=visibleCardSlots(hiddenSlots(p.cards));
   const { columns, size } = slotGrid(cards.length, 1.34, .50);
-  const name = self ? "You" : p.name;
+  const name = self ? "You" : p.name+(p.bot?" · Bot":"");
   const showing=!!result && !!final && final.phase!=="waiting";
   const scored=showing && final.phase!=="flip";
   const winner=scored && final.phase!=="score" && result.place===1;
@@ -281,7 +281,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
             final={final} result={final?b.outcome.find(q=>q.id===p.id):undefined}
-            online={snap.live.includes(p.id)} active={!deal && !final && p.id === b.actor} knocked={!deal && !final && p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
+            online={!!p.bot||snap.live.includes(p.id)} active={!deal && !final && p.id === b.actor} knocked={!deal && !final && p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
             choose={final ? final.inspect?()=>setFocusedId(p.id):undefined : deal ? undefined : p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}

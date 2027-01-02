@@ -556,7 +556,7 @@ export default function Page() {
   }, [user]);
   const room = snap?.room;
   const [shownResults,setShownResults]=useState("");
-  const resultId=snap?.board.phase==="results" && !snap.board.players.some(p=>p.handle==="test") ? snap.board.gameId:undefined;
+  const resultId=snap?.board.phase==="results" && !snap.board.players.some(p=>p.handle==="test"||p.bot) ? snap.board.gameId:undefined;
   const rewardHead=rewards[0];
   useEffect(()=>{
     if(!user||!me||!resultId||shownResults!==resultId||!rewardHead||page||testing)return;
@@ -662,6 +662,17 @@ export default function Page() {
     const t = setTimeout(sync, Math.max(80, remaining + 100));
     return () => clearTimeout(t);
   }, [snap?.room, snap?.version, snap?.board.phase, snap?.board.deadline]);
+  // The server stores the randomized deadline. Other humans are delayed
+  // fallback drivers; the room revision prevents duplicate moves.
+  useEffect(()=>{
+    if(!snap?.board.botAt||!user)return;
+    const humans=snap.board.players.filter(p=>!p.bot);
+    const i=humans.findIndex(p=>p.id===user);
+    if(i<0)return;
+    const remaining=snap.board.botAt-(snap.now+Date.now()-snap.received);
+    const t=setTimeout(()=>{if(!document.hidden&&navigator.onLine)void sync();},Math.max(100,remaining+250+i*750));
+    return ()=>clearTimeout(t);
+  },[snap?.room,snap?.version,snap?.board.botAt,user]);
   async function authenticate(form: HTMLFormElement) {
     if (!db || working) return;
     const fields = new FormData(form);

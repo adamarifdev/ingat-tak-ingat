@@ -670,3 +670,9 @@ main:has(.partyLobby, .partySheet) header .round {
 .partyRoster .shelf .partySeat strong {
   line-height: 1.25;
 }
+
+.partyBotForm{display:flex;flex-direction:column;gap:.8rem;width:100%;max-width:28rem;margin:auto;}
+.partyBotForm label{display:grid;gap:.35rem;}
+.partyBotForm input,.partyBotForm select{width:100%;min-width:0;}
+.partyBotForm p,.partyBotForm small{color:var(--mint);font-size:.85rem;line-height:1.35;}
+.partyUnranked{color:var(--gold);font-size:.78rem;text-align:center;margin:.2rem 0;}

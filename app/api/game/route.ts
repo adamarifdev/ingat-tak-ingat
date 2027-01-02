@@ -3,12 +3,10 @@ import {validateAction} from "../../../lib/game-request";
 import { randomInt,createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import {
-  act,
   check,
   join,
   lobby,
   Rule,
-  tick,
   view,
   type Room,
 } from "../../../lib/engine";
@@ -17,6 +15,7 @@ import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild, outdate
 import { withPracticeAccess } from "../../../lib/practice-access";
 import { unchangedSync } from "../../../lib/sync-policy";
 import {BOARD_WIRE,boardMeta,packBoard} from "../../../lib/board-wire";
+import {advanceBot,scheduleBot,playWithBots,tickWithBots} from "../../../lib/party-bots";
 export const runtime = "nodejs";
 // The game database is in AWS ap-southeast-1 (Singapore).
 export const preferredRegion = "sin1";
@@ -165,7 +164,7 @@ export async function POST(req: Request) {
       const sameRoom=a.room===d.room;
       // Results are immutable for this game ID apart from readiness. Require a
       // matching roster/appearance tag and an explicit final snapshot cursor.
-      const delta=compact && sameRoom && board.phase==="results" &&
+      const delta=compact && sameRoom && board.phase==="results" && !board.players.some(p=>p.bot) &&
         req.headers.get("x-game-result")===board.gameId && req.headers.get("x-game-meta")===tag;
       const payload=delta ? {readyState:board.players.map(p=>p.ready)} : compact?{compactBoard:packBoard(board,tag,sameRoom?req.headers.get("x-game-meta"):null,sameRoom?req.headers.get("x-game-events"):null)}:{board};
       return respond({
@@ -173,7 +172,7 @@ export async function POST(req: Request) {
         version: d.version,
         room: d.room,
         code: d.code,
-        live: d.live || [],
+        live: [...(d.live || []),...board.players.filter(p=>p.bot).map(p=>p.id)],
         now,
         serverElapsed: now - requestStarted,
       });
@@ -218,7 +217,11 @@ export async function POST(req: Request) {
         now = Date.now();
       const wasResults=r.phase==="results";
       // Closing is intentional even if a memory/peek timer expired meanwhile.
-      const progressed = a.kind === "close" ? false : tick(r, now);
+      let progressed = a.kind === "close" ? false : tickWithBots(r, now);
+      if(a.kind==="sync"&&!progressed){
+        progressed=advanceBot(r,now,d.version+1);
+        if(!progressed)progressed=scheduleBot(r,now);
+      }
       // Existing live rounds keep accepting their old clients. At safe
       // boundaries, every seated client reports its actual loaded release.
       const buildChange = !matchInProgress(r.phase) || a.kind === "join"
@@ -232,7 +235,7 @@ export async function POST(req: Request) {
       if (a.kind === "join") join(r, profile(d.profile));
       else if (!progressed && a.kind === "sync") {
         if (!buildChange) {
-          if (unchangedSync(a, d)) return respond({ unchanged: true, room: d.room, version: d.version, live: d.live || [], now });
+          if (unchangedSync(a, d)) return respond({ unchanged: true, room: d.room, version: d.version, live: [...(d.live || []),...r.players.filter(p=>p.bot).map(p=>p.id)], now });
           return send(d);
         }
       } else if (a.kind === "roundReady") {
@@ -247,7 +250,7 @@ export async function POST(req: Request) {
         if (last && voter.ready===a.ready && !buildChange)
           return send(d);
         check(a.version>=last, "Your readiness changed. Try again.");
-        act(r,d.actor,a,now,d.version+1);
+        playWithBots(r,d.actor,a,now,d.version+1);
       } else if (!progressed) {
         // Different players may choose their two cards simultaneously. Never rebase a normal turn.
         const concurrentMemory =
@@ -258,8 +261,9 @@ export async function POST(req: Request) {
           (a.version === d.version || concurrentMemory) && a.room === d.room && a.gameId===r.gameId,
           "The table changed. Try again.",
         );
-        act(r, d.actor, a, now);
+        playWithBots(r,d.actor,a,now,d.version+1);
       }
+      scheduleBot(r,now);
       if(!wasResults && r.phase==="results") r.resultVersion=d.version+1;
       const next = await rpc("commit", {
         room: d.room,

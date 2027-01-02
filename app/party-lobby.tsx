@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ArrowLeft,
+  Bot,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -12,7 +13,7 @@ import {
   Share2,
   UserMinus,
 } from "lucide-react";
-import { defaults, type Play, type Settings } from "../lib/cards";
+import { defaults, botDifficulties, type BotDifficulty, type Play, type Settings } from "../lib/cards";
 import type { Snapshot } from "./page";
 import { Avatar } from "./avatar";
 import { CollectionPager } from "./collection-pager";
@@ -27,7 +28,7 @@ type Props = {
   notify: (message: string) => void;
   inviteFriends?: () => void;
 };
-type View = "lobby" | "rules" | "punishments" | "edit" | "seat";
+type View = "lobby" | "rules" | "punishments" | "edit" | "seat" | "vacant" | "bot";
 function amount(n: number, label: string) {
   return n + " " + label + (n === 1 ? "" : "s");
 }
@@ -247,6 +248,9 @@ export function PartyLobby({
   const [view, open] = useState<View>("lobby");
   const [who, select] = useState("");
   const [page, setPage] = useState(0);
+  const [difficulty,setDifficulty]=useState<BotDifficulty>("Medium");
+  const [botName,setBotName]=useState("");
+  const hasBots=players.some(p=>p.bot);
   const seat = players.find((p) => p.id === who);
   const waiting = players.filter((p) => p.id !== id && !p.ready);
   // Page by capacity so open seats stay accessible as people join or leave.
@@ -272,7 +276,7 @@ export function PartyLobby({
   if (view !== "lobby" && (view !== "seat" || seat)) {
     const editing = view === "edit" && host;
     const title =
-      view === "rules"
+      view === "vacant" ? "Add player" : view === "bot" ? (seat?.bot?"Edit bot":"Add bot") : view === "rules"
         ? "Table rules"
         : view === "seat"
           ? "Player"
@@ -294,7 +298,19 @@ export function PartyLobby({
             </button>
           )}
         </div>
-        {view === "rules" ? (
+        {view==="vacant" ? <div className="partyBotForm">
+          <button className="btn" onClick={()=>{open("lobby");if(inviteFriends)inviteFriends();else void share(true);}}>Invite a friend</button>
+          {host&&<button className="btn" onClick={()=>{select("");setBotName("");setDifficulty("Medium");open("bot");}}><Bot/> Add bot</button>}
+        </div> : view==="bot" ? <form className="partyBotForm" onSubmit={e=>{
+          e.preventDefault();if(!host||pending)return;
+          void send({kind:seat?.bot?"editBot":"addBot",...(seat?.bot?{other:seat.id}:{}),difficulty,name:botName.trim()}).then(()=>open("lobby"));
+        }}>
+          <label>Bot name<input maxLength={20} value={botName} placeholder="Automatic name" onChange={e=>setBotName(e.target.value)}/></label>
+          <label>Difficulty<select value={difficulty} onChange={e=>setDifficulty(e.target.value as BotDifficulty)}>{botDifficulties.map(d=><option key={d}>{d}</option>)}</select></label>
+          <p>{({Easy:"Occasionally forgets cards and makes mistakes.",Medium:"Balanced memory and strategy.",Hard:"Strong memory and calculated plays.",Expert:"Tracks observed cards and uses advanced strategy."})[difficulty]}</p>
+          <small>Bot games are unranked. No official wins or rewards.</small>
+          <button className="btn" disabled={pending||!host||(!seat?.bot&&players.length>=s.max)}>{seat?.bot?"Save bot":"Add bot"}</button>
+        </form> : view === "rules" ? (
           <Rules
             settings={s}
             players={players.length}
@@ -306,11 +322,11 @@ export function PartyLobby({
           <div className="partyPerson">
             <Avatar p={seat} />
             <strong>{seat.name}</strong>
-            <span>@{seat.handle}</span>
-            <span>{live.includes(seat.id) ? "Connected" : "Disconnected"}</span>
+            <span>{seat.bot?"Bot · "+seat.bot:"@"+seat.handle}</span>
+            <span>{seat.bot?"Ready":live.includes(seat.id) ? "Connected" : "Disconnected"}</span>
             {host && seat.id !== id && (
               <div>
-                <button
+                {seat.bot?<button disabled={pending} onClick={()=>{setDifficulty(seat.bot!);setBotName(seat.name);open("bot");}}><Pencil/> Edit bot</button>:<button
                   disabled={pending}
                   onClick={() => {
                     if (confirm("Make " + seat.name + " host?")) {
@@ -321,7 +337,7 @@ export function PartyLobby({
                 >
                   <Crown />
                   Make host
-                </button>
+                </button>}
                 <button
                   disabled={pending}
                   onClick={() => {
@@ -362,8 +378,8 @@ export function PartyLobby({
                 <button
                   className="partyVacant"
                   key={"open" + i}
-                  aria-label="Invite a friend"
-                  onClick={inviteFriends || (() => share(true))}
+                  aria-label={host?"Add player":"Invite a friend"}
+                  onClick={host?()=>open("vacant"):inviteFriends || (() => share(true))}
                 >
                   <span>
                     <Plus />
@@ -371,7 +387,7 @@ export function PartyLobby({
                 </button>
               );
             const owner = p.id === b.host;
-            const status = !live.includes(p.id)
+            const status = p.bot ? "Bot · "+p.bot : !live.includes(p.id)
               ? "Offline"
               : owner
                 ? "Host"
@@ -441,6 +457,7 @@ export function PartyLobby({
             </span>
           </h3>
         </div>
+        {hasBots&&<p className="partyUnranked">Unranked · Bots in party</p>}
         {count === 1 ? (
           renderSeats(0)
         ) : (
