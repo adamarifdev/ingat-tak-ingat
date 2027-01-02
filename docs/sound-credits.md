@@ -33,5 +33,10 @@ All approved audio originates from Freesound. No synthesized audio is bundled.
 | Game begins | [Bell Chime Alert](https://freesound.org/people/plasterbrain/sounds/419493/) | plasterbrain | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 7573-byte credited copy from [BurTheBear/HackHaven](https://github.com/BurTheBear/HackHaven), game/audio/freesound/source_chime.mp3 |
 
 Finish without winning has no dedicated sound by user choice.
+| Button tap | Menu Select Tick (existing clip) | el_boss | CC0 1.0 | No duplicate audio |
+| Party join | [Notification Sound 3](https://freesound.org/people/deadrobotmusic/sounds/750609/) | deadrobotmusic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 11633-byte credited copy from [usezoes/zoes](https://github.com/usezoes/zoes), packages/desktop/crates/pocket/assets/sounds/chime.mp3 |
+| Party leave | [Notification Sound 1](https://freesound.org/people/deadrobotmusic/sounds/750607/) | deadrobotmusic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 3559-byte credited copy from [kwpeters/monorail](https://github.com/kwpeters/monorail), apps/mille-bornes-web/src/sound/clips/ding.mp3 |
+| Party invite | [Notification Sound 2](https://freesound.org/people/deadrobotmusic/sounds/750608/) | deadrobotmusic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 12522-byte credited copy from [usezoes/zoes](https://github.com/usezoes/zoes), packages/desktop/crates/pocket/assets/sounds/ping.mp3 |
+| Friend request | [Message Notification 3](https://freesound.org/people/AnthonyRox/sounds/740422/) | AnthonyRox | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 72464-byte credited copy from [lirpa62/Con-Chzzk](https://github.com/lirpa62/Con-Chzzk), sounds/notification_1.wav |
 
 The reshuffle clip plays once during repeat-game animation, not the first game. The clips are bundled and decoded on device; no audio network requests occur during gameplay.

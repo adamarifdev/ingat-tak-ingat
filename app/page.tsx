@@ -57,7 +57,7 @@ import { newerRevision, sameMembers } from "../lib/sync-policy";
 import {wireHeaders,unpackBoard,type CompactBoard} from "../lib/board-wire";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
 import { gameSound, unlockAudio } from "./game-audio";
-import type { GameSound } from "../lib/game-feedback";
+import {lobbySounds,socialSounds,type GameSound} from "../lib/game-feedback";
 import {homePreviewKey,readHomePreview,type HomePreview} from "../lib/startup";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -140,7 +140,8 @@ export default function Page() {
     connectionRef.current = value;
     setConnection(value);
   }
-  const soundEffect = (kind: GameSound) => { if (sound) gameSound(kind); };
+  const soundEnabled=useRef(sound);soundEnabled.current=sound;
+  const soundEffect = (kind: GameSound) => { if (soundEnabled.current) gameSound(kind); };
   const [stats, setStats] = useState<Stat[]>([]),
     [sort, setSort] = useState<RankingCategory>("wins"),
     [past, setPast] = useState<Past[]>([]);
@@ -154,6 +155,7 @@ export default function Page() {
   const forceFullWire = useRef(false);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
+  const socialAudio=useRef<{user:string;data:Social}|undefined>(undefined);
   const [recoveryVerified, setRecoveryVerified] = useState<boolean>();
   const [profileDraft,setProfileDraft] = useState<string>();
   const [profileStatsLoaded,setProfileStatsLoaded] = useState(false);
@@ -312,6 +314,7 @@ export default function Page() {
         setActiveRoom(false);
         ref.current = undefined;
         setSnap(undefined);
+        socialAudio.current=undefined;
       } else if (event === "SIGNED_IN") history.replaceState(null, "", "/");
     });
     return () => sub.data.subscription.unsubscribe();
@@ -376,6 +379,7 @@ export default function Page() {
     return data;
   }
   function accept(d: Payload) {
+    const wasOnline=connectionRef.current==="online";
     if (d.board || d.unchanged || d.left) {connectionState("online");setStartupError(false);}
     if(d.board && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
     if (d.unchanged) {
@@ -404,6 +408,7 @@ export default function Page() {
     )
       return;
     const next = { ...d, received: Date.now() } as Snapshot;
+    if(wasOnline&&user)for(const cue of lobbySounds(ref.current,next,user))soundEffect(cue);
     ref.current = next;
     setSnap(next);
     setMembershipKnown(true);
@@ -495,6 +500,7 @@ export default function Page() {
         if (d.active) queued.current = true;
       }
       if (d.social) {
+        if(user){const prior=socialAudio.current;const cues=socialSounds(prior?.user===user?prior.data:undefined,d.social);socialAudio.current={user,data:d.social};for(const cue of cues)soundEffect(cue);}
         setSocial(d.social);
         if(a.kind==="social" && "op" in a && a.op==="invite")setMsg("Invitation sent.");
         if(a.kind==="social" && "op" in a && a.op==="request")setMsg("Friend request sent or already pending.");
@@ -527,7 +533,7 @@ export default function Page() {
         accept(d);
         setPage("");
         sessionStorage.removeItem("invite");
-        feedback(!d.board && sound, buzz);
+        feedback(false, buzz);
       }
     } catch (e) {
       if(a.kind==="home")setStartupError(true);
@@ -810,7 +816,7 @@ export default function Page() {
           </section>
   );
   return (
-    <main className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":menuSubpage?(page==="Collection"?"showCollection menuSubpage":"menuSubpage"):undefined}>
+    <main onClickCapture={e=>{if(!soundEnabled.current||testing||tutoring||matchInProgress(snap?.board.phase))return;const target=e.target;if(target instanceof Element&&target.closest("button:enabled:not([aria-disabled=true])")&&!target.closest("[inert]"))soundEffect("tap");}} className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":menuSubpage?(page==="Collection"?"showCollection menuSubpage":"menuSubpage"):undefined}>
       <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>

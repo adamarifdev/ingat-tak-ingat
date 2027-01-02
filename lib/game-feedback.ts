@@ -1,4 +1,5 @@
-export type GameSound = "punishment" | "memoryTick" | "gameStart" | "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+import type {Social} from "./social";
+export type GameSound = "partyJoin" | "partyLeave" | "partyInvite" | "friendRequest" | "punishment" | "memoryTick" | "gameStart" | "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;
@@ -86,4 +87,22 @@ export function memoryAudioCue(previous:MemoryAudioState|undefined,current:Memor
 export function resultCelebration(outcome:{id:string;place:number;punished?:boolean}[],id:string):GameSound|undefined {
  const me=outcome.find(q=>q.id===id);
  return me?.place===1?"win":me?.punished?"punishment":undefined;
+}
+
+// Only compare actual lobby membership, never connection presence or a new room.
+export function lobbySounds(previous:{room:string;board:{phase:string;players:{id:string}[]}}|undefined,current:{room:string;board:{phase:string;players:{id:string}[]}},id:string):GameSound[] {
+ if(!previous||previous.room!==current.room||previous.board.phase!=="lobby"||current.board.phase!=="lobby")return [];
+ const old=new Set(previous.board.players.map(p=>p.id)), next=new Set(current.board.players.map(p=>p.id));
+ const cues:GameSound[]=[];
+ if([...next].some(p=>p!==id&&!old.has(p)))cues.push("partyJoin");
+ if([...old].some(p=>p!==id&&!next.has(p)))cues.push("partyLeave");
+ return cues;
+}
+export function socialSounds(previous:Social|undefined,current:Social):GameSound[] {
+ if(!previous)return [];
+ const oldInvites=new Set(previous.invites.map(i=>i.room)),oldRequests=new Set(previous.friends.filter(f=>f.status==="incoming").map(f=>f.id));
+ const cues:GameSound[]=[];
+ if(current.invites.some(i=>!oldInvites.has(i.room)))cues.push("partyInvite");
+ if(current.friends.some(f=>f.status==="incoming"&&!oldRequests.has(f.id)))cues.push("friendRequest");
+ return cues;
 }

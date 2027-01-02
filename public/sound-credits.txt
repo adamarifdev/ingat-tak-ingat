@@ -128,4 +128,26 @@ https://freesound.org/people/plasterbrain/sounds/419493/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Credited copy (7573 bytes): BurTheBear/HackHaven/game/audio/freesound/source_chime.mp3; playback gain adjusted. Credited MP3 conversion or preview.
 
+Button tap reuses Menu Select Tick, credited above.
+
+Notification Sound 3 by deadrobotmusic
+https://freesound.org/people/deadrobotmusic/sounds/750609/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (11633 bytes): usezoes/zoes/packages/desktop/crates/pocket/assets/sounds/chime.mp3; playback gain adjusted.
+
+Notification Sound 1 by deadrobotmusic
+https://freesound.org/people/deadrobotmusic/sounds/750607/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (3559 bytes): kwpeters/monorail/apps/mille-bornes-web/src/sound/clips/ding.mp3; playback gain adjusted.
+
+Notification Sound 2 by deadrobotmusic
+https://freesound.org/people/deadrobotmusic/sounds/750608/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (12522 bytes): usezoes/zoes/packages/desktop/crates/pocket/assets/sounds/ping.mp3; playback gain adjusted.
+
+Message Notification 3 by AnthonyRox
+https://freesound.org/people/AnthonyRox/sounds/740422/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (72464 bytes): lirpa62/Con-Chzzk/sounds/notification_1.wav; playback gain adjusted.
+
 No endorsement by the creators is implied.

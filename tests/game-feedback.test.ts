@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS,memoryAudioState,memoryAudioCue,resultCelebration} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS,memoryAudioState,memoryAudioCue,resultCelebration,lobbySounds,socialSounds} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -91,4 +91,17 @@ test("local memory ticking and game start only sound on live countdown transitio
 test("win and punishment are local; other finishes stay silent",()=>{
  const outcome=[{id:"a",place:1},{id:"b",place:1},{id:"c",place:2},{id:"d",place:3,punished:true}];
  assert.equal(resultCelebration(outcome,"a"),"win");assert.equal(resultCelebration(outcome,"b"),"win");assert.equal(resultCelebration(outcome,"c"),undefined);assert.equal(resultCelebration(outcome,"d"),"punishment");
+});
+
+test("lobby audio follows membership rather than presence or rejoining a room",()=>{
+ const b={room:"one",board:{phase:"lobby",players:[{id:"me"},{id:"a"}]}};
+ const c={...b,board:{...b.board,players:[{id:"me"},{id:"a"},{id:"b"}]}};
+ assert.deepEqual(lobbySounds(undefined,b,"me"),[]);assert.deepEqual(lobbySounds(b,b,"me"),[]);
+ assert.deepEqual(lobbySounds(b,c,"me"),["partyJoin"]);assert.deepEqual(lobbySounds(c,b,"me"),["partyLeave"]);
+ assert.deepEqual(lobbySounds(b,{...c,room:"two"},"me"),[]);assert.deepEqual(lobbySounds(b,{...c,board:{...c.board,phase:"draw"}},"me"),[]);
+});
+test("social audio only announces new incoming items after the first load",()=>{
+ const empty={friends:[],invites:[]};
+ const incoming={friends:[{id:"a",handle:"a",name:"A",status:"incoming" as const,activity:"unknown" as const}],invites:[{room:"r",code:"1234",name:"A",handle:"a"}]};
+ assert.deepEqual(socialSounds(undefined,incoming),[]);assert.deepEqual(socialSounds(empty,incoming),["partyInvite","friendRequest"]);assert.deepEqual(socialSounds(incoming,incoming),[]);assert.deepEqual(socialSounds(incoming,empty),[]);
 });
