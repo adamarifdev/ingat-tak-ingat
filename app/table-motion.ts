@@ -5,7 +5,7 @@ import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
 import {matchOutcomeSound,type GameSound} from "../lib/game-feedback";
 import {receivedSwapPresentation,receivedPeekPresentation,isReceivedEight,type ReceivedSwap,type ReceivedPeek} from "../lib/power-presentation";
-import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, postLandingPauseMs, type MotionPoint } from "../lib/card-motion";
+import { motionFlights, handFallback, flightTransform, flightPath, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, postLandingPauseMs, type MotionPoint } from "../lib/card-motion";
 
 export function eventLabel(e: TableEvent, players: Board["players"], id: string, view: "hand" | "table" = "hand") {
   const self = e.actor === id;
@@ -106,10 +106,11 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  const emphasis=prominent?{minWidth:Math.min(76,window.innerHeight*.20),arc}:undefined;
  const frames:Keyframe[]=[{transform:flightTransform(from,to,0,emphasis),opacity:1,offset:0}];
  if(pre)frames.push({transform:flightTransform(from,to,0),opacity:1,offset:pre/total});
- const start=frames[frames.length-1];
- start.easing="cubic-bezier(.45,0,.72,.65)";
- frames.push({transform:flightTransform(from,to,.5,emphasis),opacity:1,offset:(pre+duration*.5)/total,easing:"cubic-bezier(.28,.35,.55,1)"});
- frames.push({transform:flightTransform(from,to,1),opacity:1,offset:(pre+duration)/total});
+ // Sample the entire physical route; acceleration is encoded in progress
+ // instead of separately easing two straight segments at the midpoint.
+ for(const point of flightPath(from,to,emphasis).slice(1)){
+   frames.push({transform:point.transform,opacity:1,offset:(pre+duration*point.time)/total});
+ }
  if(total>pre+duration)frames.push({transform:flightTransform(from,to,1),opacity:1,offset:1});
  // The base opacity hides delayed flights until departure. Forward fill
  // preserves the exact last frame until the real destination is restored.
@@ -160,7 +161,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    // During a camera transition, defer new events to the settled view.
    if(view==="opening"||view==="closing"){stop();setBusy(false);previous.current=new Map();return;}
    // Don't interrupt a visible movement just because the next snapshot arrived.
-   if(active.current.length&&pending.length&&!freshGame&&!changedMode)return;
+   if(active.current.length&&!freshGame&&!changedMode&&!document.hidden&&enabled)return;
 
    const root=scene.current;
    const finalPublic=sharedPresentation&&b.phase==="results"&&pending.length>0;

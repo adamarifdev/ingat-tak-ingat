@@ -101,3 +101,13 @@ export function pileDepth(count:number){
  const n=Math.max(0,count-1);
  return n/(n+20);
 }
+
+// A smooth, monotonic acceleration/deceleration curve with zero velocity at
+// either endpoint. Sampling the curved route avoids a visible midpoint kink.
+export function flightProgress(t:number){
+ const p=Math.max(0,Math.min(1,t));
+ return p*p*(3-2*p);
+}
+export function flightPath(from:MotionPoint,to:MotionPoint,emphasis?:{minWidth:number;arc?:number}){
+ return Array.from({length:9},(_,i)=>({time:i/8,transform:flightTransform(from,to,flightProgress(i/8),emphasis)}));
+}

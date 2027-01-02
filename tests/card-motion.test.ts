@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {motionFlights,handFallback,flightTransform,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent,postLandingPauseMs,HAND_LANDING_PAUSE_MS,REPLACEMENT_FACE_HOLD_MS} from "../lib/card-motion";
+import {motionFlights,handFallback,flightTransform,flightProgress,flightPath,publicTableAction,waitingPublicMotion,needsPublicTable,nextMotionEvent,postLandingPauseMs,HAND_LANDING_PAUSE_MS,REPLACEMENT_FACE_HOLD_MS} from "../lib/card-motion";
 test("stock draw goes directly to the draw slot and reveals only its authorized face",()=>{
  const [draw]=motionFlights({kind:"draw",actor:"a",source:"stock"},"3D",true);
  assert.deepEqual([draw.from,draw.to,draw.card,draw.reveal],["stock","held","?","3D"]);
@@ -151,4 +151,17 @@ test("private replacement stays face-up for 1.5 seconds after landing, flips, th
  assert.equal(motionFlights(e,null,false,"3D")[1].revealDelay,0);
  assert.equal(motionFlights(e,null,false,"?",true)[1].revealDelay,0);
  assert.equal(postLandingPauseMs(e,"b","hand",1680),0);
+});
+
+test("flight path accelerates and settles continuously, including opposed swap lanes",()=>{
+ const a={x:10,y:20,width:40,height:56,angle:-8},b={x:210,y:80,width:60,height:84,angle:5};
+ const path=flightPath(a,b,{minWidth:70,arc:1});
+ assert.equal(path.length,9);
+ assert.equal(path[0].transform,flightTransform(a,b,0));
+ assert.equal(path.at(-1)!.transform,flightTransform(a,b,1));
+ assert.equal(flightProgress(0),0);assert.equal(flightProgress(1),1);
+ assert.ok(flightProgress(.125)<.125);
+ assert.ok(flightProgress(.875)>.875);
+ for(let i=1;i<path.length;i++)assert.ok(path[i].time>path[i-1].time);
+ assert.ok(path.every(p=>!p.transform.includes("NaN")));
 });

@@ -48,7 +48,7 @@ import { FitStage } from "./viewport";
 import { QuickGuide } from "./quick-guide";
 import "./quick-guide.css";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
-import { newerRevision, sameMembers } from "../lib/sync-policy";
+import { newerRevision, sameMembers, syncCursor, recoveryDelay, resumeNeeded } from "../lib/sync-policy";
 import {wireHeaders,applyReadyState,unpackBoard,type CompactBoard} from "../lib/board-wire";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
 import { gameSound, unlockAudio } from "./game-audio";
@@ -149,6 +149,7 @@ export default function Page() {
   const wantedRevision = useRef<{ room: string; version: number } | undefined>(undefined);
   const lastRoomActivity = useRef(0);
   const forceFullWire = useRef(false);
+  const recoveryFailures=useRef(0);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
   const socialAudio=useRef<{user:string;data:Social}|undefined>(undefined);
@@ -386,7 +387,7 @@ export default function Page() {
   }
   function accept(d: Payload) {
     const wasOnline=connectionRef.current==="online";
-    if (d.board || d.unchanged || d.left) {connectionState("online");setStartupError(false);}
+    if (d.board || d.unchanged || d.left) {recoveryFailures.current=0;connectionState("online");setStartupError(false);}
     if(d.board && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
     if (d.unchanged) {
       const current = ref.current;
@@ -441,7 +442,7 @@ export default function Page() {
     // An in-flight sync covers all notifications received before it starts.
     wantedRevision.current = undefined;
     try {
-      const d = await request("sync", { room, version: current?.version });
+      const d = await request("sync", syncCursor(current,forceFullWire.current));
       if (ref.current?.room === room && !busy.current) accept(d);
       else if (busy.current && d.room && typeof d.version === "number" && newerRevision(ref.current?.version, d.version)) {
         const wanted = wantedRevision.current as { room: string; version: number } | undefined;
@@ -451,6 +452,7 @@ export default function Page() {
     } catch {
       connectionState(navigator.onLine ? "recovering" : "offline");
       if(!ref.current)setStartupError(true);
+      recoveryFailures.current++;
       // Do not create a tight retry loop if the connection is down.
       wantedRevision.current = undefined;
       queued.current = false;
@@ -621,24 +623,31 @@ export default function Page() {
       )
       .subscribe((s) => {
         connected = s === "SUBSCRIBED";
-        if (connected && !document.hidden) void sync();
+        if (connected && !document.hidden && navigator.onLine && !busy.current && !syncing.current && resumeNeeded(connectionRef.current,lastRoomActivity.current,Date.now())) void sync();
       });
     const timer = setInterval(() => {
       if (document.hidden || !navigator.onLine) return;
       const now = Date.now();
       if (now - Math.max(lastHeartbeat, lastRoomActivity.current) < (connected ? 20000 : 10000)) return;
+      // An outstanding read or move already covers this routine heartbeat.
+      if(busy.current||syncing.current||connectionRef.current==="recovering")return;
       lastHeartbeat = now;
       void sync();
     }, 5000);
+    let wasHidden=document.hidden;
     const resume = () => {
-      if (!document.hidden && navigator.onLine) {
-        // Check the current server revision before allowing another move.
+      if(document.hidden){wasHidden=true;return;}
+      if (navigator.onLine) {
+        const returning=wasHidden;wasHidden=false;
+        if(!returning&&!resumeNeeded(connectionRef.current,lastRoomActivity.current,Date.now()))return;
         connectionState("recovering");
         lastHeartbeat = Date.now();
-        if (!syncing.current || busy.current) void sync();
+        // A simultaneous visibility/pageshow/online batch shares the same read.
+        if (!syncing.current && !busy.current) void sync();
+        else if(busy.current)queued.current=true;
       }
     };
-    const offline = () => connectionState("offline");
+    const offline = () => {recoveryFailures.current=0;connectionState("offline");};
     window.addEventListener("offline", offline);
     window.addEventListener("online", resume);
     window.addEventListener("pageshow", resume);
@@ -652,6 +661,26 @@ export default function Page() {
       document.removeEventListener("visibilitychange", resume);
     };
   }, [room]);
+  // Recover even when no Realtime notification arrives. Never replay a
+  // mutation: reconcile the server's current board first. Pause while hidden.
+  useEffect(()=>{
+    if(!room||connection!=="recovering")return;
+    let stopped=false;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const schedule=()=>{
+      if(stopped||document.hidden||!navigator.onLine||connectionRef.current!=="recovering")return;
+      clearTimeout(timer);
+      timer=setTimeout(async()=>{
+        if(stopped||document.hidden||!navigator.onLine||connectionRef.current!=="recovering")return;
+        if(!busy.current&&!syncing.current)await sync();
+        if(!stopped&&connectionRef.current==="recovering")schedule();
+      },recoveryDelay(recoveryFailures.current));
+    };
+    const wake=()=>{clearTimeout(timer);schedule();};
+    schedule();
+    document.addEventListener("visibilitychange",wake);
+    return()=>{stopped=true;clearTimeout(timer);document.removeEventListener("visibilitychange",wake);};
+  },[room,connection]);
   useEffect(() => {
     if (!snap) return;
     // A personal memory reveal expires locally. Only a server phase deadline
@@ -659,7 +688,7 @@ export default function Page() {
     const deadline = ["memory", "peek"].includes(snap.board.phase) ? snap.board.deadline : 0;
     if (!deadline) return;
     const remaining = deadline - (snap.now + Date.now() - snap.received);
-    const t = setTimeout(sync, Math.max(80, remaining + 100));
+    const t = setTimeout(()=>{if(!document.hidden&&navigator.onLine)void sync();}, Math.max(80, remaining + 100));
     return () => clearTimeout(t);
   }, [snap?.room, snap?.version, snap?.board.phase, snap?.board.deadline]);
   // The server stores the randomized deadline. Other humans are delayed
