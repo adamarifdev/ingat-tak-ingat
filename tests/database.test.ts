@@ -38,7 +38,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer","022_fix_unranked_profile_alias","023_unranked_bot_parties","024_in_game_reactions","025_activity_records"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer","022_fix_unranked_profile_alias","023_unranked_bot_parties","024_in_game_reactions","025_activity_records","026_friend_last_online"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -538,5 +538,22 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec("reset role");
   activityRow=(await db.query<{session_ms:number;play_ms:number}>("select session_ms,play_ms from iti.activity where player=$1",[b])).rows[0];
   assert.equal(Number(activityRow.session_ms),0);assert.equal(Number(activityRow.play_ms),0);
+  // Accepted friends can see last observed activity; pending requests cannot.
+  await db.query("insert into iti.friendships(low,high,sender,accepted) values(least($1::uuid,$2::uuid),greatest($1::uuid,$2::uuid),$1,true) on conflict(low,high) do update set accepted=true",[a,b]);
+  await db.query("update iti.activity set seen=clock_timestamp()-interval '2 hours' where player=$1",[b]);
+  await db.query("update iti.social_seen set seen=clock_timestamp()-interval '3 hours' where player=$1",[b]);
+  await as(a);
+  let friend=(await social("list")).friends.find((f:any)=>f.id===b);
+  assert.ok(friend.lastOnlineAt>0);assert.ok(Date.now()-friend.lastOnlineAt>=7199000);
+  assert.ok(Date.now()-friend.lastOnlineAt<7210000);assert.notEqual(friend.online,true);
+  await assert.rejects(db.exec("select * from iti.activity"),/permission denied/);
+  await db.exec("reset role");
+  await db.query("update iti.activity set seen=clock_timestamp() where player=$1",[b]);
+  await as(a);friend=(await social("list")).friends.find((f:any)=>f.id===b);
+  assert.equal(friend.online,true);assert.ok(Date.now()-friend.lastOnlineAt<10000);
+  await db.exec("reset role");
+  await db.query("update iti.friendships set accepted=false where low=least($1::uuid,$2::uuid) and high=greatest($1::uuid,$2::uuid)",[a,b]);
+  await as(a);friend=(await social("list")).friends.find((f:any)=>f.id===b);
+  assert.equal(friend.lastOnlineAt,undefined);assert.equal(friend.online,undefined);
   await db.close();
 });

@@ -3,11 +3,11 @@ import {useState} from "react";
 import {UserPlus,RefreshCw,Check,X,Send,Users,UserMinus,Inbox,Mail,AtSign} from "lucide-react";
 import {Paged} from "./viewport";
 import {Avatar} from "./avatar";
-import type {Social,Friend} from "../lib/social";
+import {lastOnlineLabel,type Social,type Friend} from "../lib/social";
 import {timePlayed} from "../lib/activity";
 
 type Props={social:Social;pending:boolean;lobby:boolean;inRoom:boolean;action:(move:{kind:string;[key:string]:unknown})=>Promise<void>;viewProfile:(handle:string)=>void};
-const activityLabels:Record<Friend["activity"],string>={"in party":"In party","recently active":"Recently active",away:"Away",unknown:"Unknown"};
+const presence=(f:Friend):Friend["activity"]=>f.activity==="in party"?"in party":f.online?"recently active":"away";
 function FriendAvatar({name,avatar,activity}:{name:string;avatar?:string;activity?:Friend["activity"]}){
  return <span className="friendAvatarWrap"><Avatar p={{name,avatar:avatar||""}} className="friendAvatar"/>{activity&&<span className="friendPresence" data-activity={activity} aria-hidden="true"/>}</span>;
 }
@@ -22,8 +22,8 @@ export function Friends({social,pending,lobby,inRoom,action,viewProfile}:Props) 
  const normalized=handle.trim().toLowerCase().replace(/^@/,"");
  const items=section==="friends"?friends.map(f=><div className="friendLine" key={f.id}>
   <button type="button" className="friendIdentity" onClick={()=>viewProfile(f.handle)} aria-label={"View profile of "+f.name}>
-   <FriendAvatar name={f.name} avatar={f.avatar} activity={f.activity}/>
-   <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.activity}>{f.online?(f.playing?"Playing · ":"Online · ")+timePlayed(f.sessionSeconds??0):activityLabels[f.activity]}</span></span>
+   <FriendAvatar name={f.name} avatar={f.avatar} activity={presence(f)}/>
+   <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={presence(f)}>{f.online?(f.playing?"Playing · ":"Online · ")+timePlayed(f.sessionSeconds??0):f.activity==="in party"?"In party":lastOnlineLabel(f.lastOnlineAt)}</span></span>
   </button>
   <div className="friendActions">
    {lobby&&<button type="button" className="friendPrimary" disabled={pending||f.activity==="in party"} onClick={()=>void action({kind:"social",op:"invite",handle:f.handle})}><Send size={14}/>Invite</button>}
