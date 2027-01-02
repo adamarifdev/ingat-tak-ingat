@@ -316,7 +316,8 @@ test("in-game activity history is not rendered; action feedback and game history
   assert.doesNotMatch(css, /fanHistory|"history history history"/);
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.ok(page.includes('{(room || page || !displayMe?.handle) && <>'));
-  for (const label of ["Game history", "How to play", "Settings"]) assert.ok(page.includes('{label:"'+label+'",Icon:'));
+  const home = await readFile(new URL("../app/home.tsx", import.meta.url), "utf8");
+  for (const label of ["Game history", "How to play", "Settings"]) assert.ok(home.includes('"'+label+'"'));
 });
 
 

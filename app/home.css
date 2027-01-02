@@ -1,0 +1,153 @@
+/* The felt, title face, button colours and suits come from the game. */
+main.homeScreen {
+  --gutter: clamp(12px, 4.6vw, 36px);
+  padding: calc(max(18px, env(safe-area-inset-top)) + 5px)
+    max(var(--gutter), env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.homeScreen > footer { height: 24px; }
+.homeScreen > footer svg { fill: currentColor; stroke: none; }
+.homeScreen > footer i { display: flex; }
+.homeScreen > header { max-width: 960px; gap: 0; }
+.homeProfile {
+  min-height: 48px;
+  gap: 10px;
+  text-align: left;
+  line-height: 1.2;
+}
+.homeProfile .avatar { width: 42px; height: 42px; flex: none; }
+.homeIdentity {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  font-size: 14px;
+}
+.homeIdentity strong { font-weight: 650; font-size: clamp(14px, 4.2vw, 16px); letter-spacing: -.02em; }
+
+/* Size from the space between the profile and suits, including after rotation. */
+.homeScreen .fitStage { container-type: size; }
+.homeScreen .fitContent { padding: 5px 0; }
+.welcome.homeMenu {
+  --gap: clamp(7px, 1.4cqh, 12px);
+  width: min(100%, 450px);
+  gap: clamp(14px, 3.6cqh, 30px);
+  padding: 0;
+}
+.homePlay, .homeBrowse { width: 100%; min-width: 0; }
+.homePlay .cat {
+  width: min(70%, 41cqh, 310px);
+  margin: 0 auto clamp(6px, 1.3cqh, 9px);
+  animation: none;
+}
+.homePlay h1 { font-size: clamp(33px, min(11.4vw, 7.8cqh), 54px); }
+.homeActions, .homeBrowse nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.homeActions { margin-top: clamp(12px, 4.2cqh, 34px); }
+.homeActions .btn {
+  min-height: clamp(46px, 8.4cqh, 62px);
+  padding: 0 4px;
+  gap: .38em;
+  font-size: clamp(14px, 4.25vw, 19px);
+}
+.homeActions .homePractice { grid-column: 1 / -1; }
+.homeActions .homePractice:not(:only-child) {
+  color: var(--gold);
+  background: transparent;
+  box-shadow: none;
+  min-height: 44px;
+  font-size: 15px;
+}
+.homeBrowse nav button {
+  justify-content: flex-start;
+  min-height: clamp(44px, 7.9cqh, 60px);
+  gap: clamp(7px, 2.6vw, 13px);
+  padding: 0 4% 0 8%;
+  background: color-mix(in srgb, var(--felt-dark) 62%, transparent);
+  border-radius: 9px;
+  color: var(--cream);
+  font-size: clamp(13px, 4vw, 18px);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.homeMenu button svg { width: 1.25em; height: 1.25em; flex: none; }
+.homeBrowse nav svg { stroke-width: 1.8; color: var(--gold); }
+.homeUnread {
+  margin-left: auto;
+  margin-right: 3%;
+  padding: 3px 5px;
+  min-width: 18px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  background: var(--gold);
+  color: var(--deep);
+}
+.homeSettings {
+  min-height: 44px;
+  padding: 0 16px;
+  margin: clamp(6px, 2cqh, 18px) auto 0;
+  gap: 8px;
+  color: color-mix(in srgb, var(--cream) 85%, transparent);
+  font-size: 15px;
+  font-weight: 550;
+}
+.homeScreen :is(.homeProfile, .homeMenu button) {
+  transition: transform 145ms ease-out, opacity 145ms ease-out;
+  outline-offset: 2px;
+}
+.homeScreen button:not(:disabled):hover { transform: none; filter: none; }
+@media (hover: hover) {
+  .homeScreen .homeBrowse nav button:hover { background: color-mix(in srgb, var(--felt-dark) 85%, transparent); }
+  .homeScreen :is(.homeSettings, .homeProfile, .homeActions .btn):enabled:hover { opacity: .88; }
+}
+.homeScreen button:not(:disabled):active { transform: scale(.975); opacity: .84; }
+@media (prefers-reduced-motion: reduce) {
+  .homeScreen :is(.homeProfile, .homeMenu button) { transition: none; }
+  .homeScreen button:not(:disabled):active { transform: none; }
+}
+
+@media (max-width: 355px) {
+  .homeProfile { gap: 7px; }
+  .homeProfile .avatar { width: 36px; height: 36px; }
+}
+
+@media (orientation: portrait) and (max-height: 620px) {
+  .homePlay .cat { width: min(66%, 35cqh); }
+  .homeActions { margin-top: 12px; }
+  .welcome.homeMenu { gap: 14px; }
+  .homeSettings { margin-top: 5px; }
+}
+
+/* Keep every target reachable on a short screen without flattening the logo. */
+@media (orientation: landscape) and (max-height: 720px) {
+  main.homeScreen:not(:has(.game)) {
+    --gutter: 14px;
+    padding-block: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
+  }
+  main.homeScreen > footer { display: flex; line-height: 1; }
+  .homeProfile { min-height: 44px; }
+  .homeProfile .avatar { width: 36px; height: 36px; }
+  .welcome.homeMenu {
+    --gap: clamp(6px, 1.1cqw, 11px);
+    width: min(100%, 960px);
+    display: grid;
+    grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+    gap: min(4cqw, 40px);
+  }
+  .homePlay .cat { width: min(70cqh, 290px); }
+  .homePlay:has(.homePractice:not(:only-child)) .cat { width: min(46cqh, 265px); }
+  .homePlay h1 { font-size: clamp(26px, min(5.3cqw, 11cqh), 50px); }
+  .homeActions { margin-top: clamp(6px, 4cqh, 24px); }
+  .homeActions .btn, .homeBrowse nav button {
+    font-size: clamp(12px, 2.1cqw, 18px);
+    min-height: clamp(44px, 17.5cqh, 60px);
+  }
+  .homeBrowse nav button { gap: .55em; padding-left: 6%; }
+  .homeSettings { margin-top: var(--gap); }
+}

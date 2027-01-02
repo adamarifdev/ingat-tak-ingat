@@ -5,22 +5,16 @@ import { RecoveryForm } from "./recovery-form";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   CircleHelp,
-  FlaskConical,
   Settings2,
-  LogOut,
-  History,
-  Trophy,
-  Medal,
-  Plus,
-  KeyRound,
   ArrowLeft,
   ArrowRight,
-  UserRound,
   BookOpen,
+  Club,
+  Heart,
   Spade,
+  Diamond,
   Eye,
   EyeOff,
-  Palette,
   Users,
 } from "lucide-react";
 import type { Board } from "../lib/engine";
@@ -40,7 +34,8 @@ import "./join-party.css";
 import "./leaderboard.css";
 import "./menu-screens.css";
 import {type RankingCategory} from "../lib/leaderboard";
-import { TitleMark } from "./insignia";
+import { HomeMenu, HomeProfile } from "./home";
+import "./home.css";
 import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
 import { PlayerProfile } from "./player-card";
@@ -48,7 +43,7 @@ import { AchievementGallery } from "./achievement-gallery";
 import "./achievement-gallery.css";
 import type {PlayerCard} from "../lib/player-card";
 import { emptySocial, type Social } from "../lib/social";
-import { defaultCosmetics, validCosmetics, playerTitles, type Cosmetics, type Progress } from "../lib/cosmetics";
+import { defaultCosmetics, validCosmetics, type Cosmetics, type Progress } from "../lib/cosmetics";
 import { FitStage } from "./viewport";
 import { QuickGuide } from "./quick-guide";
 import "./quick-guide.css";
@@ -779,69 +774,15 @@ export default function Page() {
   const mine = stats.find((x) => x.id === user);
   const friendNotifications = social.invites.length + social.friends.filter(f=>f.status==="incoming").length;
   const homeMenu=(waiting=false)=> (
-    <section className={"welcome menu"+(waiting?" startupPreview":"")} inert={waiting} aria-busy={waiting}>
-            <img src="/mascot-vintage-6f6bed43.webp" width={520} height={330} className="cat mascotArt" alt="" />
-            <h1>
-              Ingat <em>Tak</em> Ingat
-            </h1>
-            <div className={"actions"+(onlineTest?" testMultiplayerActions":"")}>
-              {bots && (
-                <button className="btn practiceLink" disabled={pending || restarting} onClick={() => open("Private test")}>
-                  <FlaskConical /> Private Test
-                </button>
-              )}
-              {(!bots || onlineTest) && <>
-              <button
-                className="btn"
-                disabled={pending}
-                onClick={() => send({ kind: "create" })}
-              >
-                <Plus />
-                Create party
-              </button>
-              <button className="btn light" onClick={() => open("Join party")}>
-                <KeyRound />
-                Join party
-              </button>
-              </>}
-            </div>
-            <div className="localTitle"><TitleMark compact item={playerTitles.find(t=>t.id===cosmetics.title)||playerTitles[0]}/></div>
-            <nav className="links featuredMenu" aria-label="Game menu">
-              {[
-                {label:"Leaderboard",page:"Global leaderboard",subtitle:"Climb the rankings",Icon:Trophy},
-                {label:"Achievements",page:"Achievements",subtitle:"Collect your badges",Icon:Medal},
-              ].map(({label,page,subtitle,Icon})=>(
-                <button type="button" key={page} className="featureTile" onClick={()=>open(page)}>
-                  <Icon aria-hidden="true"/>
-                  <span className="featureCopy"><strong>{label}</strong><small>{subtitle}</small></span>
-                </button>
-              ))}
-              {[
-                {label:"Game history",Icon:History},
-                {label:"My profile",Icon:UserRound},
-                {label:"Friends",Icon:Users},
-                {label:"Collection",Icon:Palette},
-                {label:"How to play",Icon:BookOpen},
-                {label:"Settings",Icon:Settings2},
-              ].filter(({label})=>!bots || (label!=="Friends" && label!=="Game history")).map(({label,Icon})=>(
-                <button type="button" key={label} className="standardTile" onClick={()=>open(label)}
-                  aria-label={label==="Friends" && friendNotifications ? "Friends, "+friendNotifications+" new requests or invitations" : undefined}>
-                  <span className="menuTileIcon"><Icon aria-hidden="true"/>{label==="Friends" && friendNotifications>0 && <span className="menuUnread" aria-hidden="true">{friendNotifications>99?"99+":friendNotifications}</span>}</span>
-                  <span>{label}</span>
-                </button>
-              ))}
-            </nav>
-            <button className="ghost" onClick={logout}>
-              <LogOut />
-              Sign out
-            </button>
-          </section>
+    <HomeMenu waiting={waiting} mode={!bots ? "regular" : onlineTest ? "unranked" : "private"}
+      pending={pending} restarting={restarting} notifications={friendNotifications}
+      open={open} create={() => void send({ kind: "create" })} />
   );
   const homeHeader=!page&&!room&&!!displayMe?.handle;
   return (
     <>
     <div key={cosmetics.theme} id="nativeStatusEdge" className="statusEdge" aria-hidden="true" />
-    <main onClickCapture={e=>{if(!soundEnabled.current||testing||tutoring||matchInProgress(snap?.board.phase))return;const target=e.target;if(target instanceof Element&&target.closest("button:enabled:not([aria-disabled=true])")&&!target.closest("[inert]"))soundEffect("tap");}} className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":menuSubpage?(page==="Collection"?"showCollection menuSubpage":"menuSubpage"):undefined}>
+    <main onClickCapture={e=>{if(!soundEnabled.current||testing||tutoring||matchInProgress(snap?.board.phase))return;const target=e.target;if(target instanceof Element&&target.closest("button:enabled:not([aria-disabled=true])")&&!target.closest("[inert]"))soundEffect("tap");}} className={homeHeader?"homeScreen":page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":menuSubpage?(page==="Collection"?"showCollection menuSubpage":"menuSubpage"):undefined}>
       <div className="decor" aria-hidden>
         <i>♠</i>
         <i>♦</i>
@@ -854,7 +795,9 @@ export default function Page() {
           {!page && snap?.board.phase==="lobby" && <h2>Party lobby</h2>}
         </div>
         <div className="row">
-          {displayMe?.handle && !room && (
+          {homeHeader ? (
+            <HomeProfile player={displayMe} title={cosmetics.title} open={open} />
+          ) : displayMe?.handle && !room && (
             <button className="ghost" onClick={() => open("My profile")}>
               <Avatar p={displayMe} />@{displayMe.handle}
             </button>
@@ -1041,8 +984,13 @@ export default function Page() {
          selected={cosmetics} close={()=>setRewards(old=>old.slice(1))}
          equip={v=>void send({kind:"saveAppearance",reward:rewards[0],...v})}/>}
       {!room && !page && (
-        <footer>
-          <span />♣ <i>♥</i> <Spade fill="currentColor" /> <i>♦</i>
+        <footer aria-hidden="true">
+          <span />
+          {homeHeader ? (
+            <><Club /><i><Heart /></i><Spade /><i><Diamond /></i></>
+          ) : (
+            <>♣ <i>♥</i> <Spade fill="currentColor" /> <i>♦</i></>
+          )}
           <span />
         </footer>
       )}

@@ -8,8 +8,12 @@ const page=readFileSync("app/page.tsx","utf8");
 const table=readFileSync("app/table.tsx","utf8");
 test("all equipped themes have felt tokens and alternate UI surfaces derive from them",()=>{
  for(const {id} of tableThemes)assert.ok((css+materials).includes('[data-theme="'+id+'"]'),id);
+ // The default :root rule must not override the equipped Velvet Room palette.
+ assert.ok(css.lastIndexOf('[data-theme="plum"]{--felt-light:') > css.indexOf('--felt-light:#315c45'));
  assert.match(css,/:root\[data-theme\]:not\(\[data-theme="emerald"\]\)\s*\{\s*--ui-surface: color-mix\(in srgb, var\(--felt-dark\)/);
- for(const selector of [".menu .links.featuredMenu button",".menu .links.featuredMenu .featureTile",".powerHand",".swapStage"])assert.ok(css.includes(':root[data-theme]:not([data-theme="emerald"]) '+selector));
+ const home=readFileSync("app/home.css","utf8");
+ assert.match(home,/\.homeBrowse nav button\s*\{[^}]*background: color-mix\(in srgb, var\(--felt-dark\) \d+%, transparent\)/);
+ for(const selector of [".powerHand",".swapStage"])assert.ok(css.includes(':root[data-theme]:not([data-theme="emerald"]) '+selector));
 });
 test("native chrome and the portrait felt begin with exactly the same theme colour",()=>{
  assert.doesNotMatch(css,/:root:not\(\[data-theme="emerald"\]\)\[data-theme\] \.decor/);

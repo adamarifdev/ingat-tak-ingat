@@ -78,8 +78,6 @@ header,
 .brand,
 button,
 .line,
-.actions,
-.links,
 .controls,
 footer,
 .center {
@@ -297,35 +295,6 @@ p {
 }
 .guide strong {
   min-width: 38px;
-}
-.menu .cat {
-  width: min(340px, 60vw, 34vh);
-}
-.menu h1 {
-  font-size: clamp(36px, 7vw, 76px);
-}
-.actions {
-  margin: 36px 0 24px;
-  gap: 15px;
-}
-.links {
-  flex-wrap: wrap;
-  max-width: 460px;
-  justify-content: center;
-  margin: 6px auto 20px;
-}
-.links button {
-  width: 46%;
-  background: #072f2880;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  flex-direction: column;
-  padding: 14px;
-  font-size: 15px;
-}
-.links svg {
-  color: var(--gold);
-  font-size: 21px;
 }
 .btn.light {
   background: var(--cream);
@@ -722,16 +691,6 @@ details {
   .cat {
     width: 96vw;
   }
-  .actions {
-    width: 100%;
-    gap: 10px;
-  }
-  .actions .btn {
-    padding: 14px 10px;
-    font-size: 16px;
-    gap: 6px;
-    flex: 1;
-  }
   .lobby .line {
     font-size: 14px;
     gap: 6px;
@@ -1046,8 +1005,8 @@ main > header { margin: 0 auto; }
   main:not(:has(.game)) header .brand img { width: 32px; height: 32px; }
   main:not(:has(.game)) header .round { width: 32px; height: 32px; }
   main:not(:has(.game)) footer { display: none; }
-  .welcome:has(.account) .cat, .menu .cat { width: min(24vh, 120px); }
-  .welcome:has(.account) h1, .menu h1 { font-size: clamp(28px, 8vh, 44px); }
+  .welcome:has(.account) .cat { width: min(24vh, 120px); }
+  .welcome:has(.account) h1 { font-size: clamp(28px, 8vh, 44px); }
   .game .opponents .card { font-size: clamp(24px, min(5vw, 8dvh), 44px); }
   .game .opponents .pager .round, .game .myhand .pager .round { width: 28px; height: 28px; }
   .game .myhand .card { font-size: min(10vw, 18dvh, 105px); }
@@ -1188,17 +1147,8 @@ main > header { margin: 0 auto; }
 .flyingCard.flyingBack { background-color:#cc473e; background-image:linear-gradient(45deg,transparent 46%,#ffa79480 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#ffa79480 46% 54%,transparent 54%); background-size:.17em .17em; }
 .flyingCard.flyingBack b { display:grid; place-items:center; border:2px solid #fff1cb; background:#c53633; color:#fff1cb; width:44%; aspect-ratio:1; font:normal .24em Georgia; }
 
-/* Keep the home screen inside the portrait safe area after leaving the table. */
-.menu .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; width: min(100%, 460px); gap: 10px; }
-.menu .links button { width: 100%; min-width: 0; min-height: 88px; justify-content: center; }
 @media (orientation: portrait) and (max-width: 600px) {
   main { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  .menu { width: 100%; padding-bottom: 0; }
-  .menu .cat { width: min(290px, 60vw, 29dvh); }
-  .menu h1 { font-size: clamp(32px, 10vw, 52px); }
-  .menu .actions { margin: 22px 0 16px; }
-  .menu .links { margin: 4px auto 12px; }
-  .menu .links button { padding: 10px 8px; }
 }
 
 /* Fanned hand: landscape-first, compact player HUD and no extra assets. */
@@ -1462,31 +1412,8 @@ main > header { margin: 0 auto; }
   }
   .powerSlots .vacant { outline-width: .018em; outline-offset: -.02em; }
 }
-.menu .practiceLink, .testTools {
+.testTools {
   border: 1px solid #ffcb5666; gap: .38em; white-space: nowrap;
-}
-.menu .actions .practiceLink { min-width: min(70vw, 260px); }
-@media (orientation: landscape) and (max-height: 520px) {
-  .menu:has(.practiceLink) { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 3vw; }
-  .menu:has(.practiceLink) > * { grid-column: 1; }
-  .menu:has(.practiceLink) .cat { width: min(21dvh, 100px); margin: auto; }
-  .menu:has(.practiceLink) .actions { margin: 12px auto 18px; gap: 9px; }
-  .menu:has(.practiceLink) .actions .btn { font-size: 15px; padding: 13px; }
-  .menu:has(.practiceLink) .links { grid-column: 2; grid-row: 1 / 5; max-width: 330px; }
-  .menu:has(.practiceLink) .links button { min-height: 80px; gap: 5px; font-size: 14px; }
-  .menu:has(.practiceLink) .ghost { grid-column: 2; grid-row: 5; }
-  .menu .practiceLink { margin: 0 auto; }
-}
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .menu:has(.practiceLink) { grid-template-columns: 48% 48%; column-gap: 3%; }
-  .menu:has(.practiceLink) .actions { display: grid; margin: 9px 0; gap: 9px; }
-  .menu:has(.practiceLink) .actions .btn { padding: 7px 11px; font-size: 14px; }
-  .menu:has(.practiceLink) .links { gap: 5px; }
-  .menu:has(.practiceLink) .links button { padding: 5px 2px; font-size: clamp(10px, 2.25vw, 14px); min-height: 64px; }
-  .menu:has(.practiceLink) h1 { font-size: 5vw; }
-  .menu:has(.practiceLink) .cat { width: 13dvh; }
-  .menu:has(.practiceLink) .ghost { padding: 4px; }
-  .menu .practiceLink { font-size: 14px; }
 }
 
 /* Keep the two draw piles in the lower-right of the personal hand view.
@@ -1553,7 +1480,6 @@ main > header { margin: 0 auto; }
 .overviewSlot:not(.vacant) { background:repeating-linear-gradient(45deg,var(--back-line,#ffca972b) 0 .055em,transparent .055em .16em),var(--back-base,#bb3934); }
 [data-theme="emerald"] {--felt-light:#259b68;--felt-mid:#0d704d;--felt-dark:#024331;}
 [data-theme="ocean"] {--felt-light:#347fa4;--felt-mid:#164f75;--felt-dark:#0a304e;}
-[data-theme="plum"] {--felt-light:#9b527c;--felt-mid:#663354;--felt-dark:#351c36;}
 [data-theme="noir"] {--felt-light:#5d626d;--felt-mid:#303640;--felt-dark:#181c25;}
 /* All themes use the shared safe-area-aware felt background below. */
 .overviewSurface::before {background:repeating-linear-gradient(48deg,#002c1f0a 0 1px,transparent 1px 3px),repeating-linear-gradient(-48deg,#fffbe408 0 1px,transparent 1px 3px),radial-gradient(circle at 45% 35%,var(--felt-light,#259b68),var(--felt-mid,#0d704d) 52%,var(--felt-dark,#024331) 84%);}
@@ -1565,9 +1491,8 @@ main > header { margin: 0 auto; }
 .cosmeticPreview .card {font-size:44px;}
 .cosmeticPreview .hiddenCard b:after {font-size:13px;}
 .themePreview {width:85px;height:46px;border-radius:50%;border:3px solid #bc955a;background:radial-gradient(ellipse,var(--felt-light),var(--felt-dark));}
-.localTitle {font-size:12px;color:var(--gold);margin:0 0 4px;}
 .customize p {font-size:13px;margin:3px 0 8px;}
-@media (orientation:landscape) {.cosmeticGrid{grid-template-columns:repeat(4,minmax(0,1fr));}.menu .links{grid-template-columns:repeat(3,minmax(0,1fr));}.cosmeticGrid button{font-size:13px;}}
+@media (orientation:landscape) {.cosmeticGrid{grid-template-columns:repeat(4,minmax(0,1fr));}.cosmeticGrid button{font-size:13px;}}
 
 /* Social screen: one surface, quiet controls, compact native-style rows. */
 .friendsScreen.panel {width:min(100%,460px);padding:20px 18px 14px;border-radius:20px;border:0;background:#16372c;box-shadow:0 12px 35px #081a1529;}
@@ -1728,7 +1653,6 @@ h1,h2,h3 {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans
 .round,.ghost {border-radius:9px;}
 .round {background:#1c392f;}
 .badge {background:#172f27;border:1px solid #e1dac22a;border-radius:7px;color:#e0d5b7;font-weight:600;}
-.links button {background:#203c31;border-radius:10px;}
 input,select,textarea {background:#142e25;border-radius:8px;}
 .avatar {background:#d8c5a1;color:#24342b;font-weight:700;}
 .card:not(.empty),.flyingCard {background-color:#f8f4eb;border-radius:.065em;border:.025em solid #e7e0d3;box-shadow:0 .025em .025em #101b1770,0 .065em .11em #101b1755;}
@@ -1816,71 +1740,8 @@ html, body { background-color: var(--felt-mid,#234837); }
   }
   html.keyboardEditing .statusEdge { display:none; }
 }
-.menu .links { grid-template-columns: repeat(2,minmax(0,1fr)); }
-@media (orientation:landscape) {
-  .menu .links { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,720px); }
-  .menu .links button { min-height:64px; padding:8px 5px; font-size:clamp(11px,1.8vw,15px); }
-}
-
-/* Home menu: two editorial feature tiles followed by six smaller shortcuts. */
 header .brand {flex:0 0 auto;gap:0;}
 header .brand img {flex:none;}
-.menu .links.featuredMenu {
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
-  width:min(100%,460px);max-width:460px;gap:9px;align-items:stretch;
-  margin:7px auto 15px;
-}
-.menu .links.featuredMenu button {
-  width:100%;min-width:0;position:relative;display:flex;
-  align-items:flex-start;justify-content:center;text-align:left;
-  flex-direction:column;gap:6px;border-radius:9px;
-  color:var(--cream);border:1px solid #e1dac21c;
-  background:#1b382e;box-shadow:none;
-  transition:background .16s,border-color .16s,transform .16s;
-}
-.menu .links.featuredMenu .featureTile {
-  grid-column:span 3;min-height:100px;padding:12px 13px;
-  gap:8px;background:#2c4737;border-color:#d5b87938;
-}
-.menu .links.featuredMenu .featureTile > svg {
-  width:25px;height:25px;flex:none;stroke-width:1.65;color:#d5b879;
-}
-.featureCopy {display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;}
-.featureCopy strong {font-size:clamp(14px,3.85vw,17px);font-weight:650;line-height:1.2;}
-.featureCopy small {font-size:clamp(10px,2.9vw,12px);font-weight:450;line-height:1.35;color:var(--mint);}
-.menu .links.featuredMenu .standardTile {
-  grid-column:span 2;min-height:65px;padding:9px 10px;
-  gap:6px;font-size:clamp(11px,3.3vw,14px);font-weight:550;line-height:1.25;
-}
-.menuTileIcon {display:inline-flex;position:relative;}
-.menu:has(.practiceLink) .links.featuredMenu .standardTile {grid-column:span 3;}
-.menu .links.featuredMenu .standardTile svg {width:19px;height:19px;stroke-width:1.7;color:#cbb17a;}
-.menuUnread {position:absolute;left:calc(100% + 4px);top:-4px;min-width:15px;padding:1px 4px;font-size:10px;line-height:1.2;text-align:center;border-radius:5px;background:#d5b879;color:#182b23;}
-@media(hover:hover) {
-  .menu .links.featuredMenu button:not(:disabled):hover {background:#344d3d;border-color:#d5b87965;transform:translateY(-1px);}
-}
-.menu .links.featuredMenu button:not(:disabled):active {transform:scale(.975);background:#36513f;}
-.menu .links.featuredMenu button:focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
-@media(orientation:portrait) and (max-width:360px) {
-  .menu .links.featuredMenu {gap:6px;}
-  .menu .links.featuredMenu .standardTile {padding:8px 6px;}
-  .menu .links.featuredMenu .featureTile {padding:10px;}
-}
-@media(orientation:landscape) and (max-height:520px) {
-  .menu .links.featuredMenu {gap:6px;margin:4px auto 8px;}
-  .menu:has(.practiceLink) .links.featuredMenu {grid-column:2;grid-row:1 / 6;max-width:400px;}
-  .menu:has(.practiceLink) > .ghost {grid-row:6;grid-column:2;}
-  .menu .links.featuredMenu .featureTile {min-height:66px;padding:7px 9px;gap:4px;}
-  .menu .links.featuredMenu .featureTile > svg {width:19px;height:19px;}
-  .featureCopy strong {font-size:13px;}
-  .featureCopy small {font-size:10px;}
-  .menu .links.featuredMenu .standardTile {min-height:48px;padding:5px 7px;gap:3px;font-size:11px;}
-  .menu .links.featuredMenu .standardTile svg {width:16px;height:16px;}
-}
-@media(prefers-reduced-motion:reduce) {
-  .menu .links.featuredMenu button {transition:none;}
-  .menu .links.featuredMenu button:not(:disabled):hover,.menu .links.featuredMenu button:not(:disabled):active {transform:none;}
-}
 
 /* Stable geometry: only private memory/peek reveals use the old CSS flip.
    Gameplay flights have their own animation and reveal at the destination. */
@@ -2070,7 +1931,7 @@ header .brand img {flex:none;}
 .overviewSlot:not(.vacant){background-image:var(--back-art,var(--card-pattern));background-size:100% 100%;background-repeat:no-repeat;background-position:center;}
 [data-theme="emerald"]{--rim:#493a2e;--rim-edge:#ad926e;--table-texture:repeating-linear-gradient(35deg,#fff2d608 0 1px,transparent 1px 3px);}
 [data-theme="ocean"]{--felt-light:#405d82;--felt-mid:#283e60;--felt-dark:#172941;--rim:#635447;--rim-edge:#b9a893;--table-texture:repeating-linear-gradient(90deg,#e7ebf010 0 1px,transparent 1px 4px);}
-[data-theme="plum"]{--rim:#503744;--rim-edge:#bba19b;--table-texture:repeating-linear-gradient(45deg,#ead4ed0d 0 1px,transparent 1px 3px);}
+[data-theme="plum"]{--felt-light:#9b527c;--felt-mid:#663354;--felt-dark:#351c36;--rim:#503744;--rim-edge:#bba19b;--table-texture:repeating-linear-gradient(45deg,#ead4ed0d 0 1px,transparent 1px 3px);}
 [data-theme="noir"]{--felt-light:#42443d;--felt-mid:#292d29;--felt-dark:#171b18;--rim:#282521;--rim-edge:#c3a15f;--table-texture:repeating-linear-gradient(45deg,#d0bd8c0c 0 1px,transparent 1px 3px);}
 [data-theme="nusantara"]{--felt-light:#77454a;--felt-mid:#542e38;--felt-dark:#38212a;--rim:#744735;--rim-edge:#d5b879;--table-texture:repeating-linear-gradient(45deg,#d5b8791b 0 1px,transparent 1px 8px),repeating-linear-gradient(-45deg,#d5b8791b 0 1px,transparent 1px 8px);}
 [data-theme="kucing"]{--felt-light:#647451;--felt-mid:#43543d;--felt-dark:#26392f;--rim:#9e6c45;--rim-edge:#e4c38b;--table-texture:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2238%22%20height%3D%2238%22%20viewBox%3D%220%200%2038%2038%22%3E%3Cg%20fill%3D%22%23e4c38b%22%20opacity%3D%22.12%22%20transform%3D%22translate(19%2019)%20rotate(-25)%22%3E%3Cellipse%20cy%3D%224%22%20rx%3D%225%22%20ry%3D%224%22%2F%3E%3Ccircle%20cx%3D%22-5%22%20cy%3D%22-2%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cy%3D%22-5%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%22-2%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");}
@@ -2308,10 +2169,6 @@ header .brand img {flex:none;}
 }
 @media(prefers-reduced-motion:reduce){.game.fanGame .myhand .hand .slot{transition:none}.game.fanGame .receivedPeekNotice{animation:none}.game.fanGame .myhand .slot[data-received-peek="true"]{translate:none}}
 
-/* Keep tester-only online controls compact; ordinary home menus are unchanged. */
-.menu .actions.testMultiplayerActions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:400px;}
-.menu .actions.testMultiplayerActions .practiceLink {grid-column:1/-1;width:100%;min-width:0;}
-.menu .actions.testMultiplayerActions .btn {min-width:0;font-size:clamp(12px,3.7vw,16px);padding:9px 7px;}
 .unrankedResult {text-align:center;color:var(--gold);font-size:.85em;margin:0 0 6px;}
 
 /* Equipped table theme also controls UI surfaces. The Original retains its
@@ -2335,17 +2192,6 @@ header .brand img {flex:none;}
 ) {
   background: var(--ui-surface, var(--felt-dark));
   border-color: var(--ui-border, var(--line));
-}
-:root[data-theme]:not([data-theme="emerald"]) .menu .links.featuredMenu button {
-  background: var(--ui-surface, var(--felt-dark));
-  border-color: var(--ui-border, var(--line));
-}
-:root[data-theme]:not([data-theme="emerald"]) .menu .links.featuredMenu .featureTile {
-  background: var(--ui-raised, var(--felt-mid));
-  border-color: var(--ui-border, var(--line));
-}
-:root[data-theme]:not([data-theme="emerald"]) .menu .links.featuredMenu button:not(:disabled):is(:hover,:active) {
-  background: var(--ui-hover, var(--felt-mid));
 }
 :root[data-theme]:not([data-theme="emerald"]) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.myProfile input[name="handle"],.menuSubpage .friendUsername,.testSizes button,.testDialog button) {
   background: var(--ui-input, var(--felt-dark));

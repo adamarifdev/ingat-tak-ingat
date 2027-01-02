@@ -17,7 +17,7 @@ test("approved mascot is a small transparent WebP, preserving the exact verified
  for(const [x,y] of [[203,100],[200,160],[170,300]])assert.ok(data[(y*info.width+x)*4+3]>240);
 });
 test("all mascot screens share one versioned local asset and retain their layout footprint",()=>{
- const page=readFileSync("app/page.tsx","utf8"),welcome=readFileSync("app/tutorial-welcome.tsx","utf8");
+ const page=readFileSync("app/page.tsx","utf8")+readFileSync("app/home.tsx","utf8"),welcome=readFileSync("app/tutorial-welcome.tsx","utf8");
  assert.equal(page.split('src="/'+file+'"').length-1,3);
  assert.equal(welcome.split('src="/'+file+'"').length-1,1);
  const scan=(dir:string)=>{for(const entry of readdirSync(dir,{withFileTypes:true})){const path=join(dir,entry.name);if(entry.isDirectory())scan(path);else if(/\.(tsx?|css)$/.test(path))assert.ok(!readFileSync(path,"utf8").includes("/kucing.svg"),path+" still uses old mascot");}};
