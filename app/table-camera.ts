@@ -65,95 +65,7 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
         root.querySelector<HTMLButtonElement>('[data-camera-view="hand"]')?.focus({ preventScroll: true })
       );
     };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !root.animate) {
-      finish();
-      return;
-    }
-
-    // Measure before starting any transforms. FitStage can scale the whole
-    // scene, so convert viewport distances back into local CSS pixels.
-    const bounds = root.getBoundingClientRect();
-    const scale = bounds.width / root.offsetWidth;
-    if (!scale) {
-      finish();
-      return;
-    }
-    const moves = Array.from(root.querySelectorAll<HTMLElement>(".myhand .slot")).flatMap(slot => {
-      const index = slot.dataset.cardAnchor?.split(":").at(-1);
-      const dest = root.querySelector<HTMLElement>(`.overviewSelf [data-slot="${index}"]`);
-      const card = slot.querySelector<HTMLElement>(".card");
-      if (!dest || !card || card.classList.contains("shown")) return [];
-      const from = card.getBoundingClientRect(), to = dest.getBoundingClientRect();
-      if (!to.width || !from.width) return [];
-      const width = card.offsetWidth;
-      const at = (rect: DOMRect) => {
-        const x = (rect.left + rect.width / 2 - bounds.left) / scale - width / 2;
-        const y = (rect.top + rect.height / 2 - bounds.top) / scale - card.offsetHeight / 2;
-        return `translate3d(${x}px,${y}px,0)`;
-      };
-      // Only an empty outline or a back can enter the camera layer.
-      const copy = card.cloneNode(true) as HTMLElement;
-      copy.classList.remove("cardInFlight");
-      copy.classList.add("cameraCard");
-      // The camera layer sits outside the hand; retain the owner’s skin.
-      const back=card.closest<HTMLElement>("[data-back]")?.dataset.back;
-      if(back)copy.dataset.back=back;
-      copy.setAttribute("aria-hidden", "true");
-      copy.style.fontSize = width + "px";
-      copy.style.willChange = "transform, opacity";
-      copy.style.transformOrigin = "center";
-      return [{
-        copy,
-        start: at(from) + ` rotate(${slot.style.getPropertyValue("--fan-angle")}) scale(1)`,
-        end: at(to) + ` rotate(0deg) scale(${to.width / (scale * width)})`,
-      }];
-    });
-
-    const animations: Animation[] = [];
-    const timing: KeyframeAnimationOptions = {
-      duration: CLOSE_CAMERA_MS,
-      easing: opening ? "cubic-bezier(.32,.05,.2,1)" : CLOSE_CAMERA_EASE,
-      fill: "both",
-    };
-    function move(el: Element | null, frames: Keyframe[]) {
-      if (el) animations.push(el.animate(frames, timing));
-    }
-
-    const layers = cameraLayers(opening);
-    move(root.querySelector(".fanGame"), layers.hand);
-    move(root.querySelector(".overviewSurface"), layers.felt);
-    root.querySelectorAll(
-      ".overviewHeader,.overviewCenter,.overviewSeat:not(.overviewSelf)," +
-      ".overviewSelf .seatPlate,.overviewSelf .seatInfo,.overviewSelf .seatDraw,.handZoom"
-    ).forEach(el => move(el, layers.table));
-
-    move(root.querySelector(".overviewSelf .seatSlots"), opening ? SEAT_REVEAL : [
-      { opacity: 1, offset: 0 }, { opacity: 0, offset: .12 }, { opacity: 0, offset: 1 },
-    ]);
-    if (!opening) {
-      root.querySelectorAll(".myhand .slot").forEach(el => move(el, CLOSE_HAND_REVEAL));
-    }
-
-    // Use a single transform/opacity timeline per copy and finish the
-    // journey before handing off to the stationary cards underneath.
-    const batch = document.createDocumentFragment();
-    for (const { copy, start, end } of moves) {
-      copy.style.transform = opening ? start : end;
-      batch.appendChild(copy);
-    }
-    root.appendChild(batch);
-    for (const { copy, start, end } of moves) {
-      move(copy, opening ? openingCardFrames(start, end) : closingCardFrames(end, start));
-    }
-
-    const lead = animations[0];
-    if (!lead) { finish(); return; }
-    lead.onfinish = finish;
-    return () => {
-      lead.onfinish = null;
-      animations.forEach(animation => animation.cancel());
-      moves.forEach(({ copy }) => copy.remove());
-    };
+    return animateTableCamera(root, opening, finish);
   }, [visible, view]);
 
   return {
@@ -161,5 +73,98 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
     open, targeting,
     cancelAuto: () => cancelAuto.current?.(),
     back: useCallback(() => setView("closing"), []),
+  };
+}
+
+// The opening deal uses the same slot-to-fan handoff as Table → Hand.
+export function animateTableCamera(root: HTMLElement, opening: boolean, finish: () => void) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !root.animate) {
+    finish();
+    return;
+  }
+
+  // Measure before starting any transforms. FitStage can scale the whole
+  // scene, so convert viewport distances back into local CSS pixels.
+  const bounds = root.getBoundingClientRect();
+  const scale = bounds.width / root.offsetWidth;
+  if (!Number.isFinite(scale) || !scale) {
+    finish();
+    return;
+  }
+  const moves = Array.from(root.querySelectorAll<HTMLElement>(".myhand .slot")).flatMap(slot => {
+    const index = slot.dataset.cardAnchor?.split(":").at(-1);
+    const dest = root.querySelector<HTMLElement>(`.overviewSelf [data-slot="${index}"]`);
+    const card = slot.querySelector<HTMLElement>(".card");
+    if (!dest || !card || card.classList.contains("shown")) return [];
+    const from = card.getBoundingClientRect(), to = dest.getBoundingClientRect();
+    if (!to.width || !from.width) return [];
+    const width = card.offsetWidth;
+    const at = (rect: DOMRect) => {
+      const x = (rect.left + rect.width / 2 - bounds.left) / scale - width / 2;
+      const y = (rect.top + rect.height / 2 - bounds.top) / scale - card.offsetHeight / 2;
+      return `translate3d(${x}px,${y}px,0)`;
+    };
+    // Only an empty outline or a back can enter the camera layer.
+    const copy = card.cloneNode(true) as HTMLElement;
+    copy.classList.remove("cardInFlight");
+    copy.classList.add("cameraCard");
+    // The camera layer sits outside the hand; retain the owner’s skin.
+    const back=card.closest<HTMLElement>("[data-back]")?.dataset.back;
+    if(back)copy.dataset.back=back;
+    copy.setAttribute("aria-hidden", "true");
+    copy.style.fontSize = width + "px";
+    copy.style.willChange = "transform, opacity";
+    copy.style.transformOrigin = "center";
+    return [{
+      copy,
+      start: at(from) + ` rotate(${slot.style.getPropertyValue("--fan-angle")}) scale(1)`,
+      end: at(to) + ` rotate(0deg) scale(${to.width / (scale * width)})`,
+    }];
+  });
+
+  const animations: Animation[] = [];
+  const timing: KeyframeAnimationOptions = {
+    duration: CLOSE_CAMERA_MS,
+    easing: opening ? "cubic-bezier(.32,.05,.2,1)" : CLOSE_CAMERA_EASE,
+    fill: "both",
+  };
+  function move(el: Element | null, frames: Keyframe[]) {
+    if (el) animations.push(el.animate(frames, timing));
+  }
+
+  const layers = cameraLayers(opening);
+  move(root.querySelector(".fanGame"), layers.hand);
+  move(root.querySelector(".overviewSurface"), layers.felt);
+  root.querySelectorAll(
+    ".overviewHeader,.overviewCenter,.overviewSeat:not(.overviewSelf)," +
+    ".overviewSelf .seatPlate,.overviewSelf .seatInfo,.overviewSelf .seatDraw,.handZoom"
+  ).forEach(el => move(el, layers.table));
+
+  move(root.querySelector(".overviewSelf .seatSlots"), opening ? SEAT_REVEAL : [
+    { opacity: 1, offset: 0 }, { opacity: 0, offset: .12 }, { opacity: 0, offset: 1 },
+  ]);
+  if (!opening) {
+    root.querySelectorAll(".myhand .slot").forEach(el => move(el, CLOSE_HAND_REVEAL));
+  }
+
+  // Use a single transform/opacity timeline per copy and finish the
+  // journey before handing off to the stationary cards underneath.
+  const batch = document.createDocumentFragment();
+  for (const { copy, start, end } of moves) {
+    copy.style.transform = opening ? start : end;
+    batch.appendChild(copy);
+  }
+  root.appendChild(batch);
+  for (const { copy, start, end } of moves) {
+    move(copy, opening ? openingCardFrames(start, end) : closingCardFrames(end, start));
+  }
+
+  const lead = animations[0];
+  if (!lead) { finish(); return; }
+  lead.onfinish = finish;
+  return () => {
+    lead.onfinish = null;
+    animations.forEach(animation => animation.cancel());
+    moves.forEach(({ copy }) => copy.remove());
   };
 }

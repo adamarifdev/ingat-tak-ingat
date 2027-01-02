@@ -1829,23 +1829,6 @@ input,select,textarea {background:#142e25;border-radius:8px;}
 .achievementLine.earned{border-color:#d5b87970;}
 .achievementLine.locked .achievementIcon{color:#98a49b;border-color:var(--line);background:#263b31;}
 .achievementLine.earned small:last-child{color:var(--gold);}
-.dealIntro{position:absolute;inset:0;z-index:9;background:var(--felt-dark,#17372b);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;border-radius:12px;isolation:isolate;}
-.dealHeading{display:flex;align-items:center;justify-content:space-between;padding:5px 12px;font-size:clamp(11px,2.8dvh,18px);color:var(--cream);}
-.dealHeading span{color:var(--gold);}
-.dealField{position:relative;container-type:size;width:min(100%,160cqh);height:100%;max-width:100%;justify-self:center;}
-.dealFelt{position:absolute;inset:4% 20%;border-radius:50%;background:radial-gradient(ellipse,var(--felt-light),var(--felt-dark));border:4px solid #806a50;box-shadow:inset 0 0 18px #12291f;}
-.dealStock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:8cqh;height:11.2cqh;}
-.dealStock .card{position:absolute;inset:0;font-size:8cqh;animation:dealShuffle .30s ease-out both;}
-@keyframes dealShuffle{0%,100%{transform:translateX(0);}45%{transform:translateX(calc((var(--shuffle) - 1)*25%)) rotate(calc((var(--shuffle) - 1)*16deg));}}
-.dealSeat{position:absolute;transform:translate(-50%,-50%);color:var(--cream);font-size:clamp(8px,2.7cqh,15px);white-space:nowrap;max-width:16%;text-overflow:ellipsis;overflow:hidden;text-align:center;}
-.dealFlying.card{position:absolute;left:50%;top:50%;font-size:5.1cqh;margin:-3.57cqh 0 0 -2.55cqh;opacity:0;animation:dealFlight .34s var(--deal-delay) cubic-bezier(.18,.72,.35,1) forwards;}
-.dealFlying b,.dealStock b{display:none;}
-@keyframes dealFlight{from{opacity:0;transform:translate3d(0,0,0) rotate(-13deg);}15%{opacity:1;}to{opacity:1;transform:translate3d(var(--deal-x),var(--deal-y),0) rotate(0);}}
-.dealLeaving{pointer-events:none;animation:dealExit .4s ease-in both;}
-@keyframes dealExit{to{opacity:0;transform:scale(1.2) translateY(-7%);}}
-@media(orientation:portrait){.dealIntro{display:none;}}
-@media(prefers-reduced-motion:reduce){.dealIntro{display:none;}}
-
 /* Seamless PWA chrome: a real, opaque, full-width fixed edge gives iOS a
    color to sample, while the felt fades in below the same solid color. */
 html, body { background-color: var(--felt-mid,#234837); }
@@ -2126,13 +2109,13 @@ header .brand img {flex:none;}
 [data-theme="noir"]{--felt-light:#42443d;--felt-mid:#292d29;--felt-dark:#171b18;--rim:#282521;--rim-edge:#c3a15f;--table-texture:repeating-linear-gradient(45deg,#d0bd8c0c 0 1px,transparent 1px 3px);}
 [data-theme="nusantara"]{--felt-light:#77454a;--felt-mid:#542e38;--felt-dark:#38212a;--rim:#744735;--rim-edge:#d5b879;--table-texture:repeating-linear-gradient(45deg,#d5b8791b 0 1px,transparent 1px 8px),repeating-linear-gradient(-45deg,#d5b8791b 0 1px,transparent 1px 8px);}
 [data-theme="kucing"]{--felt-light:#647451;--felt-mid:#43543d;--felt-dark:#26392f;--rim:#9e6c45;--rim-edge:#e4c38b;--table-texture:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2238%22%20height%3D%2238%22%20viewBox%3D%220%200%2038%2038%22%3E%3Cg%20fill%3D%22%23e4c38b%22%20opacity%3D%22.12%22%20transform%3D%22translate(19%2019)%20rotate(-25)%22%3E%3Cellipse%20cy%3D%224%22%20rx%3D%225%22%20ry%3D%224%22%2F%3E%3Ccircle%20cx%3D%22-5%22%20cy%3D%22-2%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cy%3D%22-5%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%22-2%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");}
-.themePreview,.dealFelt{border-color:var(--rim-edge,#ad926e);background:var(--table-texture),radial-gradient(ellipse,var(--felt-light),var(--felt-dark));}
+.themePreview{border-color:var(--rim-edge,#ad926e);background:var(--table-texture),radial-gradient(ellipse,var(--felt-light),var(--felt-dark));}
 .overviewSurface {background:var(--rim,#493a2e);}
 .overviewSurface::before {border-color:var(--rim-edge,#ad926e);background:var(--table-texture),radial-gradient(ellipse,var(--felt-light),var(--felt-dark));}
 :root[data-theme] .decor:after {background-image:var(--table-texture);background-size:8px 8px;}
 
 :root[data-theme="kucing"] .decor:after {background-size:38px 38px;}
-:root[data-theme="kucing"] .overviewSurface::before,:root[data-theme="kucing"] .dealFelt{background-size:38px 38px,100% 100%;}
+:root[data-theme="kucing"] .overviewSurface::before{background-size:38px 38px,100% 100%;}
 
 .verification { margin-top: 10px; text-align: center; min-width: 0; }
 .welcome:has(.verification) .cat { width: min(21svh, 160px); }

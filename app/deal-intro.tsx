@@ -1,29 +1,130 @@
 "use client";
-import {useEffect,useState,useRef,type CSSProperties} from "react";
-import {seatedPlayers,tableLayout} from "../lib/table-overview";
-import type {Board} from "../lib/engine";
-export function DealIntro({board,id,done}:{board:Board;id:string;done:()=>void}){
- const players=seatedPlayers(board.players,id),{seats}=tableLayout(players.length);
- const [leaving,setLeaving]=useState(false);
- const complete=useRef(done);complete.current=done;
- useEffect(()=>{
-   if(matchMedia("(prefers-reduced-motion: reduce)").matches){complete.current();return;}
-   const finish=()=>complete.current();
-   const zoom=setTimeout(()=>setLeaving(true),1850),end=setTimeout(finish,2250);
-   const landscape=matchMedia("(orientation: landscape)");
-   const skip=()=>{if(document.hidden||!landscape.matches)finish();};
-   landscape.addEventListener("change",skip);
-   document.addEventListener("visibilitychange",skip);
-   return()=>{clearTimeout(zoom);clearTimeout(end);landscape.removeEventListener("change",skip);document.removeEventListener("visibilitychange",skip);};
- },[]);
- return <div className={"dealIntro"+(leaving?" dealLeaving":"")} role="status" aria-label="Dealing four cards to each player">
-  <div className="dealHeading"><b>Round {board.game}</b><span>Dealing cards…</span><button className="ghost" onClick={done}>Skip</button></div>
-  <div className="dealField"><div className="dealFelt"/><div className="dealStock">{[0,1,2].map(n=><span key={n} className="card hiddenCard" style={{"--shuffle":n} as CSSProperties}><b/></span>)}</div>
-  {players.map((p,i)=><div key={p.id} className="dealSeat" style={{left:(50+seats[i].x/16)+"%",top:(50+seats[i].y/10)+"%"}}><b>{p.id===id?"You":p.name}</b></div>)}
-  {Array.from({length:4},(_,round)=>players.map((p,i)=>{
-   const step=round*players.length+i, delay=310+step*(1050/Math.max(1,players.length*4-1));
-   return <span key={p.id+round} data-back={p.back} className="dealFlying card hiddenCard" style={{"--deal-x":(seats[i].x/16+(round-1.5)*1.35)+"cqw","--deal-y":(seats[i].y/10+4.5)+"cqh","--deal-delay":delay+"ms"} as CSSProperties}><b/></span>
-  }))}
-  </div>
- </div>
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { dealDepthFrames, dealFrames, dealPlan } from "../lib/dealing";
+import type { GameSound } from "../lib/game-feedback";
+import { animateTableCamera } from "./table-camera";
+
+type Props = {
+  count: number;
+  firstSeat: number;
+  game: number;
+  stock: number;
+  done: () => void;
+  soundEffect?: (kind: GameSound) => void;
+  children: ReactNode;
+};
+
+// The surrounding TableOverview owns the seats. Only the face-down backs
+// move. No card identifiers or private values are needed to run the deal.
+export function DealIntro({
+  count,
+  firstSeat,
+  game,
+  stock,
+  done,
+  soundEffect,
+  children,
+}: Props) {
+  const centre = useRef<HTMLDivElement>(null);
+  const callbacks = useRef({ done, soundEffect });
+  callbacks.current = { done, soundEffect };
+
+  useLayoutEffect(() => {
+    const root = centre.current?.closest<HTMLElement>(".matchScene");
+    const card = centre.current?.querySelector<HTMLElement>(".card");
+    const edge = centre.current?.querySelector<HTMLElement>(".pileDepth");
+    const landscape = matchMedia("(orientation: landscape)");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const finish = () => callbacks.current.done();
+    if (
+      !root ||
+      !card ||
+      !edge ||
+      !card.animate ||
+      !landscape.matches ||
+      reduced.matches ||
+      document.hidden
+    ) {
+      finish();
+      return;
+    }
+
+    // Read the resting rectangles once, before applying any transform.
+    const scale = root.getBoundingClientRect().width / root.offsetWidth;
+    const from = card.getBoundingClientRect();
+    const seats = Array.from(
+      root.querySelectorAll(".dealIntro .overviewSeat"),
+      (seat) =>
+        Array.from(
+          seat.querySelectorAll<HTMLElement>(".overviewSlot"),
+          (node) => ({ node, rect: node.getBoundingClientRect() }),
+        ),
+    );
+    if (
+      !from.width ||
+      !Number.isFinite(scale) ||
+      !scale ||
+      seats.length !== count ||
+      seats.some(
+        (row) => row.length !== 4 || row.some((slot) => !slot.rect.width),
+      )
+    ) {
+      finish();
+      return;
+    }
+    const plan = dealPlan(count, firstSeat, game);
+    const flights = plan.flights.map(({ seat, slot, delay, endPass }) => {
+      const { node, rect } = seats[seat][slot];
+      const x = (from.x - rect.x + (from.width - rect.width) / 2) / scale;
+      const y = (from.y - rect.y + (from.height - rect.height) / 2) / scale;
+      const flight = node.animate(
+        dealFrames(x, y, from.width / rect.width, plan.travel / plan.duration),
+        {
+          duration: plan.duration,
+          delay,
+          fill: "backwards",
+        },
+      );
+      if (endPass)
+        flight.onfinish = () => callbacks.current.soundEffect?.("flip");
+      return flight;
+    });
+    let stopCamera: (() => void) | undefined;
+    const deck = edge.animate(dealDepthFrames(plan, stock), {
+      duration: plan.end,
+      fill: "both",
+    });
+    deck.oncancel = finish;
+    deck.onfinish = () => {
+      stopCamera = animateTableCamera(root, false, finish);
+    };
+
+    // A camera change or interruption must never hold up Ready Up. Unmount
+    // immediately, including when the authoritative phase advances.
+    const interrupt = () => finish();
+    landscape.addEventListener("change", interrupt);
+    reduced.addEventListener("change", interrupt);
+    document.addEventListener("visibilitychange", interrupt);
+    window.addEventListener("pagehide", interrupt);
+    window.addEventListener("resize", interrupt);
+    return () => {
+      window.removeEventListener("resize", interrupt);
+      window.removeEventListener("pagehide", interrupt);
+      document.removeEventListener("visibilitychange", interrupt);
+      reduced.removeEventListener("change", interrupt);
+      landscape.removeEventListener("change", interrupt);
+      stopCamera?.();
+      for (const animation of [...flights, deck]) {
+        animation.onfinish = null;
+        animation.oncancel = null;
+        animation.cancel();
+      }
+    };
+  }, [count, firstSeat, game, stock]);
+  return (
+    <div ref={centre} className="overviewCenter dealStock" aria-hidden="true">
+      {children}
+    </div>
+  );
 }

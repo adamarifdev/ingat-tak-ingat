@@ -1,7 +1,7 @@
 [data-back="alchemist"] {
   --back-art: url("/collection/v2/alchemist.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="alchemist"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="alchemist"],
 .shelfGrid [data-back="alchemist"],
 .pairings [data-back="alchemist"] {
   --back-art: url("/collection/v2/mini-alchemist.webp");
@@ -9,7 +9,7 @@
 [data-back="arctic"] {
   --back-art: url("/collection/v2/arctic.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="arctic"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="arctic"],
 .shelfGrid [data-back="arctic"],
 .pairings [data-back="arctic"] {
   --back-art: url("/collection/v2/mini-arctic.webp");
@@ -17,7 +17,7 @@
 [data-back="atlas"] {
   --back-art: url("/collection/v2/atlas.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="atlas"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="atlas"],
 .shelfGrid [data-back="atlas"],
 .pairings [data-back="atlas"] {
   --back-art: url("/collection/v2/mini-atlas.webp");
@@ -25,7 +25,7 @@
 [data-back="dragon"] {
   --back-art: url("/collection/v2/dragon.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="dragon"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="dragon"],
 .shelfGrid [data-back="dragon"],
 .pairings [data-back="dragon"] {
   --back-art: url("/collection/v2/mini-dragon.webp");
@@ -33,7 +33,7 @@
 [data-back="eternal-cat"] {
   --back-art: url("/collection/v2/eternal-cat.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="eternal-cat"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="eternal-cat"],
 .shelfGrid [data-back="eternal-cat"],
 .pairings [data-back="eternal-cat"] {
   --back-art: url("/collection/v2/mini-eternal-cat.webp");
@@ -41,7 +41,7 @@
 [data-back="grandmaster"] {
   --back-art: url("/collection/v2/grandmaster.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="grandmaster"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="grandmaster"],
 .shelfGrid [data-back="grandmaster"],
 .pairings [data-back="grandmaster"] {
   --back-art: url("/collection/v2/mini-grandmaster.webp");
@@ -49,7 +49,7 @@
 [data-back="jade"] {
   --back-art: url("/collection/v2/jade.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="jade"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="jade"],
 .shelfGrid [data-back="jade"],
 .pairings [data-back="jade"] {
   --back-art: url("/collection/v2/mini-jade.webp");
@@ -57,7 +57,7 @@
 [data-back="malayan"] {
   --back-art: url("/collection/v2/malayan.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="malayan"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="malayan"],
 .shelfGrid [data-back="malayan"],
 .pairings [data-back="malayan"] {
   --back-art: url("/collection/v2/mini-malayan.webp");
@@ -65,7 +65,7 @@
 [data-back="memory"] {
   --back-art: url("/collection/v2/memory.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="memory"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="memory"],
 .shelfGrid [data-back="memory"],
 .pairings [data-back="memory"] {
   --back-art: url("/collection/v2/mini-memory.webp");
@@ -73,7 +73,7 @@
 [data-back="phantom"] {
   --back-art: url("/collection/v2/phantom.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="phantom"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="phantom"],
 .shelfGrid [data-back="phantom"],
 .pairings [data-back="phantom"] {
   --back-art: url("/collection/v2/mini-phantom.webp");
@@ -81,7 +81,7 @@
 [data-back="phoenix"] {
   --back-art: url("/collection/v2/phoenix.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="phoenix"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="phoenix"],
 .shelfGrid [data-back="phoenix"],
 .pairings [data-back="phoenix"] {
   --back-art: url("/collection/v2/mini-phoenix.webp");
@@ -89,7 +89,7 @@
 [data-back="sakura"] {
   --back-art: url("/collection/v2/sakura.webp");
 }
-:is(.overviewSeat, .dealFlying, .routedFlight, [data-card-anchor="held"])[data-back="sakura"],
+:is(.overviewSeat, .routedFlight, [data-card-anchor="held"])[data-back="sakura"],
 .shelfGrid [data-back="sakura"],
 .pairings [data-back="sakura"] {
   --back-art: url("/collection/v2/mini-sakura.webp");
@@ -184,8 +184,7 @@
 }
 .collectionTable,
 .themePreview,
-:root[data-theme] .overviewSurface::before,
-:root[data-theme] .dealFelt {
+:root[data-theme] .overviewSurface::before {
   background:
     var(--inlay, none) center/100% 100% no-repeat,
     var(--table-texture),
@@ -210,11 +209,6 @@
     0 1cqh 0 var(--felt-dark),
     0 1.8cqh 3cqh #071310aa;
 }
-:root[data-theme] .dealFelt {
-  box-shadow:
-    0 0 0 5px var(--rim),
-    inset 0 0 30px #06150f44;
-}
 :root[data-theme] .results.cinematicResults {
   border-color: var(--rim-edge);
   background:
@@ -224,7 +218,7 @@
     0 0 0 4px var(--rim),
     0 10px 24px #07090655;
 }
-:root[data-theme="kucing"] :is(.dealFelt, .cinematicResults),
+:root[data-theme="kucing"] .cinematicResults,
 [data-theme="kucing"]:is(.themePreview, .collectionTable) {
   background-size:
     100% 100%,
@@ -302,11 +296,6 @@
   main:has(.matchScene[data-view="table"], .dealIntro)
   .decor:after {
   background-size: 38px 38px;
-}
-.dealSeat {
-  padding: 1px 4px;
-  background: #0b1b19c9;
-  border-radius: 4px;
 }
 :is(.overviewSeat, .powerHand)[data-back]:not(
     [data-back="classic"],

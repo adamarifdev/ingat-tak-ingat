@@ -29,27 +29,6 @@ export function visibleCardSlots<T>(cards: (T|null)[]): (T|null)[] {
   return cards.slice(0,end);
 }
 
-// All dimensions are relative to a 1600 x 1000 playing surface. The felt is
-// circular. Give upright nameplates extra room outside its left and right rail.
-export function tableLayout(count: number) {
-  // Slightly tighten the arcs across the top and bottom of crowded tables
-  // to leave enough vertical space at the sides. Mirror across the centre.
-  const arc = count === 13 ? [0, 25, 56, 83, 109, 139, 166]
-    : count === 12 ? [0, 28, 63, 90, 117, 152, 180]
-    : undefined;
-  const height = count <= 6 ? 222 : count <= 8 ? 214 : count <= 10 ? 180 : 158;
-  const width = height * 1.58;
-  const rx = count <= 6 ? 508 : count <= 10 ? 572 : 645;
-  const ry = 492 - height / 2;
-  const seats = Array.from({ length: count }, (_, i) => {
-    const angle = arc
-      ? arc[Math.min(i, count - i)] * Math.PI / 180 * (i > count / 2 ? -1 : 1)
-      : (2 * Math.PI * i) / count;
-    return { x: -Math.sin(angle) * rx, y: Math.cos(angle) * ry };
-  });
-  return { seats, width, height };
-}
-
 // Fit every original index, including holes, in a row-major grid. Maximize
 // the size of each individual card instead of shrinking every player's hand.
 export function slotGrid(count: number, width = 1.46, height = .56) {
@@ -65,8 +44,7 @@ export function slotGrid(count: number, width = 1.46, height = .56) {
 }
 
 // Half of the rail, clockwise from south, measured in percent from centre.
-// Mirror the west side to preserve the engine's turn order. The deal intro
-// uses its own circular coordinate system above.
+// Mirror the west side to preserve the engine's turn order during the deal and play.
 type Rail = {
   width: number;
   height: number;

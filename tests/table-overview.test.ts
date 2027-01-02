@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rivalPowerDraw, seatedPlayers, hiddenSlots, visibleCardSlots, tableLayout, overviewLayout, slotGrid } from "../lib/table-overview";
+import { rivalPowerDraw, seatedPlayers, hiddenSlots, visibleCardSlots, overviewLayout, slotGrid } from "../lib/table-overview";
 
 for (let count = 2; count <= 13; count++) {
   test(`${count} players fit around the piles in turn order from every seat`, () => {
     const players = Array.from({ length: count }, (_, i) => ({ id: String(i) }));
-    const { seats, width, height } = tableLayout(count);
+    const { seats, width, height } = overviewLayout(count);
     assert.equal(seats.length, count);
     assert.equal(Math.abs(seats[0].x), 0);
     assert.ok(seats[0].y > 0);
@@ -13,11 +13,18 @@ for (let count = 2; count <= 13; count++) {
       const rotated = seatedPlayers(players, player.id);
       assert.deepEqual(rotated, seats.map((_, i) => players[(index + i) % count]));
     }
+    // The four backs occupy the inner row of each seat. The larger
+    // invisible tap targets are checked separately by the oval layout test.
+    const { size, columns } = slotGrid(4, 1.34, .50);
+    assert.equal(columns, 4);
+    const rowWidth = width * 16 * (columns + (columns - 1) * .1) * size / 1.82;
+    const rowHeight = height * 10 * 1.4 * size;
+    const rowY = (y:number) => y + (y >= 100 ? -1 : 1) * .235 * height * 10;
     for (const [i, { x, y }] of seats.entries()) {
-      assert.ok(Math.abs(x) + width / 2 <= 800 && Math.abs(y) + height / 2 <= 500);
-      assert.ok(Math.abs(x) >= 180 + width / 2 || Math.abs(y) >= 180 + height / 2);
+      assert.ok(Math.abs(x) + width * 8 <= 800 && Math.abs(y) + height * 5 <= 500);
+      assert.ok(Math.abs(x) >= 180 + width * 8 || Math.abs(y) >= 180 + height * 5);
       for (const p of seats.slice(0, i)) {
-        assert.ok(Math.abs(p.x - x) >= width + 8 || Math.abs(p.y - y) >= height + 8);
+        assert.ok(Math.abs(p.x - x) >= rowWidth + 8 || Math.abs(rowY(p.y) - rowY(y)) >= rowHeight + 8);
       }
     }
   });

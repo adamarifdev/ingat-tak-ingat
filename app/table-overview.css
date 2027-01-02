@@ -537,3 +537,53 @@
     }
   }
 }
+
+/* The hand is already laid out when the deal starts. Keep its rectangles
+   available for the same camera handoff used during play. */
+@media (orientation: landscape) {
+  .matchScene[data-view="dealing"] .fanGame,
+  .matchScene[data-view="dealing"] .myhand .slot {
+    opacity: 0;
+    pointer-events: none;
+  }
+  main:has(.dealIntro) > header {
+    visibility: hidden;
+  }
+  .dealIntro .seatPlate {
+    background: none;
+  }
+  .dealIntro .dealHeading {
+    margin-inline: 8px;
+    justify-content: flex-end;
+  }
+  .dealIntro .dealHeading > b {
+    left: 50%;
+  }
+  .dealHeading button {
+    min-width: 56px;
+    height: 100%;
+    padding: 0 8px;
+    font-size: clamp(14px, 3.7dvh, 18px);
+    color: var(--cream);
+  }
+  .dealIntro .overviewCenter.dealStock {
+    display: grid;
+    grid-template-rows: auto;
+    place-items: center;
+    width: auto;
+    height: auto;
+    z-index: auto;
+    pointer-events: none;
+  }
+  .dealStock .pileStack {
+    --pile-depth-room: 5.2cqh;
+  }
+  .dealStock .card.hiddenCard {
+    font-size: 16.1cqh;
+    animation: none;
+    box-shadow: 0 1px 2px #0a201b99, 0 0 0 1px #d8c7ad55;
+  }
+  .dealIntro .overviewSlot {
+    pointer-events: none;
+  }
+}

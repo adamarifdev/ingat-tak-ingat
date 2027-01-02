@@ -279,7 +279,8 @@ export function CameraSwitch({view,host,onHand,onTable,locked=false,standings}:{
   </div>;
 }
 
-export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false,publicAction}: {
+export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false,publicAction,deal}: {
+  deal?: { soundEffect?: Props["soundEffect"] };
   testTools?: Props["testTools"];
   tutorial?: boolean;
   select?: TargetAction; pending: boolean; actionLabel: string;
@@ -310,10 +311,13 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
   const index = select || peekFocus ? players.findIndex(p => p.id === (peekFocus?.other||focusedId)) : -1;
   const focused = index > 0 ? players[index] : undefined;
   const busy = transitioning || returning || pending || peekLocked;
-  return <div className="tableOverview" data-public-action={publicAction?.kind} onClick={e=>{
+  return <div className={deal ? "tableOverview dealIntro" : "tableOverview"} data-public-action={publicAction?.kind} onClick={e=>{
     if (focused && !peekLocked && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
-    <div className="overviewHeader">
+    {deal ? <div className="overviewHeader dealHeading">
+      <b>Game {b.game} of {b.settings.games}</b>
+      <button type="button" className="ghost" onClick={back} aria-label="Skip dealing">Skip</button>
+    </div> : <div className="overviewHeader">
       <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
       <b>{peekLocked ? "Private peek" : select && b.held
         ? <span className="powerBadge">
@@ -325,14 +329,17 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
       <div className="gameMetaActions" aria-hidden="true">
         {b.host === id && <span className="gameCloseParty overviewExitSpacer" />}
       </div>
-    </div>
+    </div>}
     <div className="overviewBoard">
       <div className="seatRing" style={{ "--seat-height": `min(${height}cqh, ${width / 1.82}cqw)` } as CSSProperties}>
         <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused} style={focused ? {
           transformOrigin: `${50 + seats[index].x / 16}% ${50 + seats[index].y / 10}%`,
         } : undefined}>
           <div className="overviewSurface">
-            <div className="overviewCenter">
+            {deal ? <DealIntro count={players.length} firstSeat={players.indexOf(b.players[0])}
+              stock={b.stock} game={b.game} soundEffect={deal.soundEffect} done={back}>
+              <PileStack count={b.stock + 4 * players.length} stock><Card c="?"/></PileStack>
+            </DealIntro> : <div className="overviewCenter">
               <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : <><span>{actor?.name}</span>’s turn</>}</b>
               <div className="overviewPiles">
                 <div data-card-anchor="stock"><small>Deck</small><PileStack count={b.stock} stock><StockCard count={b.stock}/></PileStack></div>
@@ -347,11 +354,11 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
                 {b.knocker && <strong>Final turns ({b.finalTurns})</strong>}
                 {activity && <span title={activity}>{activity}</span>}
               </div>
-            </div>
+            </div>}
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-            online={snap.live.includes(p.id)} active={p.id === b.actor} knocked={p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
-            choose={p.id === id ? (!busy ? back : undefined)
+            online={snap.live.includes(p.id)} active={!deal && p.id === b.actor} knocked={!deal && p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
+            choose={deal ? undefined : p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
         </div>
@@ -485,20 +492,22 @@ export function Table(props: Props) {
     draw = b.phase === "draw" && mine;
   const directMatch=draw && !!b.top && b.last?.kind!=="king";
   const pileReplacement=held&&!b.fromStock;
-  useEffect(()=>{
-    if(!remember||me.chosen||b.memoryStart||!b.gameId)return;
+  useLayoutEffect(()=>{
+    if(!remember||me.chosen||b.memoryStart||!b.gameId||tutorial)return;
     const landscape=matchMedia("(orientation: landscape)");
     const play=()=>{
-      if(document.hidden||!landscape.matches||dealtGame.current===b.gameId)return;
+      if(!landscape.matches||dealtGame.current===b.gameId)return;
       const key="iti.dealt."+b.gameId;
       dealtGame.current=b.gameId;
       try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}
+      // A late arrival should go straight to their hand. Practice bots
+      // select their cards before the tester even sees the table.
+      if(document.hidden || (!testTools && b.players.some(p=>p.chosen)))return;
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setDealGame(b.gameId);
     };
     play();
     landscape.addEventListener("change",play);
-    document.addEventListener("visibilitychange",play);
-    return()=>{landscape.removeEventListener("change",play);document.removeEventListener("visibilitychange",play);};
+    return()=>landscape.removeEventListener("change",play);
   },[b.gameId,remember,me.chosen,b.memoryStart]);
   const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
   // A discarded King grants another draw without incrementing turns.
@@ -750,7 +759,7 @@ export function Table(props: Props) {
         {memorizingNow && <b>{countdown(me.until)}s left to memorize</b>}
         {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
       </section>
-      <div className="matchScene" ref={camera.scene} data-view={camera.view}>
+      <div className="matchScene" ref={camera.scene} data-view={dealing ? "dealing" : camera.view}>
       <section inert={camera.visible || dealing || showSwap || !!receivedSwap} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held ? " hasHeldControls" : "") + (held && powerName && !using ? " hasPowerControls" : "") + (held && using ? " confirmingPower" : "")}>
@@ -940,7 +949,8 @@ export function Table(props: Props) {
       </section>
       {receivedSwap&&<SwapStage key={"received:"+receivedSwap.eventId} me={receivedSwap.me} rival={receivedSwap.rival} target={receivedSwap.target} own={receivedSwap.own} choose={()=>{}} confirm={()=>{}} change={()=>{}} cancel={()=>{}} locked eventId={receivedSwap.eventId} done={motion.finishReceivedSwap} receiving/>}
       {!receivedSwap&&!receivedPeek&&showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>setOwn([i])} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
-      {dealing && <DealIntro key={b.gameId} board={b} id={id} done={()=>setDealGame("")}/>}
+      {dealing && <TableOverview key={b.gameId} snap={snap} id={id} back={()=>setDealGame("")}
+        pending={false} transitioning={false} actionLabel="" deal={{soundEffect:props.soundEffect}}/>}
       {camera.visible && !receivedSwap && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked} publicAction={motion.publicAction}/>}
       {overviewAllowed && !showSwap && !receivedSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}

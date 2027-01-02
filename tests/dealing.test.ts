@@ -1,0 +1,132 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { dealPlan, dealFrames, dealDepthFrames } from "../lib/dealing";
+import { act, join, lobby, view } from "../lib/engine";
+import { newPractice } from "../lib/practice";
+import { seatedPlayers } from "../lib/table-overview";
+import { CLOSE_CAMERA_MS } from "../lib/camera-transition";
+import { TableOverview } from "../app/table";
+
+test("four fixed passes in server order from every local seat, including repeat games", () => {
+  for (let count = 2; count <= 13; count++) {
+    const players = Array.from({ length: count }, (_, i) => ({
+      id: String(i),
+    }));
+    for (const viewer of players) {
+      const seats = seatedPlayers(players, viewer.id);
+      const first = seats.indexOf(players[0]);
+      const plan = dealPlan(count, first, 1);
+      assert.equal(plan.flights.length, 4 * count);
+      for (const [step, f] of plan.flights.entries()) {
+        assert.equal(seats[f.seat], players[step % count]);
+        assert.equal(f.slot, Math.floor(step / count));
+        assert.equal(f.endPass, (step + 1) % count === 0);
+        if (step) {
+          const gap = f.delay - plan.flights[step - 1].delay;
+          assert.ok(gap >= 90 && gap <= 140 && gap < plan.travel);
+        }
+      }
+      assert.ok(plan.end + CLOSE_CAMERA_MS <= 6000);
+      assert.ok(plan.end > plan.flights.at(-1)!.delay + plan.duration);
+      assert.ok(dealPlan(count, first, 2).end < plan.end);
+    }
+  }
+});
+
+test("the pile thins to its actual remaining size and every flight settles at the target", () => {
+  for (const [count, stock] of [
+    [2, 46],
+    [13, 2],
+    [13, 56],
+    [13, 1],
+  ]) {
+    const plan = dealPlan(count, 0, 1);
+    const frames = dealDepthFrames(plan, stock);
+    const levels = frames.map((f) => Number(String(f.transform).slice(7, -1)));
+    assert.equal(levels[0], 1);
+    assert.equal(levels.at(-1), (stock - 1) / (stock + count * 4 - 1));
+    assert.ok(levels.every((x, i) => x >= 0 && (!i || x <= levels[i - 1])));
+    assert.ok(frames.every((f, i) => !i || f.offset! > frames[i - 1].offset!));
+    for (const [x, y] of [
+      [0, 125],
+      [210, -88],
+      [-340, 44],
+    ]) {
+      const cards = dealFrames(x, y, 2, plan.travel / plan.duration);
+      assert.equal(cards[0].opacity, 0);
+      assert.equal(
+        cards[0].transform,
+        `translate3d(${x}px,${y}px,0) rotate(0deg) scale(2)`,
+      );
+      assert.equal(
+        cards.at(-1)?.transform,
+        "translate3d(0px,0px,0) rotate(0deg) scale(1)",
+      );
+    }
+  }
+});
+
+test("online and private memory starts show only cosmetic backs on the real table", () => {
+  const profile = (id: string) => ({
+    id,
+    handle: id,
+    name: id,
+    avatar: "",
+    ready: true,
+  });
+  const room = lobby(profile("a"));
+  join(room, profile("b"));
+  act(room, "a", { kind: "start" }, 1000);
+  const practice = newPractice(
+    { ...profile("a"), practiceBots: ["A", "B", "C", "D"] },
+    { memory: true, bots: 4, extraDeck: false },
+    1000,
+  );
+  for (const game of [room, practice]) {
+    const id = game === room ? "b" : "a";
+    const board = view(game, id, 1001, { a: "midnight", b: "eternal-cat" });
+    assert.equal(board.phase, "memory");
+    assert.equal(board.memoryStart, 0);
+    assert.ok(board.players.every((p) => p.cards.every((c) => c === "?")));
+    const snap = {
+      board,
+      room: "test",
+      code: "1234",
+      version: 1,
+      now: 1001,
+      received: 1001,
+      live: board.players.map((p) => p.id),
+    };
+    const render = () =>
+      renderToStaticMarkup(
+        createElement(TableOverview, {
+          snap,
+          id,
+          back: () => {},
+          transitioning: false,
+          pending: false,
+          deal: {},
+          actionLabel: "",
+        }),
+      );
+    const html = render();
+    assert.ok(html.includes('class="overviewSurface"'));
+    assert.ok(html.includes('class="pileDepth"'));
+    assert.ok(html.includes('data-back="midnight"'));
+    if (game === room) assert.ok(html.includes('data-back="eternal-cat"'));
+    assert.equal(
+      html.match(/class="overviewSlot"/g)?.length,
+      game.players.length * 4,
+    );
+    assert.equal(html.match(/>You</g)?.length, 1);
+    assert.doesNotMatch(
+      html,
+      /classicFace|faceArtwork|chooseSeat|Your turn|Party 1234/,
+    );
+    assert.match(html, /Skip dealing/);
+    for (const p of board.players) p.cards.fill("KH");
+    assert.equal(render(), html);
+  }
+});

@@ -1,0 +1,88 @@
+// Server seat zero starts every pass. The display may be rotated so that
+// the viewer is at the bottom, but all viewers see the same dealing order.
+export function dealPlan(count: number, firstSeat: number, game: number) {
+  const interval =
+    count <= 5
+      ? 140
+      : count <= 7
+        ? 120
+        : count <= 9
+          ? 105
+          : count === 10
+            ? 96
+            : 90;
+  const gap = game === 1 ? interval : Math.max(90, Math.round(interval * 0.8));
+  const lead = game === 1 ? 210 : 110;
+  const travel = game === 1 ? 340 : 290;
+  const settle = 110;
+  const duration = travel + settle;
+  const flights = Array.from({ length: count * 4 }, (_, step) => ({
+    seat: (firstSeat + step) % count,
+    slot: Math.floor(step / count),
+    delay: lead + step * gap,
+    endPass: (step + 1) % count === 0,
+  }));
+  return {
+    flights,
+    duration,
+    travel,
+    end: flights[flights.length - 1].delay + duration + 110,
+  };
+}
+
+// Each animation runs on its final slot. The transform starts at the
+// deck's centre, with a tiny lateral arc, then settles to the identity.
+export function dealFrames(
+  x: number,
+  y: number,
+  scale: number,
+  landing: number,
+): Keyframe[] {
+  const distance = Math.hypot(x, y) || 1;
+  const curve = Math.min(9, distance * 0.055);
+  const tilt = x > 0 ? -7 : 7;
+  const pose = (t: number, turn: number, size: number, bend = 0) =>
+    `translate3d(${x * (1 - t) - (y * bend) / distance}px,${y * (1 - t) + (x * bend) / distance}px,0) rotate(${turn}deg) scale(${size})`;
+  return [
+    { offset: 0, opacity: 0, transform: pose(0, 0, scale) },
+    {
+      offset: 0.035,
+      opacity: 1,
+      transform: pose(0.04, tilt * 0.24, scale * 0.97),
+      easing: "cubic-bezier(.28,.14,.68,.61)",
+    },
+    {
+      offset: landing * 0.45,
+      opacity: 1,
+      transform: pose(0.55, tilt, 1 + (scale - 1) * 0.45, curve),
+      easing: "cubic-bezier(.18,.52,.38,1)",
+    },
+    {
+      offset: landing,
+      opacity: 1,
+      transform: pose(1, tilt * 0.1, 1.045),
+      easing: "ease-out",
+    },
+    { offset: 1, opacity: 1, transform: pose(1, 0, 1) },
+  ];
+}
+
+export function dealDepthFrames(
+  plan: ReturnType<typeof dealPlan>,
+  remaining: number,
+): Keyframe[] {
+  const initial = remaining + plan.flights.length;
+  const depth = (count: number) => `scaleY(${(count - 1) / (initial - 1)})`;
+  return [
+    { offset: 0, transform: depth(initial) },
+    ...plan.flights.map(({ delay }, i) => ({
+      offset: delay / plan.end,
+      transform: depth(initial - i),
+    })),
+    {
+      offset: (plan.flights.at(-1)!.delay + 80) / plan.end,
+      transform: depth(remaining),
+    },
+    { offset: 1, transform: depth(remaining) },
+  ];
+}
