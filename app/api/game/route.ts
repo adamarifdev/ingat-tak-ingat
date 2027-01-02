@@ -1,6 +1,6 @@
 import { InvalidRequest, networkId, readJson } from "../../../lib/http-guard";
 import {validateAction} from "../../../lib/game-request";
-import { randomInt } from "node:crypto";
+import { randomInt,createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import {
   act,
@@ -16,6 +16,7 @@ import type { Profile } from "../../../lib/cards";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild, outdatedPlayers, recordBuild } from "../../../lib/game-version";
 import { withPracticeAccess } from "../../../lib/practice-access";
 import { unchangedSync } from "../../../lib/sync-policy";
+import {BOARD_WIRE,boardMeta,packBoard} from "../../../lib/board-wire";
 export const runtime = "nodejs";
 // The game database is in AWS ap-southeast-1 (Singapore).
 export const preferredRegion = "sin1";
@@ -156,8 +157,15 @@ export async function POST(req: Request) {
     }) => {
       if (d.left) return respond({ left: true });
       const now = Date.now();
+      const board=view(d.body,d.actor,now,d.backs);
+      // Never pack the unfiltered room. Old clients still receive a regular
+      // board, so updates do not interrupt a match already in progress.
+      const compact=req.headers.get("x-game-wire")===BOARD_WIRE;
+      const tag=compact?createHash("sha256").update(JSON.stringify(boardMeta(board))).digest("base64url").slice(0,22):"";
+      const sameRoom=a.room===d.room;
+      const payload=compact?{compactBoard:packBoard(board,tag,sameRoom?req.headers.get("x-game-meta"):null,sameRoom?req.headers.get("x-game-events"):null)}:{board};
       return respond({
-        board: view(d.body, d.actor, now, d.backs),
+        ...payload,
         version: d.version,
         room: d.room,
         code: d.code,

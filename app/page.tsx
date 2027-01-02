@@ -54,6 +54,7 @@ import { QuickGuide } from "./quick-guide";
 import "./quick-guide.css";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 import { newerRevision, sameMembers } from "../lib/sync-policy";
+import {wireHeaders,unpackBoard,type CompactBoard} from "../lib/board-wire";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
 import { gameSound, unlockAudio } from "./game-audio";
 import type { GameSound } from "../lib/game-feedback";
@@ -84,9 +85,11 @@ export type Snapshot = {
   live: string[];
   now: number;
   received: number;
+  wireTag?: string;
 };
 type Stat = Profile & Record<string, number>;
 type Payload = Partial<Snapshot> & {
+  compactBoard?: CompactBoard;
   tutorialEligible?: boolean;
   tutorialSaved?: boolean;
   me?: Me;
@@ -148,6 +151,7 @@ export default function Page() {
     queued = useRef(false);
   const wantedRevision = useRef<{ room: string; version: number } | undefined>(undefined);
   const lastRoomActivity = useRef(0);
+  const forceFullWire = useRef(false);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
   const [recoveryVerified, setRecoveryVerified] = useState<boolean>();
@@ -321,6 +325,7 @@ export default function Page() {
     const token = (await db?.auth.getSession())?.data.session?.access_token;
     if (!token) throw Error("Sign in again to continue.");
     if (!navigator.onLine) { connectionState("offline"); throw Error("You’re offline. Your party is saved."); }
+    const wireBase = !forceFullWire.current && "room" in extra && extra.room===ref.current?.room ? ref.current : undefined;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     let res: Response, data: Payload;
@@ -334,6 +339,7 @@ export default function Page() {
         Authorization: "Bearer " + token,
         "Content-Type": "application/json",
         "X-Game-Build": GAME_BUILD,
+        ...wireHeaders(wireBase),
       },
       body: JSON.stringify({ ...extra, kind }),
     });
@@ -346,6 +352,21 @@ export default function Page() {
     if ((serverBuild && serverBuild !== GAME_BUILD) || data.updateRequired) setUpdateAvailable(true);
     if (res.status >= 500 && ref.current) connectionState("recovering");
     if (!res.ok || data.error) throw Error(data.error || "Please try again.");
+    if (data.compactBoard) {
+      try {
+        if(!data.room)throw Error("Missing room");
+        data.board=unpackBoard(data.compactBoard,data.room,wireBase);
+        data.wireTag=data.compactBoard.tag;
+        delete data.compactBoard;
+        forceFullWire.current=false;
+      } catch {
+        // Never guess missing state or replay a move. The next sync requests a
+        // self-contained snapshot, and normal revision checks still apply.
+        forceFullWire.current=true;
+        connectionState("recovering");
+        throw Error("Refreshing your table…");
+      }
+    } else if(data.board)forceFullWire.current=false;
     if (data.board || data.unchanged) lastRoomActivity.current = Date.now();
     // Estimate the receive-side travel time from the existing request, excluding
     // server work. This reduces countdown skew without another network request.

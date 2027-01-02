@@ -136,7 +136,9 @@ export function lobby(me: Profile): Room {
   };
 }
 function note(r: Room, msg: string) {
-  r.log = [msg, ...r.log].slice(0, 80);
+  // The legacy text history is no longer displayed. Keep only the latest
+  // diagnostic message; animation replay has its own independent buffer.
+  r.log = [msg];
 }
 // Events contain public information only. Hidden draws and penalties never carry card identities.
 function record(r: Room) {
@@ -608,7 +610,7 @@ export function view(r: Room, id: string, t: number, backs?: Record<string,strin
         : r.deadline,
     dare: r.dare,
     outcome: r.outcome,
-    log: r.log,
+    log: r.log.slice(0,1),
     last: r.last,
     events: r.events || [],
   };
