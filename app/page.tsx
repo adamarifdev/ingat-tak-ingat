@@ -387,7 +387,11 @@ export default function Page() {
   }
   function accept(d: Payload) {
     const wasOnline=connectionRef.current==="online";
-    if (d.board || d.unchanged || d.left) {recoveryFailures.current=0;connectionState("online");setStartupError(false);}
+    if (d.board || d.unchanged || d.left) {
+      recoveryFailures.current=0;
+      connectionState(navigator.onLine?"online":"offline");
+      setStartupError(false);
+    }
     if(d.board && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
     if (d.unchanged) {
       const current = ref.current;
@@ -623,7 +627,10 @@ export default function Page() {
       )
       .subscribe((s) => {
         connected = s === "SUBSCRIBED";
-        if (connected && !document.hidden && navigator.onLine && !busy.current && !syncing.current && resumeNeeded(connectionRef.current,lastRoomActivity.current,Date.now())) void sync();
+        // Always reconcile on subscription: an update may have arrived in
+        // the gap between our last HTTP response and the channel handshake.
+        // sync() queues at most one follow-up if a request is already active.
+        if (connected && !document.hidden && navigator.onLine) void sync();
       });
     const timer = setInterval(() => {
       if (document.hidden || !navigator.onLine) return;
@@ -688,7 +695,9 @@ export default function Page() {
     const deadline = ["memory", "peek"].includes(snap.board.phase) ? snap.board.deadline : 0;
     if (!deadline) return;
     const remaining = deadline - (snap.now + Date.now() - snap.received);
-    const t = setTimeout(()=>{if(!document.hidden&&navigator.onLine)void sync();}, Math.max(80, remaining + 100));
+    const t = setTimeout(()=>{
+      if(!document.hidden&&navigator.onLine&&ref.current?.room===snap.room&&ref.current.version===snap.version)void sync();
+    }, Math.max(80, remaining + 100));
     return () => clearTimeout(t);
   }, [snap?.room, snap?.version, snap?.board.phase, snap?.board.deadline]);
   // The server stores the randomized deadline. Other humans are delayed
@@ -699,7 +708,9 @@ export default function Page() {
     const i=humans.findIndex(p=>p.id===user);
     if(i<0)return;
     const remaining=snap.board.botAt-(snap.now+Date.now()-snap.received);
-    const t=setTimeout(()=>{if(!document.hidden&&navigator.onLine)void sync();},Math.max(100,remaining+250+i*750));
+    const t=setTimeout(()=>{
+      if(!document.hidden&&navigator.onLine&&ref.current?.room===snap.room&&ref.current.version===snap.version)void sync();
+    },Math.max(100,remaining+250+i*750));
     return ()=>clearTimeout(t);
   },[snap?.room,snap?.version,snap?.board.botAt,user]);
   async function authenticate(form: HTMLFormElement) {

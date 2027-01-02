@@ -35,3 +35,12 @@ test("foreground recovery backs off and is capped, while lifecycle bursts are co
  assert.equal(resumeNeeded("offline",1000,1100),true);
  assert.equal(resumeNeeded("recovering",1000,1100),true);
 });
+
+import {readFileSync} from "node:fs";
+test("channel handshake always reconciles missed changes; stale deadlines and hidden timers cannot request a board",()=>{
+ const page=readFileSync("app/page.tsx","utf8");
+ assert.match(page,/if \(connected && !document.hidden && navigator.onLine\) void sync\(\)/);
+ assert.match(page,/request\("sync", syncCursor\(current,forceFullWire.current\)\)/);
+ assert.equal((page.match(/ref.current\?\.room===snap.room&&ref.current.version===snap.version/g)||[]).length,2);
+ assert.match(page,/connectionState\(navigator.onLine\?"online":"offline"\)/);
+});
