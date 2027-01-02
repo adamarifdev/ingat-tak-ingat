@@ -29,7 +29,7 @@ import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
-import { freshSound, scoreAt, powerSounds, type GameSound } from "../lib/game-feedback";
+import { freshSound, scoreAt, powerSounds, deckEmptyResult, RESULT_SCORE_TICKS, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
 import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
 import {
@@ -458,13 +458,16 @@ export function Table(props: Props) {
   const soundRef = useRef(props.soundEffect);
   soundRef.current = props.soundEffect;
   const audioSeen = useRef<{game:string;event?:string;phase:string} | undefined>(undefined);
+  const resultAudioPending=useRef<string|undefined>(undefined);
   useEffect(() => {
     const prior=audioSeen.current, events=b.events || [], newest=events.at(-1)?.id;
     audioSeen.current={game:b.gameId,event:newest,phase:b.phase};
     if (document.hidden || !prior || prior.game!==b.gameId) return;
     const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
     if(kind && ["peek","swap","king"].includes(kind)) for(const cue of powerSounds(events.at(-1))) soundRef.current?.(cue);
+    if(kind==="knock"){soundRef.current?.("knock");if(b.knocker&&b.phase!=="results")soundRef.current?.("finalRound");}
     if (b.phase==="results" && prior.phase!=="results") {
+      resultAudioPending.current=b.gameId;
       soundRef.current?.(b.outcome.some(q=>q.id===id && q.place===1)?"win":"finish");
       return;
     }
@@ -472,7 +475,7 @@ export function Table(props: Props) {
       // Private reveals are already authorized in the local snapshot.
       return;
     }
-    if(kind && !["match","miss","discard","replace","peek","swap","king"].includes(kind)) soundRef.current?.(kind);
+    if(kind && !["match","miss","discard","replace","peek","swap","king","knock"].includes(kind)) soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");
@@ -545,6 +548,17 @@ export function Table(props: Props) {
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw||(peekingInPlace?peekIntent?.drawKey:undefined));
   const showSwap=!!swapRival&&!!swapTarget&&camera.view==="hand";
   const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id,true,props.soundEffect);
+  const resultsVisible=b.phase==="results"&&!motion.busy&&!activeSwap;
+  useEffect(()=>{
+    if(!resultsVisible||resultAudioPending.current!==b.gameId)return;
+    resultAudioPending.current=undefined;
+    if(document.hidden)return;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(deckEmptyResult(b))soundRef.current?.("deckEmpty");
+    soundRef.current?.("resultReveal");
+    const timers=reduced||!b.outcome[0]?.score?[]:RESULT_SCORE_TICKS.map(ms=>window.setTimeout(()=>{if(!document.hidden)soundRef.current?.("scoreTick");},ms));
+    return()=>timers.forEach(timer=>window.clearTimeout(timer));
+  },[resultsVisible,b.gameId]);
   useLayoutEffect(()=>{if(motion.wantsTable&&camera.view==="hand"&&!peekLocked&&!activeSwap&&!showSwap&&!document.hidden){camera.open();}},[motion.wantsTable,camera.view,peekLocked,activeSwap,showSwap]);
   const receivedSwap=motion.receivedSwap;
   const receivedPeek=motion.receivedPeek;

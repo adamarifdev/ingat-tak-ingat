@@ -1,4 +1,4 @@
-export type GameSound = "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+export type GameSound = "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;
@@ -65,3 +65,9 @@ export function privateFlipCue(previous: PrivateFlipState|undefined,current: Pri
  if(!privateFlipChanged(previous,current))return;
  return (current.visible??previous?.visible)==="peekEight"?"peekEight":"flip";
 }
+
+export function deckEmptyResult(board:{phase:string;stock:number;outcome:{zero?:boolean}[]}) {
+ return board.phase==="results"&&board.stock===0&&!board.outcome.some(q=>q.zero);
+}
+// The score counter animation is 650ms; limit audio to three quiet ticks.
+export const RESULT_SCORE_TICKS = [100,300,500] as const;

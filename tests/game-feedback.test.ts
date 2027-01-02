@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -67,4 +67,12 @@ test("power sounds require committed events and private eight reveals use slide 
  assert.equal(privateFlipState(board,"b",1000).visible,undefined);
  const seven=privateFlipState({...board,last:{kind:"peek",powerRank:"7",target:"a"}},"a",1000);
  assert.equal(privateFlipCue(hidden,seven),"flip");
+});
+
+test("empty deck cue waits for scoring and follows the result reason",()=>{
+ assert.equal(deckEmptyResult({phase:"held",stock:0,outcome:[]}),false);
+ assert.equal(deckEmptyResult({phase:"results",stock:0,outcome:[{}]}),true);
+ assert.equal(deckEmptyResult({phase:"results",stock:0,outcome:[{zero:true}]}),false);
+ assert.equal(deckEmptyResult({phase:"results",stock:2,outcome:[{}]}),false);
+ assert.deepEqual([...RESULT_SCORE_TICKS],[100,300,500]);
 });

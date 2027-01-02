@@ -23,7 +23,7 @@ import {
   type Selection,
 } from "../lib/tutorial";
 import type { TutorialStatus } from "../lib/tutorial-status";
-import { eventSound, powerSounds, type GameSound } from "../lib/game-feedback";
+import { eventSound, powerSounds, deckEmptyResult, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
 import { Card, PileStack, StockCard } from "./table";
 import { useTableMotion } from "./table-motion";
@@ -214,6 +214,8 @@ function Lesson({
     const id = setTimeout(() => {
       setScored(true);
       setSettling(true);
+      if(deckEmptyResult(board))soundEffect("deckEmpty");
+      soundEffect("resultReveal");
       soundEffect("win");
     }, 200);
     return () => clearTimeout(id);
@@ -279,6 +281,7 @@ function Lesson({
         select(empty);
       const sound = eventSound(copy.last?.kind,copy.last?.source);
       if (sound && ["peek","swap","king"].includes(sound)) { for(const cue of powerSounds(copy.last)) soundEffect(cue); }
+      else if(sound==="knock"){soundEffect("knock");if(copy.knocker&&copy.phase!=="results")soundEffect("finalRound");}
       else if (sound && sound !== "match" && sound !== "miss" && sound !== "discard" && sound !== "replace") soundEffect(sound);
     } catch {
       lock.current = false;

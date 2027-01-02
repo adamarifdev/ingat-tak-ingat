@@ -86,4 +86,26 @@ https://freesound.org/people/Noted451/sounds/530437/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Credited copy (3178 bytes): devvinish/vinish-games-assets/renju/snd/ui.mp3; playback gain adjusted.
 
+Result reveal reuses Flip.ogg, credited above.
+
+Knock knock.wav by DanaGarcia
+https://freesound.org/people/DanaGarcia/sounds/560225/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (5748 bytes): Xorrad/warmind/client/assets/sounds/knock.mp3; playback gain adjusted. Excerpt 0.65–1.18s.
+
+Soft-Notifications - Bell - HighDing by LegitCheese
+https://freesound.org/people/LegitCheese/sounds/571512/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (10632 bytes): usezoes/zoes/packages/desktop/crates/pocket/assets/sounds/high-ding.mp3; playback gain adjusted.
+
+Vintage Completion Notification by Joao_Janz
+https://freesound.org/people/Joao_Janz/sounds/504854/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (10032 bytes): SocksTheWolf/TwitchAdOverlay/sounds/adsFinished.mp3; playback gain adjusted.
+
+Menu Select Tick by el_boss
+https://freesound.org/people/el_boss/sounds/628638/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (4328 bytes): doughale/dec-frontier-web/audio/628638__el_boss__menu-select-tick.mp3; playback gain adjusted.
+
 No endorsement by the creators is implied.
