@@ -44,10 +44,10 @@ https://freesound.org/people/el_boss/sounds/571581/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Unmodified Freesound HQ MP3 preview credited in itsent-lab/hwatu, apps/web/public/audio/card-slide.mp3; playback gain adjusted.
 
-Correct Bell by Fupicat
-https://freesound.org/people/Fupicat/sounds/538147/
+Bell 06.2 OS by Sadiquecat
+https://freesound.org/people/Sadiquecat/sounds/791484/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
-Credited audio copy (15090 bytes): devvinish/vinish-games-assets/letter-grid/snd/good.mp3; playback gain adjusted.
+Direct Freesound HQ MP3 preview (30816 bytes); playback gain adjusted.
 
 Short Success Sound Glockenspiel Treasure Video Game.mp3 by FunWithSound
 https://freesound.org/people/FunWithSound/sounds/456965/
