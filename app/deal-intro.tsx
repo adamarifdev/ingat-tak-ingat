@@ -122,7 +122,7 @@ export function DealIntro({
         );
         // Start the sample just before landing; never replay elapsed sounds after rotation.
         const key = `${seat}:${slot}`;
-        const soundDelay = delay + plan.travel - 125;
+        const soundDelay = delay + plan.travel - 22;
         if (soundDelay >= 0 && !played.has(key)) {
           soundTimers.push(window.setTimeout(() => {
             if (played.has(key) || document.hidden || !landscape.matches) return;
