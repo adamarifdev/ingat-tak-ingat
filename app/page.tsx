@@ -38,6 +38,7 @@ import "./game-history.css";
 import {JoinParty} from "./join-party";
 import "./join-party.css";
 import "./leaderboard.css";
+import "./menu-screens.css";
 import {type RankingCategory} from "../lib/leaderboard";
 import { TitleMark } from "./insignia";
 import { Customize,Reward } from "./customize";
@@ -765,8 +766,10 @@ export default function Page() {
     setPast([]);
     setHistoryMore(false);
   };
+  // My Profile and Settings already have their own matching native layouts.
+  const menuSubpage = ["Global leaderboard","Achievements","Game history","Friends","Collection","How to play","Player profile"].includes(page);
   const panel = (children: ReactNode) => (
-    <section className={"panel"+(page==="Friends"?" friendsScreen":"")}>
+    <section className={"panel"+(page==="Friends"?" friendsScreen":"")+(menuSubpage?" menuDetail":"")} aria-label={page}>
       <div className="row heading">
         {(!session || me?.handle) && (
           <button
@@ -844,7 +847,7 @@ export default function Page() {
           </section>
   );
   return (
-    <main className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":page==="Collection"?"showCollection":undefined}>
+    <main className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":menuSubpage?(page==="Collection"?"showCollection menuSubpage":"menuSubpage"):undefined}>
       <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
@@ -852,7 +855,7 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && page!=="My profile" && page!=="Profile picture" && page!=="Settings" && <header inert={!ready || startupWaiting}>
+      {!testing && !tutoring && !menuSubpage && page!=="Tutorial welcome" && page!=="Collection" && page!=="My profile" && page!=="Profile picture" && page!=="Settings" && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
           {!page && snap?.board.phase==="lobby" && <h2>Party lobby</h2>}

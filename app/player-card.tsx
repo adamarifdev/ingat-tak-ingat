@@ -91,7 +91,7 @@ export function PlayerProfile({
       {(onlyBadges || tab === "badges") && (
         <Paged
           label="Achievements"
-          perPage={2}
+          perPage={onlyBadges ? 4 : 2}
           items={achievements.map((a) => (
             <div
               className={

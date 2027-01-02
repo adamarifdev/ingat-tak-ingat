@@ -1,0 +1,205 @@
+/* The shared menu surface takes its visual measurements from My Profile.
+   Scoped to navigation screens: no changes to gameplay, account forms or home. */
+main.menuSubpage {
+  padding: max(12px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+.menuSubpage .fitStage { container-type: size; }
+main.menuSubpage .fitContent { padding: 0 4px; }
+.menuSubpage :is(.menuDetail.panel,.rankingScreen,.recordScreen,.collection) {
+  width: min(100%,420px);
+  color: var(--cream);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  animation: none;
+  text-align: left;
+}
+.menuSubpage :is(.menuDetail.panel,.rankingScreen,.recordScreen) {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px,2cqh,18px);
+}
+@media (orientation:portrait) {
+  .menuSubpage :is(.menuDetail.panel,.rankingScreen,.recordScreen) {
+    min-height: min(780px,calc(100cqh - 10px));
+  }
+  main.menuSubpage.showCollection .fitContent {height:calc(100% - 10px);}
+  .menuSubpage .collection {
+    --pad: 0px;
+    height: min(780px,100%);
+    grid-template-rows: 44px 44px 32% 44px minmax(0,1fr);
+  }
+}
+/* Same centred serif title and plain back/refresh affordances on every page. */
+.menuSubpage :is(.menuDetail .heading,.rankingHeader,.recordHeader,.collectionHeading) {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  place-items: center;
+  gap: 0;
+  min-height: 44px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.menuSubpage :is(.menuDetail .heading,.rankingHeader,.recordHeader,.collectionHeading) h2 {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  text-align: center;
+  font: 700 clamp(23px,3.5cqh,28px)/1.12 Georgia,serif;
+  letter-spacing: -.03em;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.menuSubpage :is(.menuDetail .heading,.rankingHeader,.recordHeader,.collectionHeading) button {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cream);
+}
+.menuSubpage :is(.rankingHeader,.recordHeader) button:last-child {
+  grid-column: 3;
+  justify-content: end;
+}
+.menuSubpage :is(.menuDetail .heading,.rankingHeader,.recordHeader,.collectionHeading) button svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.75;
+}
+.menuSubpage :is(.menuDetail,.rankingScreen,.recordScreen,.collection) button:not(:disabled):is(:hover,:active) {
+  transform: none;
+  filter: none;
+}
+.menuSubpage :is(.menuDetail,.rankingScreen,.recordScreen,.collection) button:active:not(:disabled) { opacity: .75; }
+.menuSubpage :is(.menuDetail,.rankingScreen,.recordScreen,.collection) button:focus-visible {outline-offset: 1px;}
+/* Native-style tabs, matching Profile / Account. */
+.menuSubpage :is(.friendTabs,.collectionTabs) {
+  display: flex;
+  margin: 0 0 8px;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -1px var(--line);
+}
+.menuSubpage :is(.friendTabs,.collectionTabs) button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 0;
+  color: #c2d4ca;
+  background: transparent;
+  box-shadow: none;
+  font-size: clamp(12px,3.8vw,15px);
+  font-weight: 600;
+}
+.menuSubpage :is(.friendTabs,.collectionTabs) button[aria-pressed="true"] {
+  color: var(--cream);
+  background: transparent;
+  box-shadow: none;
+}
+.menuSubpage :is(.friendTabs,.collectionTabs) button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: var(--gold);
+}
+.menuSubpage .friendCount { color: #b8cbbf; font-size: .85em; }
+.menuSubpage .collectionTabs {margin-bottom:0;}
+/* Friends and achievements use unboxed rows rather than nested cards. */
+.menuSubpage .friendsPanel {min-width:0;}
+.menuSubpage .menuDetail .friendSearch {margin:0 0 12px;gap:8px;}
+.menuSubpage .friendUsername {
+  background:#0a241d63;
+  border:1px solid #d8ebd339;
+  border-radius:8px;
+}
+.menuSubpage .menuDetail .friendSearch .btn {border-radius:8px;}
+.menuSubpage .friendLine {border-bottom:1px solid var(--line);min-height:68px;padding:9px 0;}
+.menuSubpage .friendStatus {background:transparent;padding:0;color:#b1c5b8;}
+.menuSubpage .friendStatus[data-activity="recently active"] {color:#9bdfbb;}
+.menuSubpage .friendStatus:is([data-activity="in party"],[data-activity="incoming"]) {color:#efd29a;}
+.menuSubpage .playerCardHero {padding:12px 0;margin:0 0 10px;border-bottom:1px solid var(--line);}
+.menuSubpage .playerCardHero .badge {background:transparent;border:0;padding:0;color:var(--gold);font-variant-numeric:tabular-nums;}
+.menuSubpage .achievementLine {
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+  padding:10px 0;
+  margin:0;
+  min-height:68px;
+}
+.menuSubpage .achievementLine .achievementIcon {background:transparent;border:0;width:46px;height:46px;}
+.menuSubpage .achievementLine b {font-size:15px;font-weight:650;line-height:1.25;}
+.menuSubpage .achievementLine small {color:#c2d4ca;}
+.menuSubpage .achievementLine.earned small:last-child {color:var(--gold);}
+.menuSubpage .menuDetail .pager {gap:12px;margin:12px auto 0;}
+.menuSubpage .menuDetail .pager .round {background:transparent;border:0;box-shadow:none;width:44px;height:44px;}
+/* Keep the tutorial entry and every rule; reduce the dense card-like appearance. */
+.menuSubpage .menuDetail > .btn {margin:0;width:100%;min-height:44px;padding:9px 12px;border-radius:8px;box-shadow:none;font-size:15px;}
+.menuSubpage .guide {width:100%;min-width:0;}
+.menuSubpage .guide h3 {font-size:18px;line-height:1.25;margin:12px 0 6px;color:var(--cream);}
+.menuSubpage .guide p {font-size:15px;line-height:1.48;font-weight:500;color:#cbd9cf;margin:0 0 12px;}
+.menuSubpage .guide .row {justify-content:flex-start;font-size:14px;}
+.menuSubpage .guide strong {background:#0a241d63;border:1px solid var(--line);border-radius:5px;}
+/* Preserve ranking and history content and interaction, remove decorative glow. */
+.menuSubpage .rankingPodium {background:transparent;}
+.menuSubpage .rankingPortrait[data-rank="1"] .rankingRing {box-shadow:none;}
+.menuSubpage .rankingPersonal {background:#d9ba7310;}
+.menuSubpage .rankingRow[data-mine="true"] {background:#d9ba7310;}
+.menuSubpage .rankingRow,.menuSubpage .recordEntry {border-bottom-color:var(--line);}
+.menuSubpage .recordList {gap:5px;}
+.menuSubpage .recordEntry {padding:12px 0;}
+/* Cosmetics remain the centrepiece; keep all artwork, filters and shelf paging. */
+.menuSubpage .inspect {background:transparent;border-bottom:1px solid var(--line);}
+.menuSubpage .collectionTools {border:0;}
+.menuSubpage .collectionTools button[aria-pressed="true"] {background:#d8e6d115;color:var(--cream);}
+@media (orientation:landscape) {
+  .menuSubpage :is(.menuDetail.panel,.rankingScreen,.recordScreen,.collection) {width:min(100%,760px);}
+  .menuSubpage .rankingScreen {display:grid;}
+  .menuSubpage .collection {width:min(100%,1060px);}
+  .menuSubpage .collectionHeading h2 {font-size:clamp(20px,3.5cqh,28px);}
+  .menuSubpage .menuDetail .friendSearch {margin-bottom:6px;}
+  .menuSubpage .friendLine {min-height:48px;padding:4px 0;}
+  .menuSubpage .achievementLine {min-height:58px;padding:6px 0;}
+  .menuSubpage .publicPlayerCard .pagedItems:has(.achievementLine) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;}
+  .menuSubpage .menuDetail .pager {margin-top:4px;}
+  .menuSubpage .guide p {font-size:14px;line-height:1.35;margin-bottom:6px;}
+  .menuSubpage .guide h3 {margin:7px 0 4px;}
+}
+@media (orientation:landscape) and (max-height:430px) {
+  .menuSubpage :is(.menuDetail.panel,.rankingScreen,.recordScreen) {gap:5px;}
+  .menuSubpage .collectionTabs button {min-height:32px;font-size:12px;}
+  .menuSubpage .friendTabs button {min-height:36px;font-size:13px;}
+  .menuSubpage .menuDetail > .btn {min-height:38px;padding:6px;}
+  .menuSubpage .guide p {font-size:13px;}
+}
+/* Let the existing viewport keyboard handling retain native-sized inputs. */
+html.keyboardEditing .menuSubpage .menuDetail {min-height:0;}
+html.keyboardEditing .menuSubpage .friendSearch input {font-size:16px;}

@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {ArrowLeft,ArrowRight,ChevronLeft,ChevronRight,RefreshCw,Trophy,History,Spade} from "lucide-react";
+import {ArrowLeft,ArrowRight,ChevronLeft,ChevronRight,RefreshCw,Trophy,History} from "lucide-react";
 import {historyDate,historyPage,placement,type Past} from "../lib/game-history";
 type Props={games:readonly Past[];pending:boolean;hasMore:boolean;back:()=>void;loadMore:()=>void;refresh:()=>void};
 function Result({game}:{game:Past}){
@@ -21,7 +21,6 @@ export function GameHistory({games,pending,hasMore,back,loadMore,refresh}:Props)
  useEffect(()=>{if(page!==current)setPage(current)},[page,current]);
  return <section className="recordScreen" aria-label="Game history" aria-busy={pending}>
    <div className="recordHeader"><button type="button" className="recordNav" aria-label="Back" onClick={back}><ArrowLeft size={23}/></button><h2>Game history</h2><button type="button" className="recordNav" aria-label="Refresh game history" disabled={pending} onClick={()=>{setPage(0);refresh();}}><RefreshCw size={18}/></button></div>
-   <div className="recordOrnament" aria-hidden="true"><i/><Spade size={15} fill="currentColor"/><i/></div>
    <div className="recordList">
     {visible.map(game=><Result key={game.game} game={game}/>)}
     {!visible.length&&<div className="recordEmpty"><History size={37} strokeWidth={1.5}/><h3>{pending?"Loading games…":"No games yet"}</h3>{!pending&&<p>Play a game with your friends to start your history.</p>}</div>}
