@@ -42,6 +42,7 @@ type Props = {
   initialName: string;
   email?: string;
   token: string;
+  onRecoveryStatus?: (verified: boolean) => void;
   saved: boolean;
   stats?: Stats | null;
   loadStats?: () => void;
@@ -82,6 +83,7 @@ export function MyProfile({
   initialName,
   email,
   token,
+  onRecoveryStatus,
   saved,
   stats,
   loadStats,
@@ -316,6 +318,7 @@ export function MyProfile({
           <RecoveryForm
             mode="link"
             accessToken={token}
+            onStatus={onRecoveryStatus}
             exit={() => setSecurity(null)}
             exitLabel="Done"
           />

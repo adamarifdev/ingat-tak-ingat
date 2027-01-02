@@ -16,8 +16,6 @@ import {
   ArrowLeft,
   ArrowRight,
   UserRound,
-  Volume2,
-  Smartphone,
   BookOpen,
   Spade,
   Eye,
@@ -30,6 +28,8 @@ import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
 import {MyProfile} from "./my-profile";
 import "./my-profile.css";
+import { Settings } from "./settings";
+import "./settings.css";
 import {AvatarEditor} from "./avatar-editor";
 import {Leaderboard} from "./leaderboard";
 import {GameHistory} from "./game-history";
@@ -207,6 +207,7 @@ export default function Page() {
   const lastRoomActivity = useRef(0);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
+  const [recoveryVerified, setRecoveryVerified] = useState<boolean>();
   const [profileDraft,setProfileDraft] = useState<string>();
   const [profileStatsLoaded,setProfileStatsLoaded] = useState(false);
   const [profileCard,setProfileCard]=useState<PlayerCard>();
@@ -219,6 +220,7 @@ export default function Page() {
   const [progressLoaded,setProgressLoaded] = useState(false);
   useEffect(()=>{
     setProfileDraft(undefined);
+    setRecoveryVerified(undefined);
     setSocial(emptySocial);
     setRewards([]);
     setProfileCard(undefined);
@@ -840,7 +842,7 @@ export default function Page() {
           </section>
   );
   return (
-    <main className={page==="My profile"?"showMyProfile":tutoring?"learning":page==="Collection"?"showCollection":undefined}>
+    <main className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":page==="Collection"?"showCollection":undefined}>
       <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
@@ -848,7 +850,7 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && page!=="My profile" && page!=="Profile picture" && <header inert={!ready || startupWaiting}>
+      {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && page!=="My profile" && page!=="Profile picture" && page!=="Settings" && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
           {!page && snap?.board.phase==="lobby" && <h2>Party lobby</h2>}
@@ -893,47 +895,21 @@ export default function Page() {
           <Customize exit={()=>setPage("")} retry={()=>open("Collection")} fresh={profileCard&&profileCard.id===user?profileCard.fresh||[]:[]} inspect={inspect} selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard&&profileCard.id===user?profileCard.badges:[]} published={!!profileCard&&profileCard.id===user&&profileCard.appearance.back===cosmetics.back&&profileCard.appearance.theme===cosmetics.theme&&profileCard.appearance.title===cosmetics.title} change={v=>void send({kind:"saveAppearance",...v})}/>
         ) : page === "Forgot password" && !session ? (
           panel(<RecoveryForm mode="request" exit={()=>{setPage("");setMsg("");}}/>)
-        ) : page === "Recovery email" && session ? (
-          panel(<RecoveryForm mode="link" accessToken={session.access_token} exit={()=>setPage("Settings")}/>)
         ) : page === "Settings" ? (
-          panel(
-            <>
-              <button
-                className="line"
-                onClick={() => {
-                  localStorage.sound = sound ? "no" : "yes";
-                  setSound(!sound);
-                  if (!sound) { unlockAudio(); window.setTimeout(() => gameSound("tap"), 80); }
-                }}
-              >
-                <Volume2 />
-                Sound effects <b>{sound ? "On" : "Off"}</b>
-              </button>
-              <button
-                className="line"
-                onClick={() => {
-                  localStorage.buzz = buzz ? "no" : "yes";
-                  setBuzz(!buzz);
-                  feedback(false, !buzz);
-                }}
-              >
-                <Smartphone />
-                Vibration <b>{buzz ? "On" : "Off"}</b>
-              </button>
-              <p>
-                On iPhone, open Share in Safari and choose Add to Home Screen.
-                In Chrome, choose Install app. Play needs an internet
-                connection.
-              </p>
-              {session&&<button className="line" onClick={()=>setPage("Recovery email")}><KeyRound/> Recovery email <ArrowRight/></button>}
-              {session && (
-                <button className="ghost" onClick={logout}>
-                  <LogOut />
-                  Sign out
-                </button>
-              )}
-            </>,
-          )
+          <Settings key={user} token={session?.access_token} back={()=>setPage("")} logout={logout}
+            verified={recoveryVerified} onStatus={setRecoveryVerified}
+            sound={sound} buzz={buzz}
+            toggleSound={()=>{
+              localStorage.sound = sound ? "no" : "yes";
+              setSound(!sound);
+              if (!sound) { unlockAudio(); window.setTimeout(() => gameSound("tap"), 80); }
+            }}
+            toggleBuzz={()=>{
+              localStorage.buzz = buzz ? "no" : "yes";
+              setBuzz(!buzz);
+              feedback(false, !buzz);
+            }}
+          />
         ) : !session ? (
           <section className="welcome">
             <img
@@ -1030,6 +1006,7 @@ export default function Page() {
         ) : page === "My profile" ? (
           <MyProfile key={me.id} me={me} initialName={profileDraft ?? (me.name || session.user.user_metadata.full_name || "")}
             token={session.access_token} email={session.user.email} pending={pending} working={working} preview={!!bots}
+            onRecoveryStatus={setRecoveryVerified}
             saved={msg==="Profile saved."} stats={profileStatsLoaded ? mine ?? null : undefined} loadStats={me.handle&&!bots ? ()=>void send({kind:"stats"}) : undefined}
             exit={()=>setPage("")}
             photo={me.handle&&!snap&&!activeRoom ? draft=>{setProfileDraft(draft);setPage("Profile picture")} : undefined}

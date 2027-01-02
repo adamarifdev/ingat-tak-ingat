@@ -3,14 +3,14 @@ import {useEffect,useState} from "react";
 import {Verification} from "./verification";
 import {Eye,EyeOff} from "lucide-react";
 type Mode="request"|"link"|"verify"|"reset";
-export function RecoveryForm({mode,accessToken,token,exit,exitLabel}:{mode:Mode;exitLabel?:string;accessToken?:string;token?:string;exit:()=>void}){
+export function RecoveryForm({mode,accessToken,token,exit,exitLabel,onStatus}:{mode:Mode;onStatus?:(verified:boolean)=>void;exitLabel?:string;accessToken?:string;token?:string;exit:()=>void}){
  const [pending,setPending]=useState(false),[notice,setNotice]=useState(""),[done,setDone]=useState(false),[enabled,setEnabled]=useState<boolean|null>(mode==="link"?null:true),[masked,setMasked]=useState<string|null>(null),[challenge,setChallenge]=useState(0),[visible,setVisible]=useState(false);
  useEffect(()=>{
   if(mode!=="link")return;
   const controller=new AbortController();
-  fetch("/api/recovery",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({action:"status"}),signal:controller.signal}).then(async res=>{const data=await res.json();if(!res.ok)throw Error();setMasked(data.masked);setEnabled(data.enabled);}).catch(()=>{if(!controller.signal.aborted){setEnabled(false);setNotice("Could not load recovery settings.");}});
+  fetch("/api/recovery",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({action:"status"}),signal:controller.signal}).then(async res=>{const data=await res.json();if(!res.ok)throw Error();if(controller.signal.aborted)return;onStatus?.(!!data.masked);setMasked(data.masked);setEnabled(data.enabled);}).catch(()=>{if(!controller.signal.aborted){setEnabled(false);setNotice("Could not load recovery settings.");}});
   return()=>controller.abort();
- },[mode,accessToken]);
+ },[mode,accessToken,onStatus]);
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(pending)return;
   const fields=new FormData(e.currentTarget),verification=fields.get("verification"),password=fields.get("password");
@@ -25,7 +25,7 @@ export function RecoveryForm({mode,accessToken,token,exit,exitLabel}:{mode:Mode;
   }catch{setNotice("Could not connect. Try again.");}finally{setPending(false);setChallenge(n=>n+1);}
  }
  return <div className="recoveryForm">
-  {mode==="link"&&<p>{masked?"Verified: "+masked:"No verified recovery email"}</p>}
+  {mode==="link"&&enabled!==null&&<p>{masked?"Verified: "+masked:"No verified recovery email"}</p>}
   {enabled===null?<p>Loading…</p>:enabled===false?<p>Email recovery is temporarily unavailable.</p>:done?null:
   <form className="account" onSubmit={submit}>
     {(mode==="request"||mode==="link")&&<label>Recovery email<input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="name@example.com"/></label>}
