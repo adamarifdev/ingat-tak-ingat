@@ -413,6 +413,7 @@ function Lesson({
                         tabIndex={active ? 0 : -1}
                         onClick={() =>
                           tap(active, () => {
+                            if (!selection.own.includes(j)) soundEffect("select");
                             select({
                               ...selection,
                               own: [...selection.own, j],
@@ -521,6 +522,7 @@ function Lesson({
                         aria-label={"Maya’s card " + (j + 1)}
                         onClick={() =>
                           tap(spot === "rival", () => {
+                            if (selection.rival !== j) soundEffect("select");
                             select({ own: [], rival: j });
                             camera.back();
                           })

@@ -1,4 +1,4 @@
-export type GameSound = "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+export type GameSound = "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;

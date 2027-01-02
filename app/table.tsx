@@ -645,8 +645,8 @@ export function Table(props: Props) {
     (remember && !me.chosen) || directMatch || (held && (!using || v !== "8"));
   function select(i: number) {
     if (own.includes(i)) setOwn(own.filter((x) => x !== i));
-    else if (using || pileReplacement) setOwn([i]);
-    else if (!remember || own.length < 2) setOwn([...own, i]);
+    else if (using || pileReplacement) { soundRef.current?.("select"); setOwn([i]); }
+    else if (!remember || own.length < 2) { soundRef.current?.("select"); setOwn([...own, i]); }
   }
   function hand(p: Seat) {
     const self = p.id === id,
@@ -713,6 +713,7 @@ export function Table(props: Props) {
   }
   function chooseTarget(next: PowerTarget) {
     if (!powerDraw || pending || powerLock.current) return;
+    soundRef.current?.("select");
     if(v==="8"){
       setPeekIntent({...next,gameId:b.gameId,drawKey:powerDraw});
       void commitPower({kind:"power",...next});
@@ -948,7 +949,7 @@ export function Table(props: Props) {
         </div>
       </section>
       {receivedSwap&&<SwapStage key={"received:"+receivedSwap.eventId} me={receivedSwap.me} rival={receivedSwap.rival} target={receivedSwap.target} own={receivedSwap.own} choose={()=>{}} confirm={()=>{}} change={()=>{}} cancel={()=>{}} locked eventId={receivedSwap.eventId} done={motion.finishReceivedSwap} receiving/>}
-      {!receivedSwap&&!receivedPeek&&showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>setOwn([i])} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
+      {!receivedSwap&&!receivedPeek&&showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>{if(own[0]!==i){soundRef.current?.("select");setOwn([i]);}}} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
       {dealing && <TableOverview key={b.gameId} snap={snap} id={id} back={()=>setDealGame("")}
         pending={false} transitioning={false} actionLabel="" deal={{soundEffect:props.soundEffect}}/>}
       {camera.visible && !receivedSwap && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}

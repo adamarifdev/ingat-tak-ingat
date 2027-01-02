@@ -24,4 +24,9 @@ https://freesound.org/people/el_boss/sounds/571574/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 MP3 conversion credited in YousifAlSaeed/Leylines, client/audio/sfx/coll_card_out.mp3; playback gain adjusted.
 
+PickupCard04 by SilverDubloons
+https://freesound.org/people/SilverDubloons/sounds/817550/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Original WAV copy from mnoNoor/My-First-Game-Jam; playback gain adjusted.
+
 No endorsement by the creators is implied.
