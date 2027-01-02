@@ -77,7 +77,12 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
 }
 
 // The opening deal uses the same slot-to-fan handoff as Table → Hand.
-export function animateTableCamera(root: HTMLElement, opening: boolean, finish: () => void) {
+export function animateTableCamera(
+  root: HTMLElement,
+  opening: boolean,
+  finish: () => void,
+  camera?: { duration: number; easing: string; delay: number },
+) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !root.animate) {
     finish();
     return;
@@ -124,9 +129,10 @@ export function animateTableCamera(root: HTMLElement, opening: boolean, finish: 
 
   const animations: Animation[] = [];
   const timing: KeyframeAnimationOptions = {
-    duration: CLOSE_CAMERA_MS,
-    easing: opening ? "cubic-bezier(.32,.05,.2,1)" : CLOSE_CAMERA_EASE,
-    fill: "both",
+    duration: camera?.duration ?? CLOSE_CAMERA_MS,
+    easing: camera?.easing ?? (opening ? "cubic-bezier(.32,.05,.2,1)" : CLOSE_CAMERA_EASE),
+    delay: camera?.delay ?? 0,
+    fill: camera ? "forwards" : "both",
   };
   function move(el: Element | null, frames: Keyframe[]) {
     if (el) animations.push(el.animate(frames, timing));
@@ -151,6 +157,8 @@ export function animateTableCamera(root: HTMLElement, opening: boolean, finish: 
   // journey before handing off to the stationary cards underneath.
   const batch = document.createDocumentFragment();
   for (const { copy, start, end } of moves) {
+    // While the deal is running, only the original slot backs are visible.
+    if (camera) copy.style.opacity = "0";
     copy.style.transform = opening ? start : end;
     batch.appendChild(copy);
   }
@@ -162,8 +170,10 @@ export function animateTableCamera(root: HTMLElement, opening: boolean, finish: 
   const lead = animations[0];
   if (!lead) { finish(); return; }
   lead.onfinish = finish;
+  if (camera) lead.oncancel = finish;
   return () => {
     lead.onfinish = null;
+    lead.oncancel = null;
     animations.forEach(animation => animation.cancel());
     moves.forEach(({ copy }) => copy.remove());
   };

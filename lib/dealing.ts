@@ -1,3 +1,10 @@
+// Keep the completed deal on screen before easing into memorization.
+const TABLE_HOLD_MS = 1000;
+export const DEAL_CAMERA = {
+  duration: 640,
+  easing: "cubic-bezier(.4,0,.28,1)",
+};
+
 // Server seat zero starts every pass. The display may be rotated so that
 // the viewer is at the bottom, but all viewers see the same dealing order.
 export function dealPlan(count: number, firstSeat: number, game: number) {
@@ -26,7 +33,7 @@ export function dealPlan(count: number, firstSeat: number, game: number) {
     flights,
     duration,
     travel,
-    end: flights[flights.length - 1].delay + duration + 110,
+    end: flights[flights.length - 1].delay + duration + TABLE_HOLD_MS,
   };
 }
 

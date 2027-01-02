@@ -2,11 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { dealPlan, dealFrames, dealDepthFrames } from "../lib/dealing";
+import { DEAL_CAMERA, dealPlan, dealFrames, dealDepthFrames } from "../lib/dealing";
 import { act, join, lobby, view } from "../lib/engine";
 import { newPractice } from "../lib/practice";
 import { seatedPlayers } from "../lib/table-overview";
-import { CLOSE_CAMERA_MS } from "../lib/camera-transition";
 import { TableOverview } from "../app/table";
 
 test("four fixed passes in server order from every local seat, including repeat games", () => {
@@ -28,9 +27,22 @@ test("four fixed passes in server order from every local seat, including repeat 
           assert.ok(gap >= 90 && gap <= 140 && gap < plan.travel);
         }
       }
-      assert.ok(plan.end + CLOSE_CAMERA_MS <= 6000);
-      assert.ok(plan.end > plan.flights.at(-1)!.delay + plan.duration);
       assert.ok(dealPlan(count, first, 2).end < plan.end);
+    }
+  }
+});
+
+test("the completed table holds for one second before the hand zoom in every game", () => {
+  for (let count = 2; count <= 13; count++) {
+    for (const game of [1, 2]) {
+      const plan = dealPlan(count, 0, game);
+      const settled = plan.flights.at(-1)!.delay + plan.duration;
+      assert.equal(plan.end - settled, 1000);
+      // The original six-second motion budget excludes the new still pause.
+      assert.ok(settled + DEAL_CAMERA.duration <= 6000);
+      const frames = dealDepthFrames(plan, 2);
+      assert.ok(frames.at(-2)!.offset! * plan.end <= settled);
+      assert.equal(frames.at(-2)!.transform, frames.at(-1)!.transform);
     }
   }
 });

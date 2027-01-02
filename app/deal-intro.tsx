@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { dealDepthFrames, dealFrames, dealPlan } from "../lib/dealing";
+import { DEAL_CAMERA, dealDepthFrames, dealFrames, dealPlan } from "../lib/dealing";
 import type { GameSound } from "../lib/game-feedback";
 import { animateTableCamera } from "./table-camera";
 
@@ -74,6 +74,12 @@ export function DealIntro({
       return;
     }
     const plan = dealPlan(count, firstSeat, game);
+    // Queue the handoff on the same animation timeline as the deal. Measure
+    // the four seats before the flights transform them back to the deck.
+    const stopCamera = animateTableCamera(root, false, finish, {
+      ...DEAL_CAMERA,
+      delay: plan.end,
+    });
     const flights = plan.flights.map(({ seat, slot, delay, endPass }) => {
       const { node, rect } = seats[seat][slot];
       const x = (from.x - rect.x + (from.width - rect.width) / 2) / scale;
@@ -90,15 +96,11 @@ export function DealIntro({
         flight.onfinish = () => callbacks.current.soundEffect?.("flip");
       return flight;
     });
-    let stopCamera: (() => void) | undefined;
     const deck = edge.animate(dealDepthFrames(plan, stock), {
       duration: plan.end,
       fill: "both",
     });
     deck.oncancel = finish;
-    deck.onfinish = () => {
-      stopCamera = animateTableCamera(root, false, finish);
-    };
 
     // A camera change or interruption must never hold up Ready Up. Unmount
     // immediately, including when the authoritative phase advances.
