@@ -1,7 +1,13 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { DEAL_CAMERA, dealDepthFrames, dealFrames, dealPlan } from "../lib/dealing";
+import {
+  DEAL_CAMERA,
+  dealDepthFrames,
+  dealFrames,
+  dealPlan,
+  dealPlayback,
+} from "../lib/dealing";
 import type { GameSound } from "../lib/game-feedback";
 import { animateTableCamera } from "./table-camera";
 
@@ -42,7 +48,6 @@ export function DealIntro({
       !card ||
       !edge ||
       !card.animate ||
-      !landscape.matches ||
       reduced.matches ||
       document.hidden
     ) {
@@ -50,78 +55,108 @@ export function DealIntro({
       return;
     }
 
-    // Read the resting rectangles once, before applying any transform.
-    const scale = root.getBoundingClientRect().width / root.offsetWidth;
-    const from = card.getBoundingClientRect();
-    const seats = Array.from(
-      root.querySelectorAll(".dealIntro .overviewSeat"),
-      (seat) =>
-        Array.from(
-          seat.querySelectorAll<HTMLElement>(".overviewSlot"),
-          (node) => ({ node, rect: node.getBoundingClientRect() }),
-        ),
-    );
-    if (
-      !from.width ||
-      !Number.isFinite(scale) ||
-      !scale ||
-      seats.length !== count ||
-      seats.some(
-        (row) => row.length !== 4 || row.some((slot) => !slot.rect.width),
-      )
-    ) {
-      finish();
-      return;
-    }
     const plan = dealPlan(count, firstSeat, game);
-    // Queue the handoff on the same animation timeline as the deal. Measure
-    // the four seats before the flights transform them back to the deck.
-    const stopCamera = animateTableCamera(root, false, finish, {
-      ...DEAL_CAMERA,
-      delay: plan.end,
-    });
-    const flights = plan.flights.map(({ seat, slot, delay, endPass }) => {
-      const { node, rect } = seats[seat][slot];
-      const x = (from.x - rect.x + (from.width - rect.width) / 2) / scale;
-      const y = (from.y - rect.y + (from.height - rect.height) / 2) / scale;
-      const flight = node.animate(
-        dealFrames(x, y, from.width / rect.width, plan.travel / plan.duration),
-        {
-          duration: plan.duration,
-          delay,
-          fill: "backwards",
-        },
+    let elapsed = 0;
+    let stop: (() => void) | undefined;
+    let width = 0,
+      height = 0;
+    const layout = () => {
+      // Landscape can be reported before iOS finishes resizing the stage.
+      // Wait for a visible table and ignore duplicate resize notifications.
+      const w = root.offsetWidth,
+        h = root.offsetHeight;
+      if (stop && landscape.matches && w === width && h === height) return;
+      stop?.();
+      stop = undefined;
+      if (!landscape.matches || !w || !h || !card.offsetWidth) return;
+      width = w;
+      height = h;
+      // Read the resting rectangles once, before applying any transform.
+      const scale = root.getBoundingClientRect().width / root.offsetWidth;
+      const from = card.getBoundingClientRect();
+      const seats = Array.from(
+        root.querySelectorAll(".dealIntro .overviewSeat"),
+        (seat) =>
+          Array.from(
+            seat.querySelectorAll<HTMLElement>(".overviewSlot"),
+            (node) => ({ node, rect: node.getBoundingClientRect() }),
+          ),
       );
-      if (endPass)
-        flight.onfinish = () => callbacks.current.soundEffect?.("flip");
-      return flight;
-    });
-    const deck = edge.animate(dealDepthFrames(plan, stock), {
-      duration: plan.end,
-      fill: "both",
-    });
-    deck.oncancel = finish;
-
-    // A camera change or interruption must never hold up Ready Up. Unmount
-    // immediately, including when the authoritative phase advances.
-    const interrupt = () => finish();
-    landscape.addEventListener("change", interrupt);
-    reduced.addEventListener("change", interrupt);
-    document.addEventListener("visibilitychange", interrupt);
-    window.addEventListener("pagehide", interrupt);
-    window.addEventListener("resize", interrupt);
-    return () => {
-      window.removeEventListener("resize", interrupt);
-      window.removeEventListener("pagehide", interrupt);
-      document.removeEventListener("visibilitychange", interrupt);
-      reduced.removeEventListener("change", interrupt);
-      landscape.removeEventListener("change", interrupt);
-      stopCamera?.();
-      for (const animation of [...flights, deck]) {
-        animation.onfinish = null;
-        animation.oncancel = null;
-        animation.cancel();
+      if (
+        !from.width ||
+        !Number.isFinite(scale) ||
+        !scale ||
+        seats.length !== count ||
+        seats.some(
+          (row) => row.length !== 4 || row.some((slot) => !slot.rect.width),
+        )
+      ) {
+        finish();
+        return;
       }
+      const playback = dealPlayback(plan, elapsed);
+      // Queue the handoff on the same animation timeline as the deal. Measure
+      // the four seats before the flights transform them back to the deck.
+      const stopCamera = animateTableCamera(root, false, finish, {
+        ...DEAL_CAMERA,
+        delay: playback.cameraDelay,
+      });
+      const flights = playback.flights.map(({ seat, slot, delay, endPass }) => {
+        const { node, rect } = seats[seat][slot];
+        const x = (from.x - rect.x + (from.width - rect.width) / 2) / scale;
+        const y = (from.y - rect.y + (from.height - rect.height) / 2) / scale;
+        const flight = node.animate(
+          dealFrames(
+            x,
+            y,
+            from.width / rect.width,
+            plan.travel / plan.duration,
+          ),
+          {
+            duration: plan.duration,
+            delay,
+            fill: "backwards",
+          },
+        );
+        if (endPass)
+          flight.onfinish = () => callbacks.current.soundEffect?.("flip");
+        return flight;
+      });
+      const deck = edge.animate(dealDepthFrames(plan, stock), {
+        duration: plan.end,
+        delay: playback.deckDelay,
+        // Keep the clock running through the handoff for a resize mid-zoom.
+        endDelay: DEAL_CAMERA.duration,
+        fill: "both",
+      });
+      deck.oncancel = finish;
+
+      stop = () => {
+        elapsed += Number(deck.currentTime ?? 0);
+        stopCamera?.();
+        for (const animation of [...flights, deck]) {
+          animation.onfinish = null;
+          animation.oncancel = null;
+          animation.cancel();
+        }
+      };
+    };
+
+    const observer = new ResizeObserver(layout);
+    observer.observe(root);
+    observer.observe(card);
+    landscape.addEventListener("change", layout);
+    reduced.addEventListener("change", finish);
+    document.addEventListener("visibilitychange", finish);
+    window.addEventListener("pagehide", finish);
+    layout();
+    return () => {
+      observer.disconnect();
+      landscape.removeEventListener("change", layout);
+      reduced.removeEventListener("change", finish);
+      document.removeEventListener("visibilitychange", finish);
+      window.removeEventListener("pagehide", finish);
+      stop?.();
     };
   }, [count, firstSeat, game, stock]);
   return (

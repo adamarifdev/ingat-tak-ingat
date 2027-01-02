@@ -37,6 +37,21 @@ export function dealPlan(count: number, firstSeat: number, game: number) {
   };
 }
 
+// A layout change can happen mid-flight, during the hold, or in the zoom.
+// Negative delays resume the in-progress animations at their current frame.
+export function dealPlayback(
+  plan: ReturnType<typeof dealPlan>,
+  elapsed: number,
+) {
+  return {
+    flights: plan.flights
+      .filter(({ delay }) => delay + plan.duration > elapsed)
+      .map((flight) => ({ ...flight, delay: flight.delay - elapsed })),
+    deckDelay: -elapsed,
+    cameraDelay: plan.end - elapsed,
+  };
+}
+
 // Each animation runs on its final slot. The transform starts at the
 // deck's centre, with a tiny lateral arc, then settles to the identity.
 export function dealFrames(

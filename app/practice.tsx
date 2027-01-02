@@ -182,7 +182,7 @@ function Tools({
 
 // Keep this state separate from the online snapshot, room ID and send queue.
 export default function Practice({ me, exit, notify, feedback, turnFeedback, soundEffect }: Props) {
-  const [options, change] = useState<PracticeOptions>({ bots: 4, memory: false, extraDeck: false, decks:1, jokers:2 });
+  const [options, change] = useState<PracticeOptions>({ bots: 4, memory: true, extraDeck: false, decks:1, jokers:2 });
   const [room, setRoom] = useState<Room>();
   const [tools, setTools] = useState<"hand" | "table">();
   const [reset, setReset] = useState(0);

@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DEAL_CAMERA, dealPlan, dealFrames, dealDepthFrames } from "../lib/dealing";
+import {
+  DEAL_CAMERA,
+  dealPlan,
+  dealPlayback,
+  dealFrames,
+  dealDepthFrames,
+} from "../lib/dealing";
 import { act, join, lobby, view } from "../lib/engine";
 import { newPractice } from "../lib/practice";
 import { seatedPlayers } from "../lib/table-overview";
@@ -45,6 +51,21 @@ test("the completed table holds for one second before the hand zoom in every gam
       assert.equal(frames.at(-2)!.transform, frames.at(-1)!.transform);
     }
   }
+});
+
+test("a rotated deal resumes without redealing landed slots or shortening the hold", () => {
+  const plan = dealPlan(5, 0, 1);
+  assert.deepEqual(dealPlayback(plan, 0).flights, plan.flights);
+  const elapsed = plan.flights[4].delay + plan.duration;
+  const rotated = dealPlayback(plan, elapsed);
+  assert.equal(rotated.flights.length, 15);
+  assert.equal(rotated.flights[0].slot, 1);
+  assert.ok(rotated.flights[0].delay < 0);
+  assert.equal(rotated.deckDelay, -elapsed);
+  const hold = dealPlayback(plan, plan.end - 730);
+  assert.deepEqual(hold.flights, []);
+  assert.equal(hold.cameraDelay, 730);
+  assert.equal(dealPlayback(plan, plan.end + 140).cameraDelay, -140);
 });
 
 test("the pile thins to its actual remaining size and every flight settles at the target", () => {
