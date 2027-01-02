@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS,memoryAudioState,memoryAudioCue,resultCelebration,lobbySounds,socialSounds} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS,memoryAudioState,memoryAudioCue,resultCelebration,lobbySounds,socialSounds,rewardSound,rewardAudioKey} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -104,4 +104,12 @@ test("social audio only announces new incoming items after the first load",()=>{
  const empty={friends:[],invites:[]};
  const incoming={friends:[{id:"a",handle:"a",name:"A",status:"incoming" as const,activity:"unknown" as const}],invites:[{room:"r",code:"1234",name:"A",handle:"a"}]};
  assert.deepEqual(socialSounds(undefined,incoming),[]);assert.deepEqual(socialSounds(empty,incoming),["partyInvite","friendRequest"]);assert.deepEqual(socialSounds(incoming,incoming),[]);assert.deepEqual(socialSounds(incoming,empty),[]);
+});
+
+test("reward audio distinguishes earned badges and cosmetic rewards",()=>{
+ assert.equal(rewardSound("badges:example"),"achievement");
+ for(const kind of ["back","theme","title"])assert.equal(rewardSound(kind+":example"),"cosmeticReward");
+ assert.equal(rewardSound("unknown:example"),undefined);assert.equal(rewardSound("badges:"),undefined);
+ assert.equal(rewardAudioKey("a","g","badges:x"),rewardAudioKey("a","g","badges:x"));
+ assert.notEqual(rewardAudioKey("a","g","badges:x"),rewardAudioKey("a","h","badges:x"));
 });

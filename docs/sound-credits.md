@@ -38,5 +38,9 @@ Finish without winning has no dedicated sound by user choice.
 | Party leave | [Notification Sound 1](https://freesound.org/people/deadrobotmusic/sounds/750607/) | deadrobotmusic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 3559-byte credited copy from [kwpeters/monorail](https://github.com/kwpeters/monorail), apps/mille-bornes-web/src/sound/clips/ding.mp3 |
 | Party invite | [Notification Sound 2](https://freesound.org/people/deadrobotmusic/sounds/750608/) | deadrobotmusic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 12522-byte credited copy from [usezoes/zoes](https://github.com/usezoes/zoes), packages/desktop/crates/pocket/assets/sounds/ping.mp3 |
 | Friend request | [Message Notification 3](https://freesound.org/people/AnthonyRox/sounds/740422/) | AnthonyRox | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 72464-byte credited copy from [lirpa62/Con-Chzzk](https://github.com/lirpa62/Con-Chzzk), sounds/notification_1.wav |
+| Achievement | [Mein bottle pling](https://freesound.org/people/skylarjulian/sounds/521332/) | skylarjulian | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 9972-byte credited MP3 copy from [henray404/portofolio](https://github.com/henray404/portofolio), suara/piala.mp3 |
+| Cosmetic reward | Short Success Glockenspiel (existing clip) | FunWithSound | See multi-card match above | No duplicate audio |
+| Memorization selection | PickupCard04 (existing clip) | SilverDubloons | See selection above | No duplicate audio |
+| Face-down flip | Flip.ogg (existing clip) | egomassive; original f4ngy | See flip above | No duplicate audio |
 
 The reshuffle clip plays once during repeat-game animation, not the first game. The clips are bundled and decoded on device; no audio network requests occur during gameplay.

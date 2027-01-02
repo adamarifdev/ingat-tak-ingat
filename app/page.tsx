@@ -57,7 +57,7 @@ import { newerRevision, sameMembers } from "../lib/sync-policy";
 import {wireHeaders,unpackBoard,type CompactBoard} from "../lib/board-wire";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
 import { gameSound, unlockAudio } from "./game-audio";
-import {lobbySounds,socialSounds,type GameSound} from "../lib/game-feedback";
+import {lobbySounds,socialSounds,rewardSound,rewardAudioKey,type GameSound} from "../lib/game-feedback";
 import {homePreviewKey,readHomePreview,type HomePreview} from "../lib/startup";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -163,6 +163,7 @@ export default function Page() {
   const [profileHandle,setProfileHandle]=useState("");
   const [profileBack,setProfileBack]=useState("Friends");
   const [rewards,setRewards]=useState<string[]>([]);
+  const rewardAudio=useRef<{user:string;game:string;seen:Set<string>}|undefined>(undefined);
   const [cosmetics,setCosmetics] = useState<Cosmetics>(defaultCosmetics);
   const [progress,setProgress] = useState<Progress>({games:0,wins:0});
   const cachedLook=useRef<Cosmetics|undefined>(undefined);
@@ -550,6 +551,16 @@ export default function Page() {
   }, [user]);
   const room = snap?.room;
   const resultId=snap?.board.phase==="results" && !snap.board.players.some(p=>p.handle==="test") ? snap.board.gameId:undefined;
+  const rewardHead=rewards[0];
+  useEffect(()=>{
+    if(!user||!me||!resultId||!rewardHead||page||testing)return;
+    if(rewardAudio.current?.user!==user||rewardAudio.current?.game!==resultId)rewardAudio.current={user,game:resultId,seen:new Set()};
+    const key=rewardAudioKey(user,resultId,rewardHead),seen=rewardAudio.current.seen;
+    if(seen.has(key))return;
+    seen.add(key);
+    const cue=rewardSound(rewardHead);
+    if(cue&&!document.hidden)soundEffect(cue);
+  },[user,me?.id,resultId,rewardHead,page,testing]);
   // Unranked test results must not refresh or claim progression rewards.
   useEffect(()=>{
     if(!resultId||!me?.handle||!user)return;

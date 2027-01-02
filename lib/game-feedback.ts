@@ -1,5 +1,5 @@
 import type {Social} from "./social";
-export type GameSound = "partyJoin" | "partyLeave" | "partyInvite" | "friendRequest" | "punishment" | "memoryTick" | "gameStart" | "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+export type GameSound = "achievement" | "cosmeticReward" | "partyJoin" | "partyLeave" | "partyInvite" | "friendRequest" | "punishment" | "memoryTick" | "gameStart" | "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;
@@ -106,3 +106,12 @@ export function socialSounds(previous:Social|undefined,current:Social):GameSound
  if(current.friends.some(f=>f.status==="incoming"&&!oldRequests.has(f.id)))cues.push("friendRequest");
  return cues;
 }
+
+// A reveal is a server-authorized reward, not a collection preview.
+export function rewardSound(code:string):GameSound|undefined {
+ const [category,item]=code.split(":");
+ if(!item)return undefined;
+ if(category==="badges")return "achievement";
+ if(["back","theme","title"].includes(category))return "cosmeticReward";
+}
+export function rewardAudioKey(user:string,game:string,code:string){return JSON.stringify([user,game,code]);}

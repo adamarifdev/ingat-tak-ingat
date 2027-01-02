@@ -150,4 +150,12 @@ https://freesound.org/people/AnthonyRox/sounds/740422/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Credited copy (72464 bytes): lirpa62/Con-Chzzk/sounds/notification_1.wav; playback gain adjusted.
 
+Mein bottle pling by skylarjulian
+https://freesound.org/people/skylarjulian/sounds/521332/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited MP3 copy (9972 bytes): henray404/portofolio/suara/piala.mp3; playback gain adjusted.
+
+Cosmetic reward reuses Short Success Glockenspiel, credited above.
+Memorization selection reuses PickupCard04; face-down flips reuse Flip.ogg.
+
 No endorsement by the creators is implied.
