@@ -163,7 +163,11 @@ export async function POST(req: Request) {
       const compact=req.headers.get("x-game-wire")===BOARD_WIRE;
       const tag=compact?createHash("sha256").update(JSON.stringify(boardMeta(board))).digest("base64url").slice(0,22):"";
       const sameRoom=a.room===d.room;
-      const payload=compact?{compactBoard:packBoard(board,tag,sameRoom?req.headers.get("x-game-meta"):null,sameRoom?req.headers.get("x-game-events"):null)}:{board};
+      // Results are immutable for this game ID apart from readiness. Require a
+      // matching roster/appearance tag and an explicit final snapshot cursor.
+      const delta=compact && sameRoom && board.phase==="results" &&
+        req.headers.get("x-game-result")===board.gameId && req.headers.get("x-game-meta")===tag;
+      const payload=delta ? {readyState:board.players.map(p=>p.ready)} : compact?{compactBoard:packBoard(board,tag,sameRoom?req.headers.get("x-game-meta"):null,sameRoom?req.headers.get("x-game-events"):null)}:{board};
       return respond({
         ...payload,
         version: d.version,
@@ -201,7 +205,7 @@ export async function POST(req: Request) {
         typeof a.code === "string" && /^\d{4}$/.test(a.code),
         "Enter four digits.",
       );
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (a.kind==="roundReady" ? 14 : 4); i++) {
       const d =
         a.kind === "join"
           ? await rpc("join", { code: a.code, network, invitedRoom:a.invitedRoom })
@@ -212,6 +216,7 @@ export async function POST(req: Request) {
       if (a.kind === "join" && a.invitedRoom) check(a.invitedRoom === d.room,"This invitation has expired.");
       const r: Room = d.body,
         now = Date.now();
+      const wasResults=r.phase==="results";
       // Closing is intentional even if a memory/peek timer expired meanwhile.
       const progressed = a.kind === "close" ? false : tick(r, now);
       // Existing live rounds keep accepting their old clients. At safe
@@ -230,6 +235,19 @@ export async function POST(req: Request) {
           if (unchangedSync(a, d)) return respond({ unchanged: true, room: d.room, version: d.version, live: d.live || [], now });
           return send(d);
         }
+      } else if (a.kind === "roundReady") {
+        // Rebase across other seats only. The database locks the room and
+        // compares d.version on commit, including the last vote + redeal.
+        check(!progressed && a.room===d.room && a.gameId===r.gameId &&
+          r.phase==="results" && r.game<r.settings.games && a.version<=d.version && a.version>=(r.resultVersion??1),
+          "This game has already ended.");
+        const voter=r.players.find(p=>p.id===d.actor);
+        check(voter);
+        const last=r.readyRevision?.[d.actor] ?? 0;
+        if (last && voter.ready===a.ready && !buildChange)
+          return send(d);
+        check(a.version>=last, "Your readiness changed. Try again.");
+        act(r,d.actor,a,now,d.version+1);
       } else if (!progressed) {
         // Different players may choose their two cards simultaneously. Never rebase a normal turn.
         const concurrentMemory =
@@ -242,6 +260,7 @@ export async function POST(req: Request) {
         );
         act(r, d.actor, a, now);
       }
+      if(!wasResults && r.phase==="results") r.resultVersion=d.version+1;
       const next = await rpc("commit", {
         room: d.room,
         version: d.version,

@@ -1,8 +1,10 @@
+import { Results, Points, ReadyControl, winners, useFinale, type Finale } from "./results";
+import { Gather } from "./gather";
 import { Avatar } from "./avatar";
 export { Avatar } from "./avatar";
 import { StandingsButton } from "./standings";
 import { PartyLobby } from "./party-lobby";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useMemo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { pileDepth, publicTableAction } from "../lib/card-motion";
 import { useTableMotion, eventLabel } from "./table-motion";
 import {
@@ -12,12 +14,12 @@ import {
   LogOut,
   Hand,
   Pointer,
-  ArrowRight,
+
   Shuffle,
   Eye,
   Repeat2,
   Layers,
-  Trophy,
+
   CircleDot,
   ArrowLeft,
 } from "lucide-react";
@@ -29,7 +31,7 @@ import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
-import { freshSound, scoreAt, powerSounds, deckEmptyResult, RESULT_SCORE_TICKS, resultCelebration, type GameSound } from "../lib/game-feedback";
+import { freshSound, powerSounds, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
 import {useMemoryAudio} from "./memory-audio";
 import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
@@ -44,6 +46,7 @@ import {
 import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
+  onResults?: (game:string)=>void;
   inviteFriends?: () => void;
   tutorial?: boolean;
   testTools?: (overview: boolean) => void;
@@ -89,116 +92,8 @@ export function PileStack({count,children,stock=false}:{count:number;children:Re
    {children}
  </span>;
 }
-function AnimatedPoints({score}: {score:number}) {
-  const [shown,setShown] = useState(score);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {setShown(score);return;}
-    let frame=0;
-    const start=performance.now();
-    setShown(0);
-    const run=(now:number)=>{
-      const progress=Math.min(1,(now-start)/650);
-      setShown(scoreAt(score,progress));
-      if(progress<1)frame=requestAnimationFrame(run);
-    };
-    frame=requestAnimationFrame(run);
-    return ()=>cancelAnimationFrame(frame);
-  },[score]);
-  return <b className="ml-auto countScore" aria-label={score+" points"}>{shown} pts</b>;
-}
-function Results({ snap, id, send, pending, testTools, tutorial }: Props) {
-  const b = snap.board,
-    last = b.game === b.settings.games;
-  const player = (id: string) => b.players.find((p) => p.id === id)!;
-  const names = (k: "place" | "setPlace") =>
-    b.outcome
-      .filter((q) => q[k] === 1)
-      .map((q) => player(q.id).name)
-      .join(" & ");
-  const punished = b.outcome
-    .filter((q) => q.punished)
-    .map((q) => player(q.id).name);
-  return (
-    <section className="panel results cinematicResults" key={b.gameId}>
-      <div className="center resultHero">
-        <div className="resultSparks" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{"--spark-angle":i*30+"deg","--spark-delay":(i%4)*35+"ms"} as CSSProperties}/>)}</div>
-        <Trophy className="gold" size={40} />
-        <small>
-          GAME {b.game} OF {b.settings.games} ·{" "}
-          {b.outcome.some((q) => q.zero)
-            ? "ZERO CARDS"
-            : b.stock === 0
-              ? "DECK EMPTY"
-              : "FINAL TURN"}
-        </small>
-        <h2>
-          {names("place")}{" "}
-          {b.outcome.filter((x) => x.place === 1).length > 1
-            ? "tie for first"
-            : "wins!"}
-        </h2>
-      </div>
-      <div className="resultDetails">
-      {b.players.some(p=>p.handle==="test")&&!testTools&&<p className="unrankedResult">Test match · Statistics unchanged</p>}
-      <div className="dare resultDare">
-        <small>PUNISHMENT · {punished.join(", ")}</small>
-        <h3>{b.dare}</h3>Keep it fun and voluntary.
-      </div>
-      <Paged label="Results" items={[...b.outcome.map((q) => (
-        <article className="score" key={q.id}>
-          <div className="row">
-            <strong>#{q.place}</strong>
-            <Avatar p={player(q.id)} />
-            {player(q.id).name}
-            <AnimatedPoints key={b.gameId+q.id} score={q.score}/>
-          </div>
-          <div className="hand">
-            <Paged label="Cards" perPage={4} items={player(q.id).cards.map((c, i) => (
-              <span key={i} className="resultCard cinematicCard" style={{"--reveal-delay":(i%4)*85+"ms"} as CSSProperties}><Card c={c} show /></span>
-            ))}/>
-          </div>
-          {q.zero && <small>All cards cleared · −2 points</small>}
-          {q.knock && (
-            <small>Knock {q.knock === "safe" ? "succeeded" : "failed"}</small>
-          )}
-          {q.score === Math.max(...b.outcome.map((x) => x.score)) && (
-            <small>Highest score</small>
-          )}
-        </article>
-      )), <div key="standings"><h3>{last ? "Final set standings" : "Set standings"}</h3>
-      {last && <p className="gold">Set winner · {names("setPlace")}</p>}
-      <Paged label="Standings" perPage={4} items={[...b.outcome]
-        .sort((a, b) => a.setPlace - b.setPlace)
-        .map((q) => (
-          <div key={q.id} className="line">
-            #{q.setPlace} {player(q.id).name}
-            <b>{q.total} pts</b>
-          </div>
-        ))}/></div>]}/>
-      </div>
-      <div className="resultActions">
-      {b.host === id ? (
-        <button
-          className="btn"
-          disabled={pending}
-          onClick={() => send({ kind: "next" })}
-        >
-          {tutorial ? "Finish lessons" : testTools ? (last ? "New test" : "Next game") : last ? "Back to lobby" : "Next game"}
-          <ArrowRight />
-        </button>
-      ) : (
-        <p>Waiting for the host…</p>
-      )}
-      {b.host === id && (
-        <button className="ghost" disabled={pending} onClick={() => (tutorial || testTools || confirm("Close this party for everyone?")) && send({ kind: "close" })}>
-          <LogOut /> {tutorial ? "Skip tutorial" : testTools ? "Exit test" : "Close party"}
-        </button>
-      )}
-      </div>
-    </section>
-  );
-}
-export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, featured=false }: {
+export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, featured=false, final, result }: {
+  final?: Finale; result?: Board["outcome"][number];
   choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
   x: number; y: number; featured?:boolean;
@@ -206,9 +101,13 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, f
   const cards=visibleCardSlots(hiddenSlots(p.cards));
   const { columns, size } = slotGrid(cards.length, 1.34, .50);
   const name = self ? "You" : p.name;
+  const showing=!!result && !!final && final.phase!=="waiting";
+  const scored=showing && final.phase!=="flip";
+  const winner=scored && final.phase!=="score" && result.place===1;
   const status = online ? "Connected" : "Disconnected";
   return <article
     className={"overviewSeat" + (self ? " overviewSelf" : "") + (active ? " overviewActive" : "")+(featured?" overviewActionSeat":"")}
+    data-first={winner||undefined}
     data-back={p.back}
     data-south={y >= 100 || undefined}
     data-card-anchor={"player:"+p.id}
@@ -220,20 +119,25 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, f
     <div className="seatInfo">
       <span className="seatPortrait" aria-label={status} title={status}>
         <Avatar p={p} localOnly />
-        <i className={online ? "connected" : "disconnected"} />
+        {final?.inspect && p.ready ? <Check className="seatVote" aria-label="Ready"/> : <i className={online ? "connected" : "disconnected"} />}
       </span>
       <div className="seatDetails">
         <b title={name}>{name}</b>
       </div>
+      {scored && <Points score={result.score} count={final.phase==="score"}/>}
+
       {knocked && <Hand className="seatKnock" aria-label="Knocked" />}
     </div>
     <div className="seatSlots" style={{ fontSize: size + "em", gridTemplateColumns: `repeat(${columns}, 1em)` }}>
       {cards.map((card, i) => (
-        <span key={i} data-slot={i} data-card-anchor={"slot:"+p.id+":"+i} className={"overviewSlot" + (card ? "" : " vacant")}
-          aria-label={`Slot ${i + 1}, ${card ? "hidden card" : "empty"}`} />
+        <span key={i} style={showing?{"--stagger":Math.min(i*145,680)+"ms"} as CSSProperties:undefined} data-slot={i} data-card-anchor={"slot:"+p.id+":"+i} className={"overviewSlot" + (card ? "" : " vacant")}
+          aria-label={`Slot ${i + 1}, ${card ? showing ? face(p.cards[i]!) : "hidden card" : "empty"}`}>
+          {showing && card && <span className="finalFace"><Card c={p.cards[i]}/></span>}
+        </span>
       ))}
     </div>
-    {choose && (self || p.cards.some(Boolean)) && (
+    {final?.inspect && choose && <button className="inspectSeat" aria-label={"Inspect "+name} onClick={choose}/>}
+    {!final && choose && (self || p.cards.some(Boolean)) && (
       <button className={"chooseSeat" + (self ? " returnSeat" : "")}
         aria-label={self ? "Back to My Cards" : "Choose " + p.name + "’s hand"}
         title={self ? "Back to My Cards" : undefined} onClick={choose} />
@@ -267,6 +171,18 @@ export function PowerHand({ player, select, disabled, reveal, watching=false }: 
   </div>;
 }
 
+export function FinalHand({p,score}:{p:Seat;score:number}){
+  const cards=visibleCardSlots(p.cards);
+  const {size,columns}=slotGrid(cards.length,1.38,.55);
+  return <div className="finalHand">
+    <div><Avatar p={p} localOnly/><b>{p.name}</b><strong>{score} pts</strong></div>
+    <div className="finalSlots" style={{fontSize:size+"em",gridTemplateColumns:`repeat(${columns},1em)`}}>
+      {cards.map((c,i)=><span data-slot={i} key={i}><Card c={c}/>{c&&<small>{value(c)} pts</small>}</span>)}
+    </div>
+    {!cards.some(Boolean)&&<p>All cards cleared</p>}
+  </div>
+}
+
 export function CameraSwitch({view,host,onHand,onTable,locked=false,standings}:{standings?:ReactNode;view:"hand"|"opening"|"table"|"closing";host:boolean;onHand:()=>void;onTable:()=>void;locked?:boolean}) {
   const table = view === "opening" || view === "table";
   const moving = view === "opening" || view === "closing";
@@ -280,8 +196,9 @@ export function CameraSwitch({view,host,onHand,onTable,locked=false,standings}:{
   </div>;
 }
 
-export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false,publicAction,deal}: {
-  deal?: { soundEffect?: Props["soundEffect"] };
+export const TableOverview = memo(function TableOverview({snap,id,back,transitioning,select,pending,testTools,actionLabel,tutorial,peekFocus,peekReveal,peekLocked=false,publicAction,deal,final}: {
+  final?:Finale;
+  deal?: { gathered?:boolean; soundEffect?: Props["soundEffect"] };
   testTools?: Props["testTools"];
   tutorial?: boolean;
   select?: TargetAction; pending: boolean; actionLabel: string;
@@ -309,13 +226,16 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
     animation.onfinish = animation.oncancel = finish;
     return () => { animation.onfinish = animation.oncancel = null; };
   }, [returning]);
-  const index = select || peekFocus ? players.findIndex(p => p.id === (peekFocus?.other||focusedId)) : -1;
-  const focused = index > 0 ? players[index] : undefined;
+  const index = select || peekFocus || final?.inspect ? players.findIndex(p => p.id === (peekFocus?.other||focusedId)) : -1;
+  const focused = index >= (final?.inspect?0:1) ? players[index] : undefined;
   const busy = transitioning || returning || pending || peekLocked;
-  return <div className={deal ? "tableOverview dealIntro" : "tableOverview"} data-public-action={publicAction?.kind} onClick={e=>{
+  return <div data-final={final?.phase} className={deal ? "tableOverview dealIntro" : "tableOverview"} data-public-action={publicAction?.kind} onClick={e=>{
     if (focused && !peekLocked && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
-    {deal ? <div className="overviewHeader dealHeading">
+    {final ? <div className="finalBar">
+      {focused&&<button className="returnFinal" disabled={returning} onClick={()=>setReturning(true)}><ArrowLeft/>Back to table</button>}
+      {final.header}
+    </div> : deal ? <div className="overviewHeader dealHeading">
       <b>Game {b.game} of {b.settings.games}</b>
       <button type="button" className="ghost" onClick={back} aria-label="Skip dealing">Skip</button>
     </div> : <div className="overviewHeader">
@@ -337,11 +257,11 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
           transformOrigin: `${50 + seats[index].x / 16}% ${50 + seats[index].y / 10}%`,
         } : undefined}>
           <div className="overviewSurface">
-            {deal ? <DealIntro count={players.length} firstSeat={players.indexOf(b.players[0])}
+            {deal ? <DealIntro gathered={deal.gathered} count={players.length} firstSeat={players.indexOf(b.players[0])}
               stock={b.stock} game={b.game} soundEffect={deal.soundEffect} done={back} shuffleCard={<Card c="?"/>}>
               <PileStack count={b.stock + 4 * players.length} stock><Card c="?"/></PileStack>
             </DealIntro> : <div className="overviewCenter">
-              <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : <><span>{actor?.name}</span>’s turn</>}</b>
+              <b aria-live="polite">{final ? final.phase==="win" ? final.winner : null : b.phase==="results" ? null : select ? "Tap a hand" : b.actor === id ? "Your turn" : <><span>{actor?.name}</span>’s turn</>}</b>
               <div className="overviewPiles">
                 <div data-card-anchor="stock"><small>Deck</small><PileStack count={b.stock} stock><StockCard count={b.stock}/></PileStack></div>
                 <div data-card-anchor="pile"><small>Main pile</small><PileStack count={b.pileCount ?? (b.top?1:0)}><Card c={b.top}/></PileStack></div>
@@ -352,26 +272,27 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
                 </div>
               </div>
               <div className="tableActivity" role="status">
-                {b.knocker && <strong>Final turns ({b.finalTurns})</strong>}
-                {activity && <span title={activity}>{activity}</span>}
+                {!final && b.phase!=="results" && b.knocker && <strong>Final turns ({b.finalTurns})</strong>}
+                {!final && activity && <span title={activity}>{activity}</span>}
               </div>
             </div>}
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-            online={snap.live.includes(p.id)} active={!deal && p.id === b.actor} knocked={!deal && p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
-            choose={deal ? undefined : p.id === id ? (!busy ? back : undefined)
+            final={final} result={final?b.outcome.find(q=>q.id===p.id):undefined}
+            online={snap.live.includes(p.id)} active={!deal && !final && p.id === b.actor} knocked={!deal && !final && p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
+            choose={final ? final.inspect?()=>setFocusedId(p.id):undefined : deal ? undefined : p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
             {...seats[i]} />)}
         </div>
-        {focused && select && !peekLocked && !returning && <button type="button" className="handBackdrop" aria-label="Return to table" onClick={()=>setReturning(true)}/>}
-        {focused && (select || peekFocus) && (
+        {focused && (select||final?.inspect) && !peekLocked && !returning && <button type="button" className="handBackdrop" aria-label="Return to table" onClick={()=>setReturning(true)}/>}
+        {focused && (select || peekFocus || final?.inspect) && (
           <div ref={zoom} className={"handZoom" + (returning ? " zoomBack" : "")}
             style={{
               "--seat-x": seats[index].x / 14.4 + "%",
               "--seat-y": seats[index].y / 9 + "%",
               "--seat-scale": height / 90,
             } as CSSProperties}>
-            <PowerHand player={focused} select={select||(()=>{})} disabled={busy} reveal={peekReveal} watching={peekLocked}/>
+            {final ? <FinalHand p={focused} score={b.outcome.find(q=>q.id===focused.id)!.score}/> : <PowerHand player={focused} select={select||(()=>{})} disabled={busy} reveal={peekReveal} watching={peekLocked}/>}
           </div>
         )}
       </div>
@@ -454,12 +375,24 @@ export function SwapStage({me,rival,target,own,choose,confirm,change,cancel,lock
 }
 
 export function Table(props: Props) {
-  const { snap, id, send, pending: serverPending, testTools, turnFeedback, tutorial } = props,
-    b = snap.board;
+  const { id, send, pending: serverPending, testTools, turnFeedback, tutorial } = props;
+  // The results RPC intentionally omits the wardrobe lookup. Retain only
+  // backs from the live game, never its card values, timers or selections.
+  const skins = useRef<{game:string; backs:Map<string, Seat["back"]>}>(undefined);
+  useLayoutEffect(()=>{
+    const current=props.snap.board;
+    if(current.phase!=="results")skins.current={game:current.gameId,backs:new Map(current.players.map(p=>[p.id,p.back]))};
+  },[props.snap.board]);
+  const snap=useMemo(()=>{
+    const live=skins.current, {board}=props.snap;
+    if(board.phase!=="results"||live?.game!==board.gameId)return props.snap;
+    return {...props.snap,board:{...board,players:board.players.map(p=>({...p,back:live.backs.get(p.id)}))}};
+  },[props.snap]);
+  const b=snap.board;
   const soundRef = useRef(props.soundEffect);
   soundRef.current = props.soundEffect;
   const audioSeen = useRef<{game:string;event?:string;phase:string} | undefined>(undefined);
-  const resultAudioPending=useRef<string|undefined>(undefined);
+  const ended=b.phase==="results";
   useEffect(() => {
     const prior=audioSeen.current, events=b.events || [], newest=events.at(-1)?.id;
     audioSeen.current={game:b.gameId,event:newest,phase:b.phase};
@@ -468,7 +401,7 @@ export function Table(props: Props) {
     if(kind && ["peek","swap","king"].includes(kind)) for(const cue of powerSounds(events.at(-1))) soundRef.current?.(cue);
     if(kind==="knock"){soundRef.current?.("knock");if(b.knocker&&b.phase!=="results")soundRef.current?.("finalRound");}
     if (b.phase==="results" && prior.phase!=="results") {
-      resultAudioPending.current=b.gameId;
+
       return;
     }
     if (b.phase==="memory" && prior.phase==="memory") {
@@ -479,6 +412,13 @@ export function Table(props: Props) {
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");
+  const previousResult=useRef<Snapshot|undefined>(undefined);
+  const [gather,setGather]=useState<Snapshot>();
+  const gatheredGame=useRef("");
+  useLayoutEffect(()=>{
+    if(ended)previousResult.current=snap;
+    else if(b.phase==="lobby"||b.phase==="closed")previousResult.current=undefined;
+  },[snap,ended]);
   const [own, setOwn] = useState<number[]>([]),
     [target, setTarget] = useState<PowerTarget>(),
     [using, setUsing] = useState(false);
@@ -497,7 +437,9 @@ export function Table(props: Props) {
   const directMatch=draw && !!b.top && b.last?.kind!=="king";
   const pileReplacement=held&&!b.fromStock;
   useLayoutEffect(()=>{
-    if(!remember||me.chosen||b.memoryStart||!b.gameId||tutorial)return;
+    const repeat=previousResult.current?.board.game===b.game-1 && previousResult.current.room===snap.room;
+    const quick=repeat && testTools && b.phase==="draw";
+    if((!remember&&!quick)||(!quick&&me.chosen)||b.memoryStart||!b.gameId||tutorial)return;
     const landscape=matchMedia("(orientation: landscape)");
     const play=()=>{
       if(!landscape.matches||dealtGame.current===b.gameId)return;
@@ -506,21 +448,26 @@ export function Table(props: Props) {
       try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,"1");}catch{}
       // A late arrival should go straight to their hand. Practice bots
       // select their cards before the tester even sees the table.
-      if(document.hidden || (!testTools && b.players.some(p=>p.chosen)))return;
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setDealGame(b.gameId);
+      if(document.hidden || (!repeat && !testTools && b.players.some(p=>p.chosen)))return;
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        if(repeat){setGather(previousResult.current);gatheredGame.current=b.gameId;}
+        setDealGame(b.gameId);
+      }
+      previousResult.current=undefined;
     };
     play();
     landscape.addEventListener("change",play);
     return()=>landscape.removeEventListener("change",play);
   },[b.gameId,remember,me.chosen,b.memoryStart]);
-  const dealing=remember && !me.chosen && !b.memoryStart && dealGame===b.gameId;
+  const dealing=((remember&&!me.chosen&&!b.memoryStart)||!!testTools&&b.phase==="draw") && dealGame===b.gameId;
+  const gathering=dealing && gather?.board.game===b.game-1;
   // A discarded King grants another draw without incrementing turns.
   const knockRounds = Math.max(0, b.settings.minimum - Math.min(...b.players.map(p=>p.turns)));
   const guideDraw = draw && !own.length && me.turns === 0 && b.last?.kind !== "king" && !!b.stock && !serverPending;
   const v = held && b.held ? rank(b.held) : "",
     powerName = b.fromStock ? power[v] : undefined;
   const actor = b.players.find((q) => q.id === b.actor);
-  const cue = turnCueKey(b, id);
+  const cue = dealing ? undefined : turnCueKey(b, id);
   const lastCue = useRef<string | undefined>(undefined);
   const cueCallback = useRef(turnFeedback);
   cueCallback.current = turnFeedback;
@@ -546,22 +493,11 @@ export function Table(props: Props) {
   const swapTarget=activeSwap||((held&&v==="J"&&using)?target:undefined);
   const swapRival=swapTarget?b.players.find(p=>p.id===swapTarget.other):undefined;
   const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine) || peekingInPlace || b.phase==="results";
-  const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw||(peekingInPlace?peekIntent?.drawKey:undefined));
+  const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw||(peekingInPlace?peekIntent?.drawKey:undefined),ended);
   const showSwap=!!swapRival&&!!swapTarget&&camera.view==="hand";
   const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id,true,props.soundEffect);
-  const resultsVisible=b.phase==="results"&&!motion.busy&&!activeSwap;
-  useEffect(()=>{
-    if(!resultsVisible||resultAudioPending.current!==b.gameId)return;
-    resultAudioPending.current=undefined;
-    if(document.hidden)return;
-    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(deckEmptyResult(b))soundRef.current?.("deckEmpty");
-    soundRef.current?.("resultReveal");
-    const timers=reduced||!b.outcome[0]?.score?[]:RESULT_SCORE_TICKS.map(ms=>window.setTimeout(()=>{if(!document.hidden)soundRef.current?.("scoreTick");},ms));
-    const celebration=resultCelebration(b.outcome,id);
-    if(celebration)timers.push(window.setTimeout(()=>{if(!document.hidden)soundRef.current?.(celebration);},reduced?400:700));
-    return()=>timers.forEach(timer=>window.clearTimeout(timer));
-  },[resultsVisible,b.gameId]);
+  const finale=useFinale(b,id,motion.busy||!!activeSwap,camera,props.soundEffect,props.onResults);
+  const reviewing=ended && finale.phase==="review";
   useLayoutEffect(()=>{if(motion.wantsTable&&camera.view==="hand"&&!peekLocked&&!activeSwap&&!showSwap&&!document.hidden){camera.open();}},[motion.wantsTable,camera.view,peekLocked,activeSwap,showSwap]);
   const receivedSwap=motion.receivedSwap;
   const receivedPeek=motion.receivedPeek;
@@ -570,7 +506,7 @@ export function Table(props: Props) {
     if(receivedPeek&&camera.view==="table"){camera.cancelAuto();camera.back();}
   },[receivedPeek,camera.view,camera.back]);
   const pending = serverPending || motion.busy || powerSending;
-  const visualBusy=motion.busy||camera.view==="opening"||camera.view==="closing"||!!activeSwap;
+  const visualBusy=dealing||motion.busy||camera.view==="opening"||camera.view==="closing"||!!activeSwap;
   useEffect(()=>{
     if(peekIntent&&(peekIntent.gameId!==b.gameId||(!powerSending&&!serverPending&&!peekingInPlace)))setPeekIntent(undefined);
     if(swapIntent&&(swapIntent.gameId!==b.gameId||(!powerSending&&!serverPending&&!swapEvent)))setSwapIntent(undefined);
@@ -579,7 +515,7 @@ export function Table(props: Props) {
   // One automatic camera choice per turn. Manual camera selection stays
   // available until the next actor changes. Finish the current card flight
   // before zooming so the last action remains visible to every player.
-  const autoCameraKey=overviewAllowed ? b.gameId+":"+b.actor : "";
+  const autoCameraKey=overviewAllowed && !ended && !dealing ? b.gameId+":"+b.actor : "";
   const autoCameraSeen=useRef("");
   useEffect(()=>{
     if(!autoCameraKey){autoCameraSeen.current="";return;}
@@ -620,7 +556,7 @@ export function Table(props: Props) {
     setTarget(undefined);
     setUsing(false);
   }, [b.phase, b.actor, b.game, me.chosen, powerDraw]);
-  const playing = !["results", "lobby"].includes(b.phase)||motion.busy||!!activeSwap;
+  const playing = b.phase!=="lobby";
   useEffect(() => {
     if (!playing) return;
     const o = screen.orientation as ScreenOrientation & {
@@ -641,7 +577,14 @@ export function Table(props: Props) {
     };
   }, [playing]);
   if (b.phase === "lobby") return <PartyLobby key={snap.room + JSON.stringify(b.settings)} {...props} />;
-  if (b.phase === "results" && !activeSwap && !motion.busy) return <Results {...props} />;
+  const controls={b,id,send,pending,test:!!testTools,inspect:finale.setInspect};
+  const final:Finale|undefined=ended&&!motion.busy&&!activeSwap ? {
+    phase:finale.phase,inspect:finale.inspect,winner:winners(b,id),
+    header:reviewing ? <>
+      <button onClick={()=>finale.setInspect(false)}>Game results</button>
+      {b.game<b.settings.games&&<ReadyControl {...controls}/>}
+    </>:<button className="skipFinal" onClick={()=>{camera.settle();finale.skip();}}>Skip</button>
+  }:undefined;
   const countdown = (t: number) => Math.max(0, Math.ceil((t - now) / 1000));
   const synchronizedMemory = remember && b.memoryStart !== undefined;
   const readyCount = b.players.filter(p=>p.chosen).length;
@@ -666,11 +609,11 @@ export function Table(props: Props) {
         <Paged label="Card slots" perPage={pageSize} focusIndex={self&&receivedPeek?receivedPeek.slot:b.phase === "peek" && mine ? p.cards.findIndex(c => !!c && c !== "?") : undefined} items={cards.map((c, i) => {
           const count = Math.min(pageSize, cards.length - Math.floor(i / pageSize) * pageSize);
           const offset = count > 1 ? (i % pageSize) / (count - 1) * 2 - 1 : 0;
-          const chosen = self
+          const chosen = ended ? false : self
             ? (can && own.includes(i)) || (synchronizedMemory && me.chosen && !memorizingNow && !me.until && !!b.memorySelected?.includes(i))
             : target?.other === p.id && target.slot === i;
           const isPeeked=!!c&&self&&highlightingPeek&&receivedPeek?.slot===i;
-          const shown = self&&receivedPeek ? c&&"?" : synchronizedMemory
+          const shown = ended || self&&receivedPeek ? c&&"?" : synchronizedMemory
             ? (self && memorizingNow ? b.memoryPreview?.[i] || (c && "?") : c && "?")
             : (remember && now >= me.until) || (b.phase === "peek" && now >= b.deadline)
               ? c && "?"
@@ -767,8 +710,8 @@ export function Table(props: Props) {
         {memorizingNow && <b>{countdown(me.until)}s left to memorize</b>}
         {startingMemory && <b>Reveal in {countdown(b.memoryStart!)}s</b>}
       </section>
-      <div className="matchScene" ref={camera.scene} data-view={dealing ? "dealing" : camera.view}>
-      <section inert={camera.visible || dealing || showSwap || !!receivedSwap} onClickCapture={e => {
+      <div className="matchScene" ref={camera.scene} data-ended={ended||undefined} data-view={reviewing?"table":dealing ? "dealing" : camera.view}>
+      <section inert={ended || camera.visible || dealing || showSwap || !!receivedSwap} onClickCapture={e => {
         if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held ? " hasHeldControls" : "") + (held && powerName && !using ? " hasPowerControls" : "") + (held && using ? " confirmingPower" : "")}>
         <div className="row between">
@@ -957,11 +900,16 @@ export function Table(props: Props) {
       </section>
       {receivedSwap&&<SwapStage key={"received:"+receivedSwap.eventId} me={receivedSwap.me} rival={receivedSwap.rival} target={receivedSwap.target} own={receivedSwap.own} choose={()=>{}} confirm={()=>{}} change={()=>{}} cancel={()=>{}} locked eventId={receivedSwap.eventId} done={motion.finishReceivedSwap} receiving/>}
       {!receivedSwap&&!receivedPeek&&showSwap&&swapRival&&swapTarget&&<SwapStage me={me} rival={swapRival} target={swapTarget.slot} own={activeSwap?.own??own[0]} choose={i=>{if(own[0]!==i){soundRef.current?.("select");setOwn([i]);}}} confirm={confirmSwap} change={()=>{setOwn([]);camera.open();}} cancel={()=>{setOwn([]);setUsing(false);setTarget(undefined);}} locked={!!activeSwap||pending} eventId={swapEvent?.id} done={()=>setSwapIntent(undefined)}/>}
-      {dealing && <TableOverview key={b.gameId} snap={snap} id={id} back={()=>setDealGame("")}
-        pending={false} transitioning={false} actionLabel="" deal={{soundEffect:props.soundEffect}}/>}
-      {camera.visible && !receivedSwap && <TableOverview snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
+      {gathering && <Gather done={()=>setGather(undefined)}>
+        <TableOverview snap={gather} id={id} back={()=>{}} pending={false} transitioning={false} actionLabel=""
+          final={{phase:"gather",inspect:false,winner:"",header:null}}/>
+      </Gather>}
+      {dealing && !gathering && <TableOverview key={b.gameId} snap={snap} id={id} back={()=>setDealGame("")}
+        pending={false} transitioning={false} actionLabel="" deal={{soundEffect:props.soundEffect,gathered:gatheredGame.current===b.gameId}}/>}
+      {reviewing && <div className="rankView" hidden={finale.inspect}><Results key={b.gameId} {...controls}/></div>}
+      {(reviewing ? finale.inspect : camera.visible) && !receivedSwap && <TableOverview final={final} snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked} publicAction={motion.publicAction}/>}
-      {overviewAllowed && !showSwap && !receivedSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}
+      {overviewAllowed && !ended && !dealing && !showSwap && !receivedSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}
         standings={!tutorial && b.phase !== "results" && <StandingsButton key={b.gameId+":"+b.actor} players={b.players}
           game={b.game} games={b.settings.games} id={id}
           disabled={pending || !!receivedPeek || !!powerDraw || peekLocked || camera.view==="opening" || camera.view==="closing"}/>}

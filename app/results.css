@@ -1,0 +1,470 @@
+/* Keep the same play area through the last move, review and deal. */
+@media (orientation: landscape) {
+  main:has([data-ended]) > header,
+  main:has(.gatherCards) > header {
+    visibility: hidden;
+  }
+  .matchScene[data-ended]
+    .fanGame
+    :is(.controls, .turnPanel h2, .turnPanel p, .gameMetaActions, .badge) {
+    visibility: hidden;
+  }
+  .rankView,
+  .gatherCards {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+  .rankView {
+    z-index: 5;
+  }
+  .rankView:not([hidden]) {
+    display: grid;
+    place-items: center;
+  }
+  .roundResults {
+    --warm: #ecd090;
+    width: min(96%, 1020px);
+    height: min(98%, 570px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 2cqh 6cqw;
+    font-size: clamp(14px, min(2.25cqw, 4.8cqh), 22px);
+    line-height: 1.22;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .roundRanks {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 1cqh;
+  }
+  .rankTabs,
+  .rankPages,
+  .roundFooter,
+  .readyControl,
+  .finalBar {
+    display: flex;
+    align-items: center;
+  }
+  .rankTabs {
+    gap: 1.2em;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.93em;
+    height: clamp(38px, 13cqh, 60px);
+  }
+  .rankTabs button,
+  .rankTabs > b {
+    font-weight: 650;
+    height: 100%;
+    white-space: nowrap;
+    padding: 0;
+    color: #bdcdc2;
+  }
+  .rankTabs > button[aria-pressed="true"],
+  .rankTabs > b {
+    display: flex;
+    align-items: center;
+    color: var(--warm);
+    box-shadow: 0 2px var(--gold);
+  }
+  .rankPages {
+    margin-left: auto;
+    font-size: 0.91em;
+    color: var(--mint);
+    height: 100%;
+  }
+  .rankPages button {
+    width: 2em;
+  }
+  .rankPages button:disabled {
+    opacity: 0.28;
+  }
+  .roundRanks ol {
+    display: grid;
+    align-content: start;
+    grid-auto-rows: minmax(0, min(16.66%, 18cqh));
+    margin: 0;
+    padding: 0;
+  }
+  .roundRanks ol:has(> li:nth-child(5):last-child) {
+    grid-auto-rows: 20%;
+  }
+  .roundRanks ol:has(> li:nth-child(-n + 4):last-child) {
+    grid-auto-rows: min(25%, 90px);
+  }
+  .roundRanks li {
+    display: flex;
+    align-items: center;
+    gap: 0.68em;
+    padding-inline: 0.28em;
+  }
+  .roundRanks li + li {
+    border-top: 1px solid #e5f3d914;
+  }
+  .roundRanks li > span:first-child {
+    width: 1.25em;
+    text-align: center;
+    color: var(--mint);
+    font-size: 0.9em;
+  }
+  .roundRanks .avatar {
+    width: 2.35em;
+    height: 2.35em;
+    font-size: 0.79em;
+    font-weight: 700;
+    flex: none;
+  }
+  .roundRanks li > b,
+  .roundDare b,
+  .roundHeadline h2,
+  .roundHeadline b,
+  .finalHand b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .roundRanks li > b {
+    flex: 1;
+    font-weight: 640;
+  }
+  .roundRanks strong {
+    white-space: nowrap;
+    text-align: right;
+    min-width: 3.1em;
+  }
+  .roundDare small,
+  .roundRanks strong small {
+    display: inline;
+  }
+  .roundRanks strong small {
+    font-size: 0.74em;
+    font-weight: 500;
+    color: var(--mint);
+  }
+  .roundRanks [data-first="true"],
+  .roundRanks [data-first="true"] > span:first-child,
+  .roundRanks [data-first="true"] small {
+    color: #ffdd94;
+  }
+  .roundRanks [data-first="true"] .avatar {
+    box-shadow: 0 0 0 2px #dec289;
+  }
+  .voteMark {
+    width: 1.25em;
+    color: #9de3b4;
+  }
+  .roundSummary {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .roundSummary > div {
+    width: 100%;
+  }
+  .roundSummary b,
+  .readyControl small,
+  .roundHeadline small {
+    display: block;
+  }
+  .roundHeadline > span,
+  .roundDare > div,
+  .roundFooter,
+  .readyControl {
+    font-size: 0.92em;
+    color: #cedbd1;
+    font-weight: 550;
+  }
+  .roundHeadline h2 {
+    font:
+      700 clamp(23px, min(4.6cqw, 9cqh), 46px)/1.17 Georgia,
+      serif;
+    letter-spacing: -0.032em;
+    color: #f6dda4;
+    margin: 0.08em 0;
+  }
+  .roundDare {
+    border-left: 2px solid #dabe809c;
+    padding-left: 0.9em;
+  }
+  .roundDare small {
+    margin-left: 0.5em;
+    font-weight: 450;
+    color: var(--mint);
+  }
+  .roundDare b {
+    margin-top: 0.24em;
+    font-weight: 700;
+    color: var(--warm);
+  }
+  .roundDare p {
+    margin: 0.15em 0 0;
+    text-wrap: pretty;
+    font-weight: 500;
+  }
+  .roundDare[data-long="true"] p {
+    font-size: 0.88em;
+  }
+  .roundFooter {
+    grid-column: 1/-1;
+    border-top: 1px solid var(--line);
+    justify-content: flex-end;
+    min-height: clamp(50px, 17cqh, 80px);
+    padding-top: 1.6cqh;
+  }
+  .exitRound,
+  .viewFinal,
+  .finalBar button {
+    display: flex;
+    align-items: center;
+    font-weight: 610;
+    gap: 0.47em;
+    min-height: 40px;
+    padding: 0;
+  }
+  .exitRound {
+    margin-right: auto;
+    color: #ced6cc;
+  }
+  .viewFinal {
+    color: var(--cream);
+  }
+  .viewFinal svg {
+    color: var(--warm);
+  }
+  .readyControl {
+    text-align: right;
+    gap: 1.35em;
+    font-size: 1em;
+  }
+  .readyControl small {
+    font-size: 0.85em;
+    color: var(--mint);
+  }
+  .roundFooter .btn,
+  .finalBar .btn {
+    min-width: clamp(140px, 26cqw, 265px);
+    min-height: clamp(42px, 13cqh, 58px);
+    border-radius: 8px;
+    font-size: 1.12em;
+    font-weight: 720;
+    padding: 0 1em;
+    box-shadow: 0 2px #927342;
+  }
+  .finalBar {
+    justify-content: space-between;
+    gap: 0.8em;
+    min-height: clamp(36px, 10.7dvh, 54px);
+    padding: 0 1%;
+    font-size: clamp(13px, min(2.1cqw, 4.2dvh), 20px);
+    z-index: 3;
+  }
+  .finalBar .btn {
+    min-width: 8em;
+    min-height: 2.25em;
+    font-size: 1em;
+  }
+  .finalBar .readyControl {
+    gap: 0.85em;
+  }
+  .finalBar .readyControl small {
+    display: none;
+  }
+  .finalBar .skipFinal {
+    margin-left: auto;
+    min-width: 4em;
+    color: var(--mint);
+  }
+  .finalBar .returnFinal {
+    color: #efd393;
+  }
+  .finalBar .returnFinal + button {
+    margin-right: auto;
+  }
+  .tableOverview[data-final] .seatInfo {
+    max-width: 1.78em;
+    gap: 0.064em;
+  }
+  .tableOverview[data-final] .seatDetails b {
+    font-size: max(11px, 0.218em);
+    white-space: nowrap;
+  }
+  .seatPoints {
+    font-size: max(11px, 0.21em);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    color: #e0e8de;
+    min-width: 1.25em;
+  }
+  .seatVote {
+    position: absolute;
+    right: -0.04em;
+    bottom: 0;
+    width: 0.18em;
+    height: 0.18em;
+    background: #194032;
+    color: #bcf6c4;
+    border-radius: 50%;
+    stroke-width: 3.5;
+  }
+  .tableOverview [data-first] .seatDetails b,
+  .tableOverview [data-first] .seatPoints {
+    color: #ffdc88;
+  }
+  .tableOverview [data-first] .avatar {
+    box-shadow: 0 0 0 0.17em #eac776;
+  }
+  .inspectSeat {
+    position: absolute;
+    inset: 0;
+    background: none;
+    width: 100%;
+    height: 100%;
+  }
+  .finalFace,
+  .finalFace .card,
+  .finalSlots .card {
+    display: block;
+    position: relative;
+    width: 1em;
+    height: 1.4em;
+    font-size: inherit;
+    pointer-events: none;
+    animation: none;
+    border-radius: 0.07em;
+  }
+  .finalFace .card {
+    border-width: 0.015em;
+    box-shadow: 0 0.04em 0.1em #051c1599;
+  }
+  .tableOverview[data-final] .overviewSlot {
+    position: relative;
+  }
+  .tableOverview[data-final] .overviewCenter > b {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    display: block;
+    max-width: 100%;
+  }
+  .tableOverview[data-final] .overviewSlot:has(.finalFace) {
+    box-shadow: none;
+  }
+  .finalHand {
+    height: 100%;
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    align-content: center;
+    gap: 0.045em;
+  }
+  .finalHand > div:first-child {
+    display: flex;
+    max-width: 100%;
+    align-items: center;
+    font-size: clamp(16px, 7cqh, 32px);
+    gap: 0.6em;
+  }
+  .finalHand .avatar {
+    font-size: 0.75em;
+    width: 2.2em;
+    height: 2.2em;
+  }
+  .finalHand strong {
+    color: #f5d490;
+    white-space: nowrap;
+  }
+  .finalSlots {
+    display: grid;
+    gap: 0.1em;
+    text-align: center;
+  }
+  .finalSlots small {
+    display: block;
+    margin-top: 0.25em;
+    font-size: min(0.32em, 5.5cqh);
+    font-weight: 600;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .finalHand p {
+    font-size: 5cqh;
+  }
+  .gatherCards .overviewPiles .classicFace {
+    background: var(--back-art, var(--card-pattern)) center/100% 100% #943b36;
+  }
+  .gatherCards .faceArtwork {
+    background-color: var(--cream);
+  }
+  .gatherCards
+    :is(
+      .pileDepth,
+      .overviewPiles small,
+      .seatInfo,
+      .deckRemaining,
+      .seatPlate,
+      .vacant,
+      .stockFace.empty
+    ) {
+    animation: packAway 0.24s 0.22s both;
+  }
+  @keyframes packAway {
+    to {
+      opacity: 0;
+    }
+  }
+}
+@media (orientation: landscape) and (prefers-reduced-motion: no-preference) {
+  .roundResults,
+  .tableOverview:is([data-final="review"], [data-final="gather"]) {
+    animation: finalIn 0.29s ease-out both;
+  }
+  @keyframes finalIn {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+  [data-final="flip"] .overviewSlot:not(.vacant) {
+    transform-style: preserve-3d;
+    animation: turnOver 0.56s ease-in-out both;
+    animation-delay: var(--stagger);
+  }
+  [data-final="flip"] .finalFace {
+    backface-visibility: hidden;
+    transform: rotateY(180deg) translateZ(0.5px);
+  }
+  @keyframes turnOver {
+    from {
+      transform: perspective(360px) rotateY(0deg);
+    }
+    to {
+      transform: perspective(360px) rotateY(180deg);
+    }
+  }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  .roundResults {
+    column-gap: 4cqw;
+    width: 98%;
+  }
+  .roundResults[data-large="true"] .rankTabs {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .rankPages button {
+    width: 24px;
+  }
+  .roundRanks li {
+    gap: 0.45em;
+  }
+  .finalBar {
+    gap: 1em;
+  }
+  .finalBar .returnFinal + button {
+    margin-right: 0;
+  }
+}

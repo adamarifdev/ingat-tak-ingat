@@ -6,7 +6,7 @@ import {
   advancePractice,
   canForceRivalPower,
   newPractice,
-  nextPractice,
+  practiceVote, nextBotVote,
   canFinishPractice,
   nextDelay,
   usePracticeTool,
@@ -193,6 +193,18 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
   const [tools, setTools] = useState<"hand" | "table">();
   const [reset, setReset] = useState(0);
   const [visualBusy,setVisualBusy]=useState(false);
+  const [settled,setSettled]=useState("");
+  const bot=room && room.gameId===settled ? nextBotVote(room) : undefined;
+  useEffect(()=>{
+    if(!bot)return;
+    const timer=setTimeout(()=>setRoom(current=>{
+      if(!current || current.gameId!==settled || nextBotVote(current)!==bot)return current;
+      const copy=structuredClone(current);
+      practiceVote(copy,bot,{kind:"roundReady",gameId:settled,ready:true},options.memory,Date.now());
+      return copy;
+    }),650);
+    return ()=>clearTimeout(timer);
+  },[bot,settled,options.memory]);
   const snap = useMemo(() => {
     if (!room) return;
     const now = Date.now();
@@ -244,9 +256,17 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
     if (move.kind === "next") {
       if(room!.phase!=="results")return;
       if(room!.game>=room!.settings.games)return setup();
-      setTools(undefined);
-      setVisualBusy(false);
-      update(copy=>nextPractice(copy,options.memory,Date.now()));
+      return;
+    }
+    if(move.kind==="roundReady"){
+      const now=Date.now();
+      setRoom(current=>{
+        if(!current || current.phase!=="results" || current.gameId!==move.gameId || current.game>=current.settings.games)return current;
+        const copy=structuredClone(current);
+        practiceVote(copy,me.id,move,options.memory,now);
+        return copy;
+      });
+      feedback();
       return;
     }
     update((copy) => act(copy, me.id, move, Date.now()));
@@ -259,7 +279,8 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
   return (
     <>
       <Table
-        key={room.gameId + reset}
+        key={room.setId + reset}
+        onResults={setSettled}
         snap={snap}
         id={me.id}
         send={send}

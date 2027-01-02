@@ -109,6 +109,9 @@ export type Room = {
   dare: string;
   last: TableEvent | null;
   events?: TableEvent[];
+  // Last committed vote per seat, scoped to this completed game.
+  resultVersion?: number;
+  readyRevision?: Record<string, number>;
   clientBuilds?: Record<string, string>;
 };
 export function lobby(me: Profile): Room {
@@ -167,6 +170,8 @@ function start(r: Room) {
   r.game++;
   r.gameId = randomUUID();
   r.pile = [];
+  delete r.readyRevision;
+  delete r.resultVersion;
   r.phase = "memory";
   r.memoryStart = 0;
   r.deadline = 0;
@@ -181,6 +186,7 @@ function start(r: Room) {
   r.open = false;
   for (const p of r.players)
     Object.assign(p, {
+      ready: false,
       cards: r.stock.splice(-4),
       turns: 0,
       memory: [],
@@ -232,6 +238,8 @@ function finish(r: Room, zero?: string) {
     .sort((a, b) => a.place - b.place);
   r.dare = r.settings.dares[randomInt(r.settings.dares.length)];
   r.phase = "results";
+  r.readyRevision = {};
+  for (const player of r.players) player.ready = false;
   r.deadline = 0;
 }
 function end(r: Room, t: number) {
@@ -360,7 +368,7 @@ function settings(s?: Settings): Settings {
   };
 }
 // Mutate only the server's uncommitted working copy. An exception aborts the entire action.
-export function act(r: Room, id: string, a: Play, t: number) {
+export function act(r: Room, id: string, a: Play, t: number, revision = 0) {
   const p = member(r, id),
     host = id === r.host,
     k = a.kind;
@@ -402,8 +410,20 @@ export function act(r: Room, id: string, a: Play, t: number) {
     return start(r);
   }
   if (r.phase === "results") {
+    if (r.game < r.settings.games) {
+      check(k === "roundReady" && a.gameId === r.gameId && typeof a.ready === "boolean",
+        "Everyone must ready up for the next game.");
+      // Older rooms can still contain the lobby flags. Only explicit votes count.
+      if (!r.readyRevision) {
+        r.readyRevision = {};
+        for (const q of r.players) q.ready = false;
+      }
+      p.ready = a.ready;
+      r.readyRevision[id] = revision;
+      if (r.players.every(q => q.ready)) start(r);
+      return;
+    }
     check(host && k === "next");
-    if (r.game < r.settings.games) return start(r);
     const fresh = lobby(p);
     fresh.settings = r.settings;
     fresh.clientBuilds = r.clientBuilds;
@@ -562,7 +582,7 @@ export function view(r: Room, id: string, t: number, backs?: Record<string,strin
       // their own device's equipped back. Other missing seats use Classic.
       back: !backs && p.id === id ? undefined
         : cardBacks.find(item => item.id === backs?.[p.id])?.id ?? defaultCosmetics.back,
-      ready: p.ready,
+      ready: r.phase === "results" && !r.readyRevision ? false : p.ready,
       turns: p.turns,
       total: p.total,
       chosen: sharedMemory ? p.memory.length === 2 : !!p.until,

@@ -23,6 +23,7 @@ type Props = {
   soundEffect?: (kind: GameSound) => void;
   children: ReactNode;
   shuffleCard?: ReactNode;
+  gathered?: boolean;
 };
 
 // The surrounding TableOverview owns the seats. Only the face-down backs
@@ -36,6 +37,7 @@ export function DealIntro({
   soundEffect,
   children,
   shuffleCard,
+  gathered,
 }: Props) {
   const centre = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ done, soundEffect });
@@ -104,7 +106,7 @@ export function DealIntro({
       const shuffleAnimations:Animation[]=[];
       if(plan.shuffle&&elapsed<plan.shuffle){
         const packets=centre.current?.querySelectorAll<HTMLElement>(".reshufflePacket")??[];
-        packets.forEach((node,i)=>shuffleAnimations.push(node.animate(shufflePacketFrames(i,card.offsetWidth),{duration:plan.shuffle,delay:-elapsed,fill:"both",easing:"cubic-bezier(.32,.04,.3,1)"})));
+        packets.forEach((node,i)=>shuffleAnimations.push(node.animate(shufflePacketFrames(i,card.offsetWidth,gathered),{duration:plan.shuffle,delay:-elapsed,fill:"both",easing:"cubic-bezier(.32,.04,.3,1)"})));
         const stack=centre.current?.querySelector<HTMLElement>(".pileStack");
         if(stack)shuffleAnimations.push(stack.animate([{opacity:0,offset:0},{opacity:0,offset:.85},{opacity:1,offset:1}],{duration:plan.shuffle,delay:-elapsed,fill:"both"}));
         const label=centre.current?.querySelector<HTMLElement>(".reshuffleLabel");

@@ -5,7 +5,7 @@ export function matchInProgress(phase?: string) {
   return !!phase && ["memory", "draw", "held", "peek"].includes(phase);
 }
 export function needsCurrentBuild(kind: string) {
-  return ["create", "join", "start", "next"].includes(kind);
+  return ["create", "join", "start", "next", "roundReady"].includes(kind);
 }
 export function outdatedPlayers(
   players: {id: string; name: string}[],

@@ -123,7 +123,7 @@ export function roundIntroPlan(count:number,firstSeat:number,game:number){
   const lead=game>1?RESHUFFLE_MS:0;
   return {...plan,flights:plan.flights.map(f=>({...f,delay:f.delay+lead})),end:plan.end+lead,shuffle:lead};
 }
-export function shufflePacketFrames(index:number,width:number):Keyframe[]{
+export function shufflePacketFrames(index:number,width:number,gathered=false):Keyframe[]{
   // First gather the remaining deck (left), main pile (right) and hands
   // (top/bottom). Then split into two packets, interleave and square up.
   const origins=[[-1.12,0],[1.12,0],[-.95,-1.12],[.95,-1.12],[-.95,1.12],[.95,1.12]];
@@ -131,7 +131,7 @@ export function shufflePacketFrames(index:number,width:number):Keyframe[]{
   const side=index%2?1:-1;
   const pose=(a:number,b:number,angle:number)=>`translate3d(${a*width}px,${b*width}px,0) rotate(${angle}deg)`;
   return [
-    {offset:0,opacity:1,transform:pose(x,y,side*8)},
+    {offset:0,opacity:1,transform:gathered?pose(0,0,0):pose(x,y,side*8)},
     {offset:.32,opacity:1,transform:pose(side*.12,0,side*3),easing:"ease-in-out"},
     {offset:.52,opacity:1,transform:pose(side*(.62+index*.025),-.02*index,side*12)},
     {offset:.77,opacity:1,transform:pose(side*.09,-.017*index,side*3)},

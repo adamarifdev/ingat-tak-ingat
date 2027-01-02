@@ -17,6 +17,7 @@ const fields: Record<string, string[]> = {
   leave: [],
   close: [],
   next: [],
+  roundReady: ["ready"],
   remove: ["other"],
   transfer: ["other"],
   settings: ["settings"],
@@ -93,6 +94,8 @@ export function validateAction(a: Record<string, any>) {
     )
       throw new InvalidRequest();
   }
+  if (a.kind === "roundReady" && (!a.room || !a.gameId || !a.version || typeof a.ready !== "boolean"))
+    throw new InvalidRequest();
   if (a.kind === "tutorial" && !["completed","skipped"].includes(a.status)) throw new InvalidRequest();
   if (
     a.kind === "profile" &&

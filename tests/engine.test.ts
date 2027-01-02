@@ -298,7 +298,8 @@ test("Zero ends final rotation immediately. Next game resets everything except t
   assert.equal(r.outcome[0].score, -2);
   assert.equal(r.outcome[0].zero, true);
   const old = r.gameId;
-  move(r, { kind: "next" }, "a");
+  assert.throws(()=>move(r, { kind: "next" }, "a"));
+  for(const p of r.players)move(r,{kind:"roundReady",gameId:old,ready:true},p.id);
   assert.notEqual(r.gameId, old);
   assert.equal(r.game, 2);
   assert.equal(r.players[1].total, -2);

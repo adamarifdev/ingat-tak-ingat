@@ -163,7 +163,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    if(active.current.length&&pending.length&&!freshGame&&!changedMode)return;
 
    const root=scene.current;
-   const finalPublic=sharedPresentation&&b.phase==="results"&&pending.some(e=>e.actor!==id&&(publicTableAction(e)||isReceivedEight(e,id)));
+   const finalPublic=sharedPresentation&&b.phase==="results"&&pending.length>0;
    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
    const reducedPeek=sharedPresentation&&reduced?pending.find(e=>isReceivedEight(e,id)):undefined;
    if(!enabled||!root||(!["draw","held","peek"].includes(b.phase)&&!finalPublic)||document.hidden||(reduced&&!reducedPeek)){

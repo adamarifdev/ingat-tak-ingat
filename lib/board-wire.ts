@@ -19,6 +19,7 @@ export function boardMeta(b:Board):Meta {
 export function wireHeaders(base?:WireBase):Record<string,string>{
   const headers:Record<string,string>={"X-Game-Wire":BOARD_WIRE};
   if(base?.wireTag)headers["X-Game-Meta"]=base.wireTag;
+  if(base?.board.phase==="results" && base.wireTag)headers["X-Game-Result"]=base.board.gameId;
   const last=base?.board.events?.at(-1)?.id;
   if(base?.board.gameId&&last)headers["X-Game-Events"]=base.board.gameId+":"+last;
   return headers;
@@ -44,4 +45,11 @@ export function unpackBoard(w:CompactBoard,room:string,base?:WireBase):Board {
   }
   const {tag,meta:ignored,seats,after,events:ignoredEvents,...rest}=w;
   return {...rest,settings:meta.settings,players:meta.players.map((p,i)=>({...p,...seats[i]})),log:[],events};
+}
+
+export function applyReadyState(base:WireBase|undefined, room:string, flags:boolean[]):Board {
+  if(!base || base.room!==room || base.board.phase!=="results" ||
+    flags.length!==base.board.players.length || flags.some(v=>typeof v!=="boolean"))
+    throw Error("Missing game results");
+  return {...base.board,players:base.board.players.map((p,i)=>p.ready===flags[i]?p:{...p,ready:flags[i]})};
 }

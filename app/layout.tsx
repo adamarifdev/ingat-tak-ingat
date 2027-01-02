@@ -2,6 +2,7 @@ import {connection} from "next/server";
 import "./style.css";
 import "./materials.css";
 import "./table-overview.css";
+import "./results.css";
 import "./collection.css";
 import "./party-lobby.css";
 export const metadata = {

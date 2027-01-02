@@ -3,7 +3,7 @@ import { CLOSE_CAMERA_MS, CLOSE_CAMERA_EASE, CLOSE_HAND_REVEAL, SEAT_REVEAL, cam
 
 type View = "hand" | "opening" | "table" | "closing";
 
-export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: string) {
+export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: string, ending=false) {
   const scene = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>("hand");
   const [targetDraw, setTargetDraw] = useState<string>();
@@ -65,12 +65,13 @@ export function useTableCamera(allowed: boolean, gameId: string, powerDraw?: str
         root.querySelector<HTMLButtonElement>('[data-camera-view="hand"]')?.focus({ preventScroll: true })
       );
     };
-    return animateTableCamera(root, opening, finish);
+    return animateTableCamera(root, opening, finish, opening && ending ? {duration:600,easing:"cubic-bezier(.32,.05,.2,1)",delay:0} : undefined);
   }, [visible, view]);
 
   return {
     scene, visible, view: visible ? view : ("hand" as const),
     open, targeting,
+    settle: () => setView("table"),
     cancelAuto: () => cancelAuto.current?.(),
     back: useCallback(() => setView("closing"), []),
   };

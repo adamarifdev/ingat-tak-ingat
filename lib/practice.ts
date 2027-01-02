@@ -34,10 +34,14 @@ function preparePracticeRound(r:Room,memory:boolean,now:number){
   if (!memory) skipMemory(r);
 }
 // Advance the same local set using the normal engine, preserving totals and roster.
-export function nextPractice(r:Room,memory:boolean,now:number){
-  check(r.phase==="results"&&r.game<r.settings.games,"This set is finished.");
-  act(r,r.host,{kind:"next"},now);
-  preparePracticeRound(r,memory,now);
+export function practiceVote(r:Room,id:string,move:Play,memory:boolean,now:number){
+  check(r.phase==="results" && move.kind==="roundReady");
+  act(r,id,move,now);
+  if(r.gameId!==move.gameId)preparePracticeRound(r,memory,now);
+}
+export function nextBotVote(r:Room){
+  if(r.phase==="results" && r.game<r.settings.games)
+    return r.players.find(p=>p.id!==r.host && !p.ready)?.id;
 }
 export function canFinishPractice(r:Room){
   return r.phase==="draw"&&!r.held&&r.stock.length>0;

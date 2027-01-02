@@ -52,6 +52,8 @@ export type Profile = {
   ready: boolean;
 };
 export type Play = {
+  gameId?: string;
+  ready?: boolean;
   kind: string;
   slots?: number[];
   other?: string;

@@ -54,7 +54,7 @@ import { QuickGuide } from "./quick-guide";
 import "./quick-guide.css";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 import { newerRevision, sameMembers } from "../lib/sync-policy";
-import {wireHeaders,unpackBoard,type CompactBoard} from "../lib/board-wire";
+import {wireHeaders,applyReadyState,unpackBoard,type CompactBoard} from "../lib/board-wire";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
 import { gameSound, unlockAudio } from "./game-audio";
 import {lobbySounds,socialSounds,rewardSound,rewardAudioKey,type GameSound} from "../lib/game-feedback";
@@ -89,6 +89,7 @@ export type Snapshot = {
 };
 type Stat = Profile & Record<string, number>;
 type Payload = Partial<Snapshot> & {
+  readyState?:boolean[];
   compactBoard?: CompactBoard;
   tutorialEligible?: boolean;
   tutorialSaved?: boolean;
@@ -356,11 +357,12 @@ export default function Page() {
     if ((serverBuild && serverBuild !== GAME_BUILD) || data.updateRequired) setUpdateAvailable(true);
     if (res.status >= 500 && ref.current) connectionState("recovering");
     if (!res.ok || data.error) throw Error(data.error || "Please try again.");
-    if (data.compactBoard) {
+    if (data.compactBoard || data.readyState) {
       try {
         if(!data.room)throw Error("Missing room");
-        data.board=unpackBoard(data.compactBoard,data.room,wireBase);
-        data.wireTag=data.compactBoard.tag;
+        data.board=data.readyState ? applyReadyState(wireBase,data.room,data.readyState) : unpackBoard(data.compactBoard!,data.room,wireBase);
+        data.wireTag=data.compactBoard?.tag ?? wireBase?.wireTag;
+        delete data.readyState;
         delete data.compactBoard;
         forceFullWire.current=false;
       } catch {
@@ -470,7 +472,7 @@ export default function Page() {
           ? {cached:cachedLook.current}:{}),
         room: a.kind==="social" && "room" in a ? a.room : s?.room,
         version: s?.version,
-        gameId: s?.board.gameId,
+        gameId: a.kind==="roundReady" ? a.gameId : s?.board.gameId,
       });
       if (d.me) {
         setMe(d.me);
@@ -550,17 +552,18 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
+  const [shownResults,setShownResults]=useState("");
   const resultId=snap?.board.phase==="results" && !snap.board.players.some(p=>p.handle==="test") ? snap.board.gameId:undefined;
   const rewardHead=rewards[0];
   useEffect(()=>{
-    if(!user||!me||!resultId||!rewardHead||page||testing)return;
+    if(!user||!me||!resultId||shownResults!==resultId||!rewardHead||page||testing)return;
     if(rewardAudio.current?.user!==user||rewardAudio.current?.game!==resultId)rewardAudio.current={user,game:resultId,seen:new Set()};
     const key=rewardAudioKey(user,resultId,rewardHead),seen=rewardAudio.current.seen;
     if(seen.has(key))return;
     seen.add(key);
     const cue=rewardSound(rewardHead);
     if(cue&&!document.hidden)soundEffect(cue);
-  },[user,me?.id,resultId,rewardHead,page,testing]);
+  },[user,me?.id,resultId,shownResults,rewardHead,page,testing]);
   // Unranked test results must not refresh or claim progression rewards.
   useEffect(()=>{
     if(!resultId||!me?.handle||!user)return;
@@ -1009,6 +1012,7 @@ export default function Page() {
           <GameHistory games={past} pending={pending} hasMore={historyMore} back={()=>setPage("")} loadMore={()=>void send({kind:"history",offset:past.length})} refresh={()=>void send({kind:"history"})}/>
         ) : snap ? (
           <Table
+            onResults={setShownResults}
             inviteFriends={me.handle==="test"?undefined:()=>open("Friends")}
             snap={snap}
             id={me.id}
@@ -1022,7 +1026,7 @@ export default function Page() {
           homeMenu()
         )}
       </FitStage>
-      {rewards.length>0&&!page&&!testing&&resultId&&me&&
+      {rewards.length>0&&!page&&!testing&&resultId&&shownResults===resultId&&me&&
         <Reward key={rewards[0]} code={rewards[0]} name={me.handle||"Player"} pending={pending}
          selected={cosmetics} close={()=>setRewards(old=>old.slice(1))}
          equip={v=>void send({kind:"saveAppearance",reward:rewards[0],...v})}/>}

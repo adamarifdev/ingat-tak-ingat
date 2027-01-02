@@ -3,13 +3,20 @@ import assert from "node:assert/strict";
 import { randomInt as secureInt } from "node:crypto";
 import { randomInt } from "#game-random";
 import { withPracticeAccess } from "../lib/practice-access";
-import { advancePractice, newPractice, nextPractice, nextDelay, usePracticeTool, canFinishPractice, canForceRivalPower, type Tester } from "../lib/practice";
+import { advancePractice, newPractice, nextBotVote, practiceVote, nextDelay, usePracticeTool, canFinishPractice, canForceRivalPower, type Tester } from "../lib/practice";
 import { act, view } from "../lib/engine";
 
 const me = { id: "local", name: "Player", handle: "test", ready: true, avatar: "" };
 const tester = withPracticeAccess({ me }).me as Tester;
 const options = { bots: 4, memory: false, extraDeck: false };
 
+function nextPractice(r:ReturnType<typeof newPractice>,memory:boolean,t:number){
+ const gameId=r.gameId;
+ let bot;
+ while((bot=nextBotVote(r)))practiceVote(r,bot,{kind:"roundReady",ready:true,gameId},memory,t);
+ assert.equal(r.gameId,gameId);
+ practiceVote(r,r.host,{kind:"roundReady",ready:true,gameId},memory,t);
+}
 test("practice roster is returned only to the verified permanent handle", () => {
   assert.equal(tester.practiceBots.length, 12);
   assert.equal((withPracticeAccess({me:{...me,handle:"test2"}}).me as Tester).practiceBots.length,12);

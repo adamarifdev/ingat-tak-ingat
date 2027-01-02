@@ -449,7 +449,8 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await trainCommit();
   await as(b);
   for(let game=1;game<=2;game++){
-    act(training,b,{kind:game===1?"start":"next"},2000);
+    if(game===1)act(training,b,{kind:"start"},2000);
+    else for(const p of training.players)act(training,p.id,{kind:"roundReady",gameId:training.gameId,ready:true},2000);
     for(const p of training.players)act(training,p.id,{kind:"remember",slots:[0,1]},2000);
     tick(training,10000);
     training.turn=0;
