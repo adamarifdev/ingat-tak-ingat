@@ -33,15 +33,16 @@ test("private card flip cues only on actual reveal and conceal, not selection or
  assert.equal(privateFlipState({...peek,phase:"results"},"a",4000).visible,undefined);
 });
 
-test("draw sound is exclusive to confirmed hidden-stock draws",()=>{
+test("confirmed stock and main-pile draws have distinct sound cues",()=>{
  assert.equal(eventSound("draw","stock"),"draw");
- assert.equal(eventSound("draw","pile"),undefined);
+ assert.equal(eventSound("draw","pile"),"pickup");
  assert.equal(eventSound("draw"),undefined);
  const stock={id:"b",kind:"draw",source:"stock"};
  const pile={id:"c",kind:"draw",source:"pile"};
  assert.equal(freshSound("a",[stock]),"draw");
  assert.equal(freshSound("b",[stock]),undefined);
  assert.equal(freshSound(undefined,[stock]),undefined);
- assert.equal(freshSound("b",[stock,pile]),undefined);
+ assert.equal(freshSound("b",[stock,pile]),"pickup");
+ assert.equal(freshSound("c",[stock,pile]),undefined);
  assert.equal(freshSound("c",[pile,{...stock,id:"d"}]),"draw");
 });

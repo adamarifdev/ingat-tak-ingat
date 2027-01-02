@@ -19,4 +19,9 @@ https://freesound.org/people/Johnny2810/sounds/559531/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Original recording used without re-encoding; playback gain adjusted.
 
+Playing Card Slide Left by el_boss
+https://freesound.org/people/el_boss/sounds/571574/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+MP3 conversion credited in YousifAlSaeed/Leylines, client/audio/sfx/coll_card_out.mp3; playback gain adjusted.
+
 No endorsement by the creators is implied.
