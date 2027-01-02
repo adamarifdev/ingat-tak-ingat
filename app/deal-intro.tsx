@@ -57,6 +57,7 @@ export function DealIntro({
 
     const plan = dealPlan(count, firstSeat, game);
     let elapsed = 0;
+    const played = new Set<string>();
     let stop: (() => void) | undefined;
     let width = 0,
       height = 0;
@@ -101,7 +102,8 @@ export function DealIntro({
         ...DEAL_CAMERA,
         delay: playback.cameraDelay,
       });
-      const flights = playback.flights.map(({ seat, slot, delay, endPass }) => {
+      const soundTimers: number[] = [];
+      const flights = playback.flights.map(({ seat, slot, delay }) => {
         const { node, rect } = seats[seat][slot];
         const x = (from.x - rect.x + (from.width - rect.width) / 2) / scale;
         const y = (from.y - rect.y + (from.height - rect.height) / 2) / scale;
@@ -118,8 +120,16 @@ export function DealIntro({
             fill: "backwards",
           },
         );
-        if (endPass)
-          flight.onfinish = () => callbacks.current.soundEffect?.("flip");
+        // Start the sample just before landing; never replay elapsed sounds after rotation.
+        const key = `${seat}:${slot}`;
+        const soundDelay = delay + plan.travel - 125;
+        if (soundDelay >= 0 && !played.has(key)) {
+          soundTimers.push(window.setTimeout(() => {
+            if (played.has(key) || document.hidden || !landscape.matches) return;
+            played.add(key);
+            callbacks.current.soundEffect?.("deal");
+          }, soundDelay));
+        }
         return flight;
       });
       const deck = edge.animate(dealDepthFrames(plan, stock), {
@@ -134,6 +144,7 @@ export function DealIntro({
       stop = () => {
         elapsed += Number(deck.currentTime ?? 0);
         stopCamera?.();
+        for (const timer of soundTimers) window.clearTimeout(timer);
         for (const animation of [...flights, deck]) {
           animation.onfinish = null;
           animation.oncancel = null;
