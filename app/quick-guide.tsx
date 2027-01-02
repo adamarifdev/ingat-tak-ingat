@@ -1,14 +1,15 @@
 "use client";
 import {useState,type ReactNode} from "react";
 import {ArrowRight,BookOpen} from "lucide-react";
-import {face,red,value} from "../lib/cards";
+import {value} from "../lib/cards";
+import {Card} from "./table";
 
 export const guideTopics=["Basics","Matching","Powers","Scoring"] as const;
 export type GuideTopic=(typeof guideTopics)[number];
 
 function MiniCard({card,large=false}:{card:string;large?:boolean}){
- return <span aria-hidden="true" className={"guideMiniCard"+(large?" guideMiniLarge":"")} data-hidden={card==="?"} data-red={card!=="?"&&red(card)}>
-   {card==="?"?<span>◇</span>:<span>{face(card)}</span>}
+ return <span className={"guideMiniCard"+(large?" guideMiniLarge":"")} data-back="classic">
+   <Card c={card}/>
  </span>;
 }
 function Step({title,children}:{title:string;children:ReactNode}){
@@ -18,7 +19,7 @@ function Note({children}:{children:ReactNode}){
  return <p className="guideNote">{children}</p>;
 }
 const powerExamples=[["7H","Peek at one of your own cards."],["8S","Peek at one opponent’s card."],["JC","Blindly swap one of your cards with an opponent’s."],["KD","Draw again. You can chain Kings."]] as const;
-const scoreExamples=[["XH","Joker"],["QH","Red Queen"],["AS","Ace"],["5D","2–10: face value"],["JS","J, K, black Q"]] as const;
+const scoreExamples=[["X1","Joker"],["QH","Red Queen"],["AS","Ace"],["5D","2–10: face value"],["JS","J, K, black Q"]] as const;
 
 export function GuideContent({topic}:{topic:GuideTopic}){
  if(topic==="Basics")return <div className="guideTopic guideBasics">

@@ -17,11 +17,11 @@
 .guideStep p {font-size:14px;line-height:1.42;font-weight:500;color:#cbd9cf;margin:0;}
 .guideStep .guideNote {font-size:13px;color:#c3d2c9;margin-top:8px;}
 .guideCardExample {display:flex;align-items:center;gap:9px;margin:3px 0 9px;}
-.guideMiniCard {flex:none;width:33px;height:43px;border-radius:4px;background:#f3ebd9;color:#23392f;border:1px solid #dfceb1;display:grid;place-items:center;font:700 15px/1 Georgia,serif;}
-.guideMiniCard[data-red=true] {color:#a83b33;}
-.guideMiniCard[data-hidden=true] {background:#99473e;color:#e6c59c;box-shadow:inset 0 0 0 2px #99473e,inset 0 0 0 3px #d5ab84;}
-.guideMiniCard[data-hidden=true] span {font-size:23px;}
-.guideMiniLarge {width:36px;height:47px;font-size:17px;}
+/* The actual gameplay card renderer, at reference size and its native 5:7 ratio. */
+.guideMiniCard {--guide-card-width:34px;flex:none;display:grid;place-items:center;width:var(--guide-card-width);height:calc(var(--guide-card-width) * 1.4);min-width:0;}
+.quickGuide .guideMiniCard > .card {font-size:var(--guide-card-width);width:1em;height:1.4em;min-width:0;min-height:0;position:relative;flex:none;margin:0;transform:none;animation:none;overflow:hidden;}
+.quickGuide .guideMiniCard .jokerCorner {white-space:nowrap;overflow-wrap:normal;word-break:normal;}
+.guideMiniLarge {--guide-card-width:36px;}
 .guideEquals {font-size:17px;color:#d9c58e;}
 .guideSource {display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);}
 .guideSource > div {flex:1;min-width:0;}
@@ -35,7 +35,7 @@
 .guideScoreList > div {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;border-bottom:1px solid var(--line);}
 .guideScoreList dt {display:flex;align-items:center;gap:10px;font-size:14px;font-weight:550;}
 .guideScoreList dd {font-size:15px;color:var(--gold);margin:0;font-variant-numeric:tabular-nums;}
-.guideScoreList .guideMiniCard {height:32px;width:26px;font-size:12px;}
+.guideScoreList .guideMiniCard {--guide-card-width:28px;}
 @media (orientation:portrait) and (max-height:680px) {
  .quickGuide,.guideTopic {gap:8px;}
  .guideStep h3 {font-size:16px;margin-bottom:5px;}
@@ -43,7 +43,7 @@
  .guideStep .guideNote {font-size:12px;margin-top:5px;}
  .guideSource {padding:4px 0;}
  .guideScoreList > div {padding:2px 0;}
- .guideScoreList .guideMiniCard {height:27px;width:23px;}
+ .guideScoreList .guideMiniCard {--guide-card-width:23px;}
 }
 @media (orientation:landscape) {
  .quickGuide {gap:6px;}
@@ -57,8 +57,8 @@
  .guideStep p,.guideDefinitions dd {font-size:13px;line-height:1.3;}
  .guideStep .guideNote {font-size:12px;margin-top:4px;}
  .guideSource {padding:4px 0;}
- .guideMiniLarge {height:34px;width:27px;font-size:13px;}
- .guideScoreList .guideMiniCard {height:25px;width:21px;font-size:10px;}
+ .guideMiniLarge {--guide-card-width:25px;}
+ .guideScoreList .guideMiniCard {--guide-card-width:18px;}
  .guideScoreList dt {font-size:12px;gap:5px;}
  .guideScoreList > div {padding:1px 0;}
 }

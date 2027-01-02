@@ -38,3 +38,20 @@ test("only How to play swaps to the new local component; tutorial entry restrict
  const source=readFileSync("app/quick-guide.tsx","utf8");
  assert.doesNotMatch(source,/fetch\(|supabase|<img|https?:/i);
 });
+
+ test("guide reuses actual card faces, backs and a valid Joker with native proportions",()=>{
+ const scoring=render("Scoring"),basics=render("Basics"),matching=render("Matching"),powers=render("Powers");
+ assert.match(scoring,/class="card shown jokerFace"/);
+ assert.match(scoring,/class="jesterArt"/);
+ assert.match(scoring,/class="jokerCorner first">JOKER</);
+ for(const html of [scoring,basics,matching,powers])assert.match(html,/class="faceArtwork"/);
+ assert.match(basics,/class="card hiddenCard"/);
+ assert.doesNotMatch(scoring,/class="guideMiniCard"[^>]*><span>Joker<\/span>/);
+ const source=readFileSync("app/quick-guide.tsx","utf8");
+ assert.match(source,/import \{Card\} from "\.\/table"/);
+ assert.match(source,/<Card c=\{card\}\/>/);
+ assert.match(source,/\["X1","Joker"\]/);
+ const css=readFileSync("app/quick-guide.css","utf8");
+ assert.match(css,/font-size:var\(--guide-card-width\);width:1em;height:1\.4em/);
+ assert.match(css,/\.jokerCorner \{white-space:nowrap/);
+ });
