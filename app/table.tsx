@@ -644,7 +644,7 @@ export function Table(props: Props) {
   const chooseSelf =
     (remember && !me.chosen) || directMatch || (held && (!using || v !== "8"));
   function select(i: number) {
-    if (own.includes(i)) setOwn(own.filter((x) => x !== i));
+    if (own.includes(i)) { soundRef.current?.("deselect"); setOwn(own.filter((x) => x !== i)); }
     else if (using || pileReplacement) { soundRef.current?.("select"); setOwn([i]); }
     else if (!remember || own.length < 2) { soundRef.current?.("select"); setOwn([...own, i]); }
   }
