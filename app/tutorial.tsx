@@ -198,7 +198,7 @@ function Lesson({
         const nextRoom = tutorialFinalTurn(room, t);
         setRoom(nextRoom);
         setNow(t);
-        if (nextRoom.last !== undefined && nextRoom.last?.id !== room.last?.id) {
+        if (nextRoom.last && nextRoom.last.id !== room.last?.id) {
           const sound = eventSound(nextRoom.last.kind, nextRoom.last.source);
           if (sound) soundEffect(sound);
         }
