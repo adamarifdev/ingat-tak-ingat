@@ -53,3 +53,33 @@ test("expert decision depends on observed information, not hidden values or stoc
  bot.cards=["2D","AH","JS","9C"];r.stock=["KS"];
  assert.deepEqual(chooseBotMove(view(r,bot.id,1000),bot.id,"Expert",m,zero),decision);
 });
+
+test("mixed difficulties complete repeated five-player sets without illegal actions or extra cards",()=>{
+ let seed=931;
+ const rng=(max:number)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%max;};
+ for(let sample=0;sample<20;sample++){
+   const r=lobby(me);r.settings.games=2;
+   for(const difficulty of ["Easy","Medium","Hard","Expert"] as const)act(r,me.id,{kind:"addBot",difficulty},0);
+   let now=100;playWithBots(r,me.id,{kind:"start"},now);
+   let steps=0;
+   while(steps++<2000){
+     if(r.phase==="results"&&r.game===2)break;
+     if(r.phase==="memory"&&!r.players[0].memory.length)
+       playWithBots(r,me.id,{kind:"remember",slots:[0,1]},now,steps,rng);
+     else if(r.phase==="memory"&&r.memoryStart||r.phase==="peek"){
+       now=Math.max(now,r.deadline);tickWithBots(r,now,rng);
+     }else if(r.phase==="results"&&!r.players[0].ready){
+       playWithBots(r,me.id,{kind:"roundReady",gameId:r.gameId,ready:true},now,steps,rng);
+     }else if((r.phase==="draw"||r.phase==="held")&&r.players[r.turn].id===me.id){
+       playWithBots(r,me.id,r.phase==="draw"?{kind:"draw",source:"stock"}:{kind:"discard"},now,steps,rng);
+     }else{
+       scheduleBot(r,now,rng);assert.ok(r.botTask,"Missing bot task");
+       now=Math.max(now,r.botTask.at);
+       assert.equal(advanceBot(r,now,steps,rng),true);
+     }
+     assert.equal(r.stock.length+r.pile.length+r.players.reduce((n,p)=>n+p.cards.filter(Boolean).length,0)+Number(!!r.held),54);
+     now+=20;
+   }
+   assert.ok(steps<2000);assert.equal(r.game,2);assert.equal(r.phase,"results");
+ }
+});

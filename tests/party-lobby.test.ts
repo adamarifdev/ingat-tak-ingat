@@ -134,3 +134,8 @@ test("joins and departures do not change the page count or hide open seats", () 
   );
   assert.doesNotMatch(render(r), /Player pages|shelfDots/);
 });
+
+test("bot seats are visibly labelled and count as ready, without a human account",()=>{
+ const r=room();act(r,r.host,{kind:"addBot",difficulty:"Hard",name:"Faris"},0);
+ const html=render(r,r.host,[r.host]);assert.match(html,/Unranked/);assert.match(html,/Bot · Hard/);assert.match(html,/Start game/);
+});

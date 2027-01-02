@@ -273,7 +273,7 @@ export function Results({ b, id, send, pending, test, inspect }: ResultProps) {
               <li key={p.id} data-first={place === 1}>
                 <span>{place}</span>
                 <Avatar p={p} />
-                <b title={p.name}>{p.id === id ? "You" : p.name}</b>
+                <b title={p.name}>{p.id === id ? "You" : p.name}{p.bot&&" · Bot"}</b>
                 {!last && (
                   <span
                     className="voteMark"
@@ -298,7 +298,8 @@ export function Results({ b, id, send, pending, test, inspect }: ResultProps) {
           <h2>{set && !last ? lead : winners(b, id, set)}</h2>
           {clear && !set && !last && <small>Hand cleared · −2 points</small>}
           {last && multiple && !set && <b>{winners(b, id, true)}</b>}
-          {!test && b.players.some((p) => p.handle === "test") && (
+          {!test && b.players.some(p=>p.bot) && <small>Unranked · Statistics unchanged</small>}
+          {!test && !b.players.some(p=>p.bot) && b.players.some((p) => p.handle === "test") && (
             <small>Test match · Statistics unchanged</small>
           )}
         </div>

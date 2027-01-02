@@ -12,6 +12,7 @@ function known(m:Memory,id:string,slot:number,c?:Card|null){
 }
 function recall(r:Room,id:string){return (r.botMemory??={})[id]??={};}
 export function playWithBots(r:Room,id:string,move:Play,now:number,revision=0,rng:Random=randomInt){
+ if(!r.players.some(p=>p.bot)){act(r,id,move,now,revision);return;}
  const old=r.gameId, priorPhase=r.phase, priorActor=r.players[r.turn]?.id;
  const previous=new Map(r.players.filter(p=>p.bot).map(p=>[p.id,view(r,p.id,now)]));
  act(r,id,move,now,revision);
@@ -64,7 +65,10 @@ export function chooseBotMove(b:Board,id:string,level:BotDifficulty,m:Memory,rng
      if(worst!==undefined&&value(b.top)+1<estimate(worst)&&(memory[worst]||level!=="Easy"))
        return {kind:"draw",source:"pile"};
    }
-   if(b.canKnock&&slots.length&&slots.reduce((n,i)=>n+estimate(i),0)<=rule.knock&&rng(100)<(level==="Easy"?35:80))return {kind:"knock"};
+   const ownEstimate=slots.reduce((n,i)=>n+estimate(i),0);
+   const rivals=b.players.filter(p=>p.id!==id).map(p=>occupied(p.cards).reduce((n,i)=>n+(m[p.id]?.[i]?value(m[p.id][i]):rule.unknown),0));
+   const strategic=level==="Expert"&&rivals.length>0&&ownEstimate+3<=Math.min(...rivals)&&ownEstimate<=12;
+   if(b.canKnock&&slots.length&&(ownEstimate<=rule.knock||strategic)&&rng(100)<(level==="Easy"?35:80))return {kind:"knock"};
    return {kind:"draw",source:"stock"};
  }
  if(b.phase!=="held"||!b.held||b.held==="?")throw Error("Bot has no legal turn");
