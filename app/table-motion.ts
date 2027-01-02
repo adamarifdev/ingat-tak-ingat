@@ -3,6 +3,7 @@ import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
+import type {GameSound} from "../lib/game-feedback";
 import {receivedSwapPresentation,receivedPeekPresentation,isReceivedEight,type ReceivedSwap,type ReceivedPeek} from "../lib/power-presentation";
 import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, postLandingPauseMs, type MotionPoint } from "../lib/card-motion";
 
@@ -122,7 +123,8 @@ function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,l
  animation.onfinish=animation.oncancel=cleanup;
  return animation;
 }
-export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true,handledEvent?:string,sharedPresentation=false){
+export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivElement|null>,view:"hand"|"opening"|"table"|"closing",enabled=true,handledEvent?:string,sharedPresentation=false,soundEffect?:(kind:GameSound)=>void){
+ const soundRef=useRef(soundEffect);soundRef.current=soundEffect;
  const seen=useRef(new Set<string>()),previous=useRef<Anchors>(new Map()),game=useRef(""),mode=useRef(view);
  const active=useRef<Animation[]>([]);
  const landingPause=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
@@ -166,6 +168,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    const reducedPeek=sharedPresentation&&reduced?pending.find(e=>isReceivedEight(e,id)):undefined;
    if(!enabled||!root||(!["draw","held","peek"].includes(b.phase)&&!finalPublic)||document.hidden||(reduced&&!reducedPeek)){
      if(active.current.length&&b.phase==="results"&&!freshGame&&!document.hidden)return;
+     if(!freshGame && enabled && !document.hidden && pending.at(-1)?.kind==="discard")soundRef.current?.("discard");
      events.forEach(e=>{if(e.id)seen.current.add(e.id);});
      stop();setBusy(false);setPublicAction(undefined);setReceivedSwap(undefined);setReceivedPeek(undefined);previous.current=new Map();previousBoard.current=b;if(queuedPublic)setCycle(n=>n+1);return;
    }
@@ -245,6 +248,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      animateDepth("pile",prior.pileCount??(prior.top?1:0),b.pileCount??(b.top?1:0),
        arrivals.length?arrivals.map(arrival):moves.filter(m=>m.from==="pile").map(m=>m.delay));
    }
+   let discardFlight=false;
    for(const move of moves){
      const from=lookup(move.from,true),to=lookup(move.to,false);
      if(!from||!to)continue;
@@ -254,11 +258,17 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      // A removed fifth card may no longer exist in the new layout. Reveal
      // at its pre-action rectangle, not at a neighboring surviving slot.
      const end=move.from===move.to?from:to;
-     active.current.push(flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible,move.prominent,move.arc,move.revealDelay));
+     const flight=flying(from,end,move.card,move.delay,move.duration,!!move.land,move.reveal,move.flipMs,move.hold,move.departFlip,to,false,move.waitVisible,move.prominent,move.arc,move.revealDelay);
+     active.current.push(flight);
+     if(e.kind==="discard" && move.to==="pile" && !discardFlight){
+       discardFlight=true;
+       void flight.finished.then(()=>{if(!document.hidden)soundRef.current?.("discard");},()=>{});
+     }
      // Only count a real private replacement flight. Its face stays visible
      // for 1.5s after landing, then the flip consumes part of the 2s beat.
      if(privateReplacement&&move.from==="held"&&move.reveal==="?"&&move.revealDelay)elapsedAfterLanding=move.revealDelay+(move.flipMs||150);
    }
+   if(e.kind==="discard"&&!discardFlight&&!document.hidden)soundRef.current?.("discard");
    // If a temporary slot disappears or penalties expand a seat, glide
    // surviving cards to their new rectangles instead of snapping the layout.
    if(view==="table"&&!changedMode){

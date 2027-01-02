@@ -34,4 +34,9 @@ https://freesound.org/people/SilverDubloons/sounds/817551/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Original WAV copy from 1T4N/Play_Time; playback gain adjusted.
 
+DropCard00 by SilverDubloons
+https://freesound.org/people/SilverDubloons/sounds/817539/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+MP3 conversion from mintscrew-bar/project_pubg, credited in audio-review/freesound-cc0/SOURCES.md; playback gain adjusted.
+
 No endorsement by the creators is implied.

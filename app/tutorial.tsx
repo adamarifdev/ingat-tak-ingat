@@ -122,6 +122,7 @@ function Lesson({
     me.id,
     camera.scene,
     camera.view,
+    true, undefined, false, soundEffect,
   );
   const timer = tutorialWait(room);
   const rivalPeek = room.phase === "peek" && index === 6;
@@ -200,7 +201,7 @@ function Lesson({
         setNow(t);
         if (nextRoom.last && nextRoom.last.id !== room.last?.id) {
           const sound = eventSound(nextRoom.last.kind, nextRoom.last.source);
-          if (sound) soundEffect(sound);
+          if (sound && sound !== "discard") soundEffect(sound);
         }
       },
       room.phase === "draw" ? 1400 : 1100,
@@ -280,7 +281,7 @@ function Lesson({
       )
         select(empty);
       const sound = eventSound(copy.last?.kind,copy.last?.source);
-      if (sound && sound !== "match" && sound !== "miss") soundEffect(sound);
+      if (sound && sound !== "match" && sound !== "miss" && sound !== "discard") soundEffect(sound);
     } catch {
       lock.current = false;
       select(empty);

@@ -473,7 +473,7 @@ export function Table(props: Props) {
     }
     const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
     if(kind==="match"||kind==="miss")deferredMatchSound.current=kind;
-    else if(kind) soundRef.current?.(kind);
+    else if(kind && kind!=="discard") soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");
@@ -545,7 +545,7 @@ export function Table(props: Props) {
   const overviewAllowed = b.phase === "draw" || b.phase === "held" || (b.phase === "peek" && !mine) || peekingInPlace || b.phase==="results";
   const camera = useTableCamera(overviewAllowed, b.gameId, powerDraw||(peekingInPlace?peekIntent?.drawKey:undefined));
   const showSwap=!!swapRival&&!!swapTarget&&camera.view==="hand";
-  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id,true);
+  const motion = useTableMotion(b,id,camera.scene,camera.view,!dealing,peekingInPlace?b.last?.id:swapEvent?.id,true,props.soundEffect);
   useLayoutEffect(()=>{if(motion.wantsTable&&camera.view==="hand"&&!peekLocked&&!activeSwap&&!showSwap&&!document.hidden){camera.open();}},[motion.wantsTable,camera.view,peekLocked,activeSwap,showSwap]);
   const receivedSwap=motion.receivedSwap;
   const receivedPeek=motion.receivedPeek;
