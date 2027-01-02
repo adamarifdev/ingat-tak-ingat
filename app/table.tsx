@@ -5,6 +5,7 @@ import { Gather } from "./gather";
 import { Avatar } from "./avatar";
 export { Avatar } from "./avatar";
 import { StandingsButton } from "./standings";
+import { SetClock } from "./set-clock";
 import { PartyLobby } from "./party-lobby";
 import { memo, useMemo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { pileDepth, publicTableAction } from "../lib/card-motion";
@@ -241,8 +242,9 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
     {final ? <div className="finalBar">
       {focused&&<button className="returnFinal" disabled={returning} onClick={()=>setReturning(true)}><ArrowLeft/>Back to table</button>}
       {final.header}
+      {!tutorial&&final.phase!=="gather"&&<SetClock snap={snap}/>}
     </div> : deal ? <div className="overviewHeader dealHeading">
-      <b>Game {b.game} of {b.settings.games}</b>
+      <b>Game {b.game} of {b.settings.games}{!tutorial&&<> <SetClock snap={snap}/></>}</b>
       <button type="button" className="ghost" onClick={back} aria-label="Skip dealing">Skip</button>
     </div> : <div className="overviewHeader">
       <div className="overviewMeta reactionHeaderLeft">{!deal&&!select&&!peekLocked&&!tutorial&&!transitioning&&<ReactionDock fallback={!!focused}/>} {focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</div>
@@ -252,7 +254,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
             Your draw
           </span>
         : <><span>Game {b.game} of {b.settings.games}</span>
-            <span className="overviewCount" aria-label={players.length+" players"}><Users aria-hidden="true"/>{players.length}</span></>}</b>
+            <span className="overviewCount" aria-label={players.length+" players"}><Users aria-hidden="true"/>{players.length}</span>{!tutorial&&<SetClock snap={snap}/>}</>}</b>
       <div className="gameMetaActions" aria-hidden="true">
         {b.host === id && <span className="gameCloseParty overviewExitSpacer" />}
       </div>
@@ -734,6 +736,7 @@ function TableBody(props: Props) {
             {b.knocker ? "Final turns · " + b.finalTurns : tutorial ? "Practice" : "Party " + snap.code}
           </span>}
           <div className="gameMetaActions">
+           {!tutorial&&<SetClock snap={snap}/>}
            {b.host === id && (
             <button className="ghost gameCloseParty" aria-label={tutorial ? "Skip tutorial" : testTools ? "Exit test" : "Close party"} title={tutorial ? "Skip tutorial" : testTools ? "Exit test" : "Close party"} disabled={pending} onClick={() => (tutorial || testTools || confirm("End this unfinished game and close the party for everyone?")) && send({ kind: "close" })}>
               <LogOut size={18} />
@@ -917,8 +920,8 @@ function TableBody(props: Props) {
           final={{phase:"gather",inspect:false,winner:"",header:null}}/>
       </Gather>}
       {dealing && !gathering && <TableOverview key={b.gameId} snap={snap} id={id} back={()=>setDealGame("")}
-        pending={false} transitioning={false} actionLabel="" deal={{soundEffect:props.soundEffect,gathered:gatheredGame.current===b.gameId}}/>}
-      {reviewing && <div className="rankView" hidden={finale.inspect}><Results key={b.gameId} {...controls}/></div>}
+        pending={false} transitioning={false} actionLabel="" tutorial={tutorial} deal={{soundEffect:props.soundEffect,gathered:gatheredGame.current===b.gameId}}/>}
+      {reviewing && <div className="rankView" hidden={finale.inspect}><Results key={b.gameId} {...controls} setTime={!tutorial&&<SetClock snap={snap} label average={b.game===b.settings.games}/>}/></div>}
       {(reviewing ? finale.inspect : camera.visible) && !receivedSwap && <TableOverview final={final} snap={snap} id={id} back={camera.back} transitioning={camera.view !== "table"}
         pending={pending} actionLabel={actionLabel} testTools={testTools} tutorial={tutorial} select={camera.targeting ? chooseTarget : undefined} peekFocus={peekLocked?peekIntent:undefined} peekReveal={peekReveal} peekLocked={peekLocked} publicAction={motion.publicAction}/>}
       {overviewAllowed && !ended && !dealing && !showSwap && !receivedSwap && <CameraSwitch view={camera.view} host={b.host===id} locked={pending||peekLocked||!!activeSwap}

@@ -105,6 +105,9 @@ export type Room = {
   game: number;
   gameId: string;
   setId: string;
+  // Wall-clock set duration, independent of account activity statistics.
+  setStartedAt?: number;
+  setFinishedAt?: number;
   log: string[];
   outcome: Result[];
   dare: string;
@@ -134,6 +137,8 @@ export function lobby(me: Profile): Room {
     game: 0,
     gameId: "",
     setId: randomUUID(),
+    setStartedAt: undefined,
+    setFinishedAt: undefined,
     log: [],
     outcome: [],
     dare: "",
@@ -166,11 +171,12 @@ export function join(r: Room, p: Profile) {
   );
   r.players.push(seat(p));
 }
-function start(r: Room) {
+function start(r: Room, t: number) {
   const cards = deck(r.settings.decks ?? 1, r.settings.jokers ?? 2);
   check(cards.length > r.players.length * 4, "Not enough cards for everyone and a draw pile. Add a deck or Jokers.");
   r.stock = shuffle(cards);
   r.game++;
+  if (r.game === 1) { r.setStartedAt = t; delete r.setFinishedAt; }
   r.gameId = randomUUID();
   delete r.botMemory;
   delete r.botTask;
@@ -205,7 +211,7 @@ function begin(r: Room, t: number) {
   r.phase = "draw";
   r.deadline = 0;
 }
-function finish(r: Room, zero?: string) {
+function finish(r: Room, t: number, zero?: string) {
   const raw = r.players.map((p) => ({
     id: p.id,
     score:
@@ -243,6 +249,7 @@ function finish(r: Room, zero?: string) {
     .sort((a, b) => a.place - b.place);
   r.dare = r.settings.dares[randomInt(r.settings.dares.length)];
   r.phase = "results";
+  if (r.game === r.settings.games && r.setStartedAt !== undefined) r.setFinishedAt = Math.max(r.setStartedAt, t);
   r.readyRevision = {};
   for (const player of r.players) player.ready = false;
   r.deadline = 0;
@@ -255,10 +262,10 @@ function end(r: Room, t: number) {
   r.peek = null;
   r.open = false;
   if (r.last?.kind === "match" && p.cards.every((c) => !c))
-    return finish(r, p.id);
-  if (!r.stock.length) return finish(r);
+    return finish(r, t, p.id);
+  if (!r.stock.length) return finish(r, t);
   r.turn = (r.turn + 1) % r.players.length;
-  if (r.players[r.turn].id === r.knocker) return finish(r);
+  if (r.players[r.turn].id === r.knocker) return finish(r, t);
   begin(r, t);
 }
 export function tick(r: Room, t: number) {
@@ -429,7 +436,7 @@ export function act(r: Room, id: string, a: Play, t: number, revision = 0) {
         r.players.every((q) => q.id === id || q.ready),
       "Wait for at least one friend and everyone to be ready.",
     );
-    return start(r);
+    return start(r, t);
   }
   if (r.phase === "results") {
     if (r.game < r.settings.games) {
@@ -442,7 +449,7 @@ export function act(r: Room, id: string, a: Play, t: number, revision = 0) {
       }
       p.ready = a.ready;
       r.readyRevision[id] = revision;
-      if (r.players.every(q => q.ready)) start(r);
+      if (r.players.every(q => q.ready)) start(r, t);
       return;
     }
     check(host && k === "next");
@@ -640,6 +647,8 @@ export function view(r: Room, id: string, t: number, backs?: Record<string,strin
     settings: r.settings,
     actor: active ? actor : null,
     game: r.game,
+    ...(r.setStartedAt !== undefined ? {setStartedAt: r.setStartedAt} : {}),
+    ...(r.setFinishedAt !== undefined ? {setFinishedAt: r.setFinishedAt} : {}),
     knocker: r.knocker,
     canKnock: actor === id && canKnock(r),
     finalTurns:

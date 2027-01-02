@@ -165,6 +165,7 @@ type ResultProps = {
   pending: boolean;
   test: boolean;
   inspect: (show: boolean) => void;
+  setTime?: ReactNode;
 };
 export function ReadyControl({
   b,
@@ -196,7 +197,7 @@ export function ReadyControl({
     </div>
   );
 }
-export function Results({ b, id, send, pending, test, inspect }: ResultProps) {
+export function Results({ b, id, send, pending, test, inspect, setTime }: ResultProps) {
   const [set, showSet] = useState(false);
   const [page, setPage] = useState(0);
   const last = b.game === b.settings.games,
@@ -297,6 +298,7 @@ export function Results({ b, id, send, pending, test, inspect }: ResultProps) {
           <span>
             Game {b.game} of {b.settings.games}
           </span>
+          {setTime&&<small>{setTime}</small>}
           <h2>{set && !last ? lead : winners(b, id, set)}</h2>
           {clear && !set && !last && <small>Hand cleared · −2 points</small>}
           {last && multiple && !set && <b>{winners(b, id, true)}</b>}
