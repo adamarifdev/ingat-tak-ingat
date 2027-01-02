@@ -69,4 +69,21 @@ https://freesound.org/people/LegitCheese/sounds/571511/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Credited audio copy (11880 bytes): soapbox-pub/armada/public/sounds/notifications/low-bell.mp3; playback gain adjusted.
 
+7 power reuses the credited Flip.ogg recording above.
+
+Card slide by BapttX
+https://freesound.org/people/BapttX/sounds/843344/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (3960 bytes): mintscrew-bar/project_pubg/apps/web/public/audio-review/freesound-cc0/card_slide_843344.mp3; playback gain adjusted.
+
+Playing Card Deal Variation 3 by el_boss
+https://freesound.org/people/el_boss/sounds/571575/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (21813 bytes): itsent-lab/hwatu/apps/web/public/audio/card-deal.mp3; playback gain adjusted.
+
+Small wood Block.wav by Noted451
+https://freesound.org/people/Noted451/sounds/530437/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (3178 bytes): devvinish/vinish-games-assets/renju/snd/ui.mp3; playback gain adjusted.
+
 No endorsement by the creators is implied.

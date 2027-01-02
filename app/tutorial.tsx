@@ -23,7 +23,7 @@ import {
   type Selection,
 } from "../lib/tutorial";
 import type { TutorialStatus } from "../lib/tutorial-status";
-import { eventSound, type GameSound } from "../lib/game-feedback";
+import { eventSound, powerSounds, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
 import { Card, PileStack, StockCard } from "./table";
 import { useTableMotion } from "./table-motion";
@@ -201,7 +201,8 @@ function Lesson({
         setNow(t);
         if (nextRoom.last && nextRoom.last.id !== room.last?.id) {
           const sound = eventSound(nextRoom.last.kind, nextRoom.last.source);
-          if (sound && sound !== "discard" && sound !== "replace" && sound !== "match" && sound !== "miss") soundEffect(sound);
+          if (sound && ["peek","swap","king"].includes(sound)) { for(const cue of powerSounds(nextRoom.last)) soundEffect(cue); }
+          else if (sound && sound !== "discard" && sound !== "replace" && sound !== "match" && sound !== "miss") soundEffect(sound);
         }
       },
       room.phase === "draw" ? 1400 : 1100,
@@ -277,7 +278,8 @@ function Lesson({
       )
         select(empty);
       const sound = eventSound(copy.last?.kind,copy.last?.source);
-      if (sound && sound !== "match" && sound !== "miss" && sound !== "discard" && sound !== "replace") soundEffect(sound);
+      if (sound && ["peek","swap","king"].includes(sound)) { for(const cue of powerSounds(copy.last)) soundEffect(cue); }
+      else if (sound && sound !== "match" && sound !== "miss" && sound !== "discard" && sound !== "replace") soundEffect(sound);
     } catch {
       lock.current = false;
       select(empty);

@@ -1,4 +1,4 @@
-export type GameSound = "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+export type GameSound = "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;
@@ -26,10 +26,11 @@ type PrivateFlipBoard = {
   actor?: string | null;
   deadline: number;
   memoryStart?: number;
+  last?: {kind:string;powerRank?:string;target?:string} | null;
   memoryPreview?: (string | null)[];
   players: {id: string; chosen: boolean; until: number; cards: (string | null)[]}[];
 };
-export type PrivateFlipState = {game: string; visible: "memory" | "peek" | undefined};
+export type PrivateFlipState = {game: string; visible: "memory" | "peek" | "peekEight" | undefined};
 export function privateFlipState(board: PrivateFlipBoard, id: string, now: number): PrivateFlipState {
   const result: PrivateFlipState = {game: board.gameId, visible: undefined};
   const hasFace = (cards: (string | null)[]) => cards.some(c => !!c && c !== "?");
@@ -39,7 +40,7 @@ export function privateFlipState(board: PrivateFlipBoard, id: string, now: numbe
         (board.memoryStart === undefined || (board.memoryStart > 0 && now >= board.memoryStart)) &&
         hasFace(board.memoryStart === undefined ? me.cards : board.memoryPreview || [])) result.visible = "memory";
   } else if (board.phase === "peek" && board.actor === id && now < board.deadline &&
-             board.players.some(p => hasFace(p.cards))) result.visible = "peek";
+             board.players.some(p => hasFace(p.cards))) result.visible = board.last?.kind==="peek" && (board.last.powerRank==="8" || (!!board.last.target && board.last.target!==id)) ? "peekEight" : "peek";
   return result;
 }
 export function privateFlipChanged(previous: PrivateFlipState | undefined, current: PrivateFlipState): boolean {
@@ -51,4 +52,16 @@ export function privateFlipChanged(previous: PrivateFlipState | undefined, curre
 export function matchOutcomeSound(event?: {kind:string;slots?:number[]}): GameSound|undefined {
  if(event?.kind==="miss")return "miss";
  if(event?.kind==="match")return (event.slots?.length??0)>1?"multiMatch":"match";
+}
+
+// Public cues are only based on committed power events, never on the drawn rank.
+export function powerSounds(event?: {kind:string;powerRank?:string} | null): GameSound[] {
+ if(event?.kind==="peek")return ["powerAnnouncement"];
+ if(event?.kind==="swap")return ["powerAnnouncement","swap"];
+ if(event?.kind==="king")return ["powerAnnouncement","king"];
+ return [];
+}
+export function privateFlipCue(previous: PrivateFlipState|undefined,current: PrivateFlipState): GameSound|undefined {
+ if(!privateFlipChanged(previous,current))return;
+ return (current.visible??previous?.visible)==="peekEight"?"peekEight":"flip";
 }

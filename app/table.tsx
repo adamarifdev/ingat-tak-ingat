@@ -29,7 +29,7 @@ import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
-import { freshSound, scoreAt, type GameSound } from "../lib/game-feedback";
+import { freshSound, scoreAt, powerSounds, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
 import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
 import {
@@ -462,6 +462,8 @@ export function Table(props: Props) {
     const prior=audioSeen.current, events=b.events || [], newest=events.at(-1)?.id;
     audioSeen.current={game:b.gameId,event:newest,phase:b.phase};
     if (document.hidden || !prior || prior.game!==b.gameId) return;
+    const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
+    if(kind && ["peek","swap","king"].includes(kind)) for(const cue of powerSounds(events.at(-1))) soundRef.current?.(cue);
     if (b.phase==="results" && prior.phase!=="results") {
       soundRef.current?.(b.outcome.some(q=>q.id===id && q.place===1)?"win":"finish");
       return;
@@ -470,8 +472,7 @@ export function Table(props: Props) {
       // Private reveals are already authorized in the local snapshot.
       return;
     }
-    const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
-    if(kind && !["match","miss","discard","replace"].includes(kind)) soundRef.current?.(kind);
+    if(kind && !["match","miss","discard","replace","peek","swap","king"].includes(kind)) soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");

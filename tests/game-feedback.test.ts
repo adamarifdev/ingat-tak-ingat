@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -52,4 +52,19 @@ test("match results distinguish selected cards, not the comparison card",()=>{
  assert.equal(matchOutcomeSound({kind:"match",slots:[1,3]}),"multiMatch");
  assert.equal(matchOutcomeSound({kind:"miss",slots:[1,3]}),"miss");
  assert.equal(matchOutcomeSound({kind:"draw"}),undefined);
+});
+
+test("power sounds require committed events and private eight reveals use slide instead of flip",()=>{
+ assert.deepEqual(powerSounds({kind:"draw",powerRank:"8"}),[]);
+ assert.deepEqual(powerSounds({kind:"peek",powerRank:"7"}),["powerAnnouncement"]);
+ assert.deepEqual(powerSounds({kind:"swap"}),["powerAnnouncement","swap"]);
+ assert.deepEqual(powerSounds({kind:"king"}),["powerAnnouncement","king"]);
+ const board={gameId:"g",phase:"peek",actor:"a",deadline:3000,last:{kind:"peek",powerRank:"8",target:"b"},players:[{id:"a",chosen:true,until:0,cards:["?"]},{id:"b",chosen:true,until:0,cards:["AH"]}]};
+ const hidden=privateFlipState(board,"a",3000), revealed=privateFlipState(board,"a",1000);
+ assert.equal(privateFlipCue(hidden,revealed),"peekEight");
+ assert.equal(privateFlipCue(revealed,hidden),"peekEight");
+ assert.equal(privateFlipCue(undefined,revealed),undefined);
+ assert.equal(privateFlipState(board,"b",1000).visible,undefined);
+ const seven=privateFlipState({...board,last:{kind:"peek",powerRank:"7",target:"a"}},"a",1000);
+ assert.equal(privateFlipCue(hidden,seven),"flip");
 });
