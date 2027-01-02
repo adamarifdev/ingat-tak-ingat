@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound,powerSounds,privateFlipCue,deckEmptyResult,RESULT_SCORE_TICKS,memoryAudioState,memoryAudioCue,resultCelebration} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -75,4 +75,20 @@ test("empty deck cue waits for scoring and follows the result reason",()=>{
  assert.equal(deckEmptyResult({phase:"results",stock:0,outcome:[{zero:true}]}),false);
  assert.equal(deckEmptyResult({phase:"results",stock:2,outcome:[{}]}),false);
  assert.deepEqual([...RESULT_SCORE_TICKS],[100,300,500]);
+});
+
+test("local memory ticking and game start only sound on live countdown transitions",()=>{
+ const board={gameId:"g",phase:"memory",deadline:7000,memoryStart:2000,players:[{id:"a",chosen:true,until:7000,cards:["AH"]}]};
+ const waiting=memoryAudioState(board,"a",1000), first=memoryAudioState(board,"a",2000), second=memoryAudioState(board,"a",3000);
+ assert.equal(memoryAudioCue(undefined,first),undefined);
+ assert.equal(memoryAudioCue(waiting,first),undefined);
+ assert.equal(memoryAudioCue(first,second),"memoryTick");
+ assert.equal(memoryAudioCue(second,second),undefined);
+ assert.equal(memoryAudioCue(first,memoryAudioState(board,"a",5000)),undefined);
+ assert.equal(memoryAudioCue(second,memoryAudioState({...board,phase:"draw"},"a",7000)),"gameStart");
+ assert.equal(memoryAudioCue(second,memoryAudioState({...board,gameId:"next",phase:"draw"},"a",7000)),undefined);
+});
+test("win and punishment are local; other finishes stay silent",()=>{
+ const outcome=[{id:"a",place:1},{id:"b",place:1},{id:"c",place:2},{id:"d",place:3,punished:true}];
+ assert.equal(resultCelebration(outcome,"a"),"win");assert.equal(resultCelebration(outcome,"b"),"win");assert.equal(resultCelebration(outcome,"c"),undefined);assert.equal(resultCelebration(outcome,"d"),"punishment");
 });

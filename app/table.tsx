@@ -29,8 +29,9 @@ import { turnCueKey } from "../lib/turn-feedback";
 import { fanOverlap } from "../lib/cosmetics";
 import { faceArtwork } from "../lib/card-art";
 import { DealIntro } from "./deal-intro";
-import { freshSound, scoreAt, powerSounds, deckEmptyResult, RESULT_SCORE_TICKS, type GameSound } from "../lib/game-feedback";
+import { freshSound, scoreAt, powerSounds, deckEmptyResult, RESULT_SCORE_TICKS, resultCelebration, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
+import {useMemoryAudio} from "./memory-audio";
 import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
 import {
   rank,
@@ -468,7 +469,6 @@ export function Table(props: Props) {
     if(kind==="knock"){soundRef.current?.("knock");if(b.knocker&&b.phase!=="results")soundRef.current?.("finalRound");}
     if (b.phase==="results" && prior.phase!=="results") {
       resultAudioPending.current=b.gameId;
-      soundRef.current?.(b.outcome.some(q=>q.id===id && q.place===1)?"win":"finish");
       return;
     }
     if (b.phase==="memory" && prior.phase==="memory") {
@@ -488,6 +488,7 @@ export function Table(props: Props) {
   const powerLock=useRef(false);
   const [now, setNow] = useState(() => snap.now + Date.now() - snap.received);
   usePrivateFlipSound(b, id, now, props.soundEffect);
+  useMemoryAudio(b,id,now,props.soundEffect);
   const me = b.players.find((p) => p.id === id)!,
     mine = b.actor === id,
     remember = b.phase === "memory",
@@ -557,6 +558,8 @@ export function Table(props: Props) {
     if(deckEmptyResult(b))soundRef.current?.("deckEmpty");
     soundRef.current?.("resultReveal");
     const timers=reduced||!b.outcome[0]?.score?[]:RESULT_SCORE_TICKS.map(ms=>window.setTimeout(()=>{if(!document.hidden)soundRef.current?.("scoreTick");},ms));
+    const celebration=resultCelebration(b.outcome,id);
+    if(celebration)timers.push(window.setTimeout(()=>{if(!document.hidden)soundRef.current?.(celebration);},reduced?400:700));
     return()=>timers.forEach(timer=>window.clearTimeout(timer));
   },[resultsVisible,b.gameId]);
   useLayoutEffect(()=>{if(motion.wantsTable&&camera.view==="hand"&&!peekLocked&&!activeSwap&&!showSwap&&!document.hidden){camera.open();}},[motion.wantsTable,camera.view,peekLocked,activeSwap,showSwap]);

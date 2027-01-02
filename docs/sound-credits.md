@@ -27,5 +27,11 @@ All approved audio originates from Freesound. No synthesized audio is bundled.
 | Deck empty | [Vintage Completion Notification](https://freesound.org/people/Joao_Janz/sounds/504854/) | Joao_Janz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 10032-byte credited copy from [SocksTheWolf/TwitchAdOverlay](https://github.com/SocksTheWolf/TwitchAdOverlay), sounds/adsFinished.mp3 |
 | Score counting | [Menu Select Tick](https://freesound.org/people/el_boss/sounds/628638/) | el_boss | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 4328-byte credited copy from [doughale/dec-frontier-web](https://github.com/doughale/dec-frontier-web), audio/628638__el_boss__menu-select-tick.mp3 |
 | Results reveal | Flip.ogg (existing clip) | egomassive; original f4ngy | See Flip above | No duplicate audio |
+| Win | [Congrats](https://freesound.org/people/Fupicat/sounds/607207/) | Fupicat | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 28883-byte credited copy from [devvinish/vinish-games-assets](https://github.com/devvinish/vinish-games-assets), yacht-dice/snd/yacht.mp3 |
+| Punishment | [Wood Knock](https://freesound.org/people/Mrguff/sounds/369710/) | Mrguff | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 3563-byte credited copy from [YousifAlSaeed/Leylines](https://github.com/YousifAlSaeed/Leylines), client/audio/sfx/coll_deny.mp3 |
+| Memorization tick | [Watch tick](https://freesound.org/people/DrMinky/sounds/174721/) | DrMinky | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); mirror [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 38660-byte credited copy from [agateau/burgerparty](https://github.com/agateau/burgerparty), android/assets/sounds/tick1.wav |
+| Game begins | [Bell Chime Alert](https://freesound.org/people/plasterbrain/sounds/419493/) | plasterbrain | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 7573-byte credited copy from [BurTheBear/HackHaven](https://github.com/BurTheBear/HackHaven), game/audio/freesound/source_chime.mp3 |
+
+Finish without winning has no dedicated sound by user choice.
 
 The reshuffle clip plays once during repeat-game animation, not the first game. The clips are bundled and decoded on device; no audio network requests occur during gameplay.

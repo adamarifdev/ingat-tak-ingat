@@ -1,4 +1,4 @@
-export type GameSound = "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+export type GameSound = "punishment" | "memoryTick" | "gameStart" | "finalRound" | "deckEmpty" | "resultReveal" | "scoreTick" | "peekEight" | "powerAnnouncement" | "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;
@@ -71,3 +71,19 @@ export function deckEmptyResult(board:{phase:string;stock:number;outcome:{zero?:
 }
 // The score counter animation is 650ms; limit audio to three quiet ticks.
 export const RESULT_SCORE_TICKS = [100,300,500] as const;
+
+export type MemoryAudioState={game:string;phase:string;until:number;second:number};
+export function memoryAudioState(board:PrivateFlipBoard,id:string,now:number):MemoryAudioState {
+ const me=board.players.find(p=>p.id===id);
+ const active=board.phase==="memory"&&me?.chosen&&me.until>now&&(board.memoryStart===undefined||(board.memoryStart>0&&now>=board.memoryStart));
+ return {game:board.gameId,phase:board.phase,until:active?me!.until:0,second:active?Math.ceil((me!.until-now)/1000):0};
+}
+export function memoryAudioCue(previous:MemoryAudioState|undefined,current:MemoryAudioState):GameSound|undefined {
+ if(!previous||previous.game!==current.game)return;
+ if(previous.phase==="memory"&&["draw","held","peek"].includes(current.phase))return "gameStart";
+ if(current.until>0&&current.until===previous.until&&current.second>0&&current.second===previous.second-1)return "memoryTick";
+}
+export function resultCelebration(outcome:{id:string;place:number;punished?:boolean}[],id:string):GameSound|undefined {
+ const me=outcome.find(q=>q.id===id);
+ return me?.place===1?"win":me?.punished?"punishment":undefined;
+}

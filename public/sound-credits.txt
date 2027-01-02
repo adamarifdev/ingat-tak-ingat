@@ -108,4 +108,24 @@ https://freesound.org/people/el_boss/sounds/628638/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Credited copy (4328 bytes): doughale/dec-frontier-web/audio/628638__el_boss__menu-select-tick.mp3; playback gain adjusted.
 
+Congrats by Fupicat
+https://freesound.org/people/Fupicat/sounds/607207/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (28883 bytes): devvinish/vinish-games-assets/yacht-dice/snd/yacht.mp3; playback gain adjusted. Credited MP3 conversion or preview.
+
+Wood Knock by Mrguff
+https://freesound.org/people/Mrguff/sounds/369710/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (3563 bytes): YousifAlSaeed/Leylines/client/audio/sfx/coll_deny.mp3; playback gain adjusted. Credited MP3 conversion or preview.
+
+Watch tick by DrMinky
+https://freesound.org/people/DrMinky/sounds/174721/
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Credited copy (38660 bytes): agateau/burgerparty/android/assets/sounds/tick1.wav; playback gain adjusted. Mirror credits the older CC BY 3.0 license: https://creativecommons.org/licenses/by/3.0/ .
+
+Bell Chime Alert by plasterbrain
+https://freesound.org/people/plasterbrain/sounds/419493/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited copy (7573 bytes): BurTheBear/HackHaven/game/audio/freesound/source_chime.mp3; playback gain adjusted. Credited MP3 conversion or preview.
+
 No endorsement by the creators is implied.

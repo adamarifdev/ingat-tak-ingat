@@ -23,8 +23,9 @@ import {
   type Selection,
 } from "../lib/tutorial";
 import type { TutorialStatus } from "../lib/tutorial-status";
-import { eventSound, powerSounds, deckEmptyResult, type GameSound } from "../lib/game-feedback";
+import { eventSound, powerSounds, deckEmptyResult, resultCelebration, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
+import {useMemoryAudio} from "./memory-audio";
 import { Card, PileStack, StockCard } from "./table";
 import { useTableMotion } from "./table-motion";
 import { useTableCamera } from "./table-camera";
@@ -116,6 +117,7 @@ function Lesson({
   const snapshot = useMemo(() => tutorialSnapshot(room, now), [room, now]);
   const board = snapshot.board;
   usePrivateFlipSound(board, me.id, now, soundEffect);
+  useMemoryAudio(board,me.id,now,soundEffect);
   // Keep the final discard on the felt until its flight lands.
   const motion = useTableMotion(
     board.phase === "results" ? { ...board, phase: "draw" } : board,
@@ -216,7 +218,8 @@ function Lesson({
       setSettling(true);
       if(deckEmptyResult(board))soundEffect("deckEmpty");
       soundEffect("resultReveal");
-      soundEffect("win");
+      const celebration=resultCelebration(board.outcome,me.id);
+      if(celebration)soundEffect(celebration);
     }, 200);
     return () => clearTimeout(id);
   }, [outcome, moving, live, scored]);
