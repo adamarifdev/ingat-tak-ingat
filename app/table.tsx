@@ -245,7 +245,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
       <b>Game {b.game} of {b.settings.games}</b>
       <button type="button" className="ghost" onClick={back} aria-label="Skip dealing">Skip</button>
     </div> : <div className="overviewHeader">
-      <span className="overviewMeta reactionHeaderLeft">{!deal&&!select&&!peekLocked&&!tutorial&&!transitioning&&<ReactionDock fallback={!!focused}/>} {focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
+      <div className="overviewMeta reactionHeaderLeft">{!deal&&!select&&!peekLocked&&!tutorial&&!transitioning&&<ReactionDock fallback={!!focused}/>} {focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</div>
       <b>{peekLocked ? "Private peek" : select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>

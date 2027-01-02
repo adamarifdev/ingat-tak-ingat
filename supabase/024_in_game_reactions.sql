@@ -23,7 +23,7 @@ revoke all on function iti.reaction_listener(text) from public,anon,authenticate
 grant execute on function iti.reaction_listener(text) to authenticated;
 -- Clients can receive, but cannot publish. No INSERT policy is created.
 create policy iti_reaction_receive on realtime.messages for select to authenticated
- using (extension='broadcast' and iti.reaction_listener(realtime.topic()));
+ using (extension='broadcast' and topic=(select realtime.topic()) and iti.reaction_listener((select realtime.topic())));
 create function public.iti_react(cap text,room_id uuid,game_id uuid,kind text,request_id uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=iti.require_session(cap); stamp timestamptz; topic text;

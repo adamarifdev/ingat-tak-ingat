@@ -5,7 +5,7 @@ import {Smile,MessageCircleOff,MessageCircle,FlaskConical} from "lucide-react";
 import type {Snapshot} from "./page";
 import {Avatar} from "./avatar";
 import {eligibleReactionPhase,reactionTopic,reactions,ReactionStore,REACTION_COOLDOWN,validReaction,type ReactionId} from "../lib/reactions";
-import "./reactions.css";
+
 type Player=Snapshot["board"]["players"][number];
 type Ctx={store:ReactionStore;self:string;players:Player[];game:string;canSend:boolean;test:boolean;send:(k:ReactionId)=>void;simulate:(k:ReactionId)=>void;toggleMute:()=>void};
 const Context=createContext<Ctx|null>(null);

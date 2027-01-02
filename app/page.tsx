@@ -36,6 +36,7 @@ import "./menu-screens.css";
 import {type RankingCategory} from "../lib/leaderboard";
 import { HomeMenu, HomeProfile } from "./home";
 import "./home.css";
+import "./reactions.css";
 import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
 import { PlayerProfile } from "./player-card";
