@@ -44,6 +44,8 @@ import { TitleMark } from "./insignia";
 import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
 import { PlayerProfile } from "./player-card";
+import { AchievementGallery } from "./achievement-gallery";
+import "./achievement-gallery.css";
 import type {PlayerCard} from "../lib/player-card";
 import { emptySocial, type Social } from "../lib/social";
 import { defaultCosmetics, validCosmetics, playerTitles, type Cosmetics, type Progress } from "../lib/cosmetics";
@@ -894,8 +896,10 @@ export default function Page() {
           panel(<>{me&&membershipKnown&&!snap&&!activeRoom&&<button className="btn" disabled={tutorialSaving} onClick={()=>{setTutorialReplay(true);setPage("Tutorial");}}><BookOpen/> Interactive tutorial <ArrowRight/></button>}<Guide /></>)
         ) : page === "Friends" && me && !bots ? (
           panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send} viewProfile={h=>viewProfile(h)}/>)
-        ) : page === "Player profile" || page === "Achievements" ? (
-          panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard} onlyBadges={page==="Achievements"}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
+        ) : page === "Achievements" ? (
+          <AchievementGallery key={profileHandle} earned={profileCard?.handle===profileHandle ? profileCard?.badges : undefined} pending={pending} back={()=>setPage(profileBack)} refresh={()=>void send({kind:"playerCard",handle:profileHandle})}/>
+        ) : page === "Player profile" ? (
+          panel(profileCard?.handle===profileHandle ? <PlayerProfile key={profileHandle+page} profile={profileCard}/> : <><p>{pending?"Loading player…":"Profile not loaded."}</p><button className="ghost" disabled={pending} onClick={()=>void send({kind:"playerCard",handle:profileHandle})}>Refresh</button></>)
         ) : page === "Collection" ? (
           <Customize exit={()=>setPage("")} retry={()=>open("Collection")} fresh={profileCard&&profileCard.id===user?profileCard.fresh||[]:[]} inspect={inspect} selected={cosmetics} progress={progress} loaded={progressLoaded} pending={pending} name={me?.handle||"Player"} badges={profileCard&&profileCard.id===user?profileCard.badges:[]} published={!!profileCard&&profileCard.id===user&&profileCard.appearance.back===cosmetics.back&&profileCard.appearance.theme===cosmetics.theme&&profileCard.appearance.title===cosmetics.title} change={v=>void send({kind:"saveAppearance",...v})}/>
         ) : page === "Forgot password" && !session ? (

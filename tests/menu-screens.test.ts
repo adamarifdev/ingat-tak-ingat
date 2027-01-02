@@ -13,7 +13,7 @@ test("menu destinations share a scoped layout while My Profile and Settings reta
  assert.match(css,/font: 700 clamp\(23px,3\.5cqh,28px\)\/1\.12 Georgia,serif/);
  assert.ok(!css.includes(".myProfile"));
 });
-test("achievements use four items per standalone page without changing public profile paging",()=>{
+test("the existing profile achievement component retains its original paging",()=>{
  const source=readFileSync("app/player-card.tsx","utf8");
  assert.ok(source.includes("perPage={onlyBadges ? 4 : 2}"));
 });

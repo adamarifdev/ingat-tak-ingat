@@ -1,0 +1,209 @@
+/* Standalone trophy gallery; intentionally separate from profile and collection. */
+.achievementGalleryScreen {
+  width: min(100%,420px);
+  height: min(780px,calc(100cqh - 10px));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px,2cqh,18px);
+  color: var(--cream);
+}
+.achievementGalleryHeading {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  align-items: center;
+  min-height: 44px;
+  flex: none;
+}
+.achievementGalleryHeading h2 {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  text-align: center;
+  font: 700 clamp(23px,3.5cqh,28px)/1.12 Georgia,serif;
+  letter-spacing: -.03em;
+  color: var(--cream);
+}
+.achievementGalleryHeading button {
+  grid-column: 1;
+  grid-row: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: flex-start;
+  color: var(--cream);
+}
+.achievementGalleryScreen button:not(:disabled):is(:hover,:active),
+.achievementDetailDialog button:not(:disabled):is(:hover,:active) {
+  transform: none;
+  filter: none;
+}
+.achievementGalleryScreen button:active,
+.achievementDetailDialog button:active { opacity: .75; }
+.achievementGalleryScreen button:focus-visible,
+.achievementDetailDialog button:focus-visible {outline-offset:2px;}
+.achievementGalleryProgress {
+  flex: none;
+  display: grid;
+  gap: 9px;
+  margin: 0 auto;
+  width: min(86%,280px);
+  text-align: center;
+}
+.achievementGalleryProgress p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #c2d4ca;
+}
+.achievementGalleryProgress strong {color:var(--gold);font-weight:650;}
+.achievementProgressTrack {
+  width:100%;
+  height: 3px;
+  border-radius: 2px;
+  background: #d9e8d52b;
+  overflow: hidden;
+}
+.achievementProgressTrack span {display:block;height:100%;background:var(--gold);}
+.achievementGalleryGrid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-rows: repeat(4,minmax(0,1fr));
+  flex: 1;
+  min-height: 0;
+  gap: clamp(3px,1cqh,10px) 12px;
+  padding: 0 4px 4px;
+}
+.achievementMedalTile {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 2px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  text-align: center;
+  color: var(--cream);
+}
+.achievementMedalDisplay {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 0;
+  max-height: 112px;
+  aspect-ratio: 10/11;
+}
+.achievementMedalDisplay .medalArt {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+.achievementMedalTile[data-unlocked="false"] .medalArt {
+  filter: saturate(.65);
+  opacity: .68;
+}
+.achievementMedalState {
+  position: absolute;
+  right: -4px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #94ab9e65;
+  border-radius: 50%;
+  background: #244538;
+  color: #d0ded5;
+}
+.achievementMedalTile[data-unlocked="true"] .achievementMedalState {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #21382c;
+}
+.achievementMedalName {
+  display: grid;
+  place-items: start center;
+  flex: none;
+  min-height: 2.5em;
+  width: 100%;
+  font-size: clamp(13px,3.7vw,16px);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: normal;
+}
+.achievementGalleryMessage {
+  margin: auto;
+  text-align: center;
+  color: #c2d4ca;
+}
+.achievementGalleryMessage button {min-height:44px;}
+.achievementDetailDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(340px,calc(100vw - 36px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid #d6c6a043;
+  border-radius: 12px;
+  background: #18382e;
+  color: var(--cream);
+}
+.achievementDetailDialog::backdrop {background: #071a14b8;}
+.achievementDetailInner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px 24px;
+  text-align: center;
+}
+.achievementDetailClose {
+  position:absolute;
+  right:4px;
+  top:4px;
+  width:44px;
+  height:44px;
+  padding:0;
+  color:var(--cream);
+}
+.achievementDetailMedal {width: min(128px,32dvh);aspect-ratio:10/11;}
+.achievementDetailInner[data-unlocked="false"] .medalArt {filter:saturate(.65);opacity:.75;}
+.achievementDetailCopy {min-width:0;}
+.achievementDetailCopy h3 {font:700 23px/1.15 Georgia,serif;margin:0;color:var(--cream);}
+.achievementDetailCopy p {font-size:15px;line-height:1.45;font-weight:500;color:#cbd9cf;margin:10px 0 14px;}
+.achievementDetailState {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#c2d4ca;}
+.achievementDetailInner[data-unlocked="true"] .achievementDetailState {color:var(--gold);}
+@media (prefers-reduced-motion:no-preference) {
+  .achievementDetailDialog[open] {animation:achievementDetailIn .14s ease-out;}
+  @keyframes achievementDetailIn {from{opacity:0;transform:translateY(4px);}}
+}
+@media (prefers-reduced-motion:reduce) {
+  .achievementGalleryScreen button,.achievementDetailDialog button {transition:none;}
+}
+@media (orientation:landscape) {
+  .achievementGalleryScreen {width:min(100%,760px);gap:clamp(4px,1.5cqh,12px);}
+  .achievementGalleryGrid {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    gap:4px 10px;
+  }
+  .achievementMedalName {font-size:clamp(13px,2.2vw,16px);}
+}
+@media (orientation:landscape) and (max-height:440px) {
+  .achievementGalleryProgress {gap:4px;}
+  .achievementMedalTile {gap:3px;padding:1px;}
+  .achievementMedalState {width:20px;height:20px;}
+  .achievementMedalName {min-height:1.25em;}
+  .achievementDetailDialog {width:min(490px,calc(100vw - 64px));}
+  .achievementDetailInner {grid-template-columns:108px minmax(0,1fr);align-items:center;text-align:left;padding:20px 38px 20px 16px;gap:18px;}
+  .achievementDetailMedal {width:100%;}
+}
