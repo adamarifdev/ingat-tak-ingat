@@ -31,7 +31,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -74,7 +74,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     (await db.query("select * from public.iti_changes")).rows.length,
     1,
   );
-  // A private identity can use its own Collection but never take an online seat.
+  // @test retains private Collection and bot access and may create online parties.
   const hidden = await register(tester, "test");
   assert.equal((await rpc("home")).tutorialEligible,true);
   assert.equal((await rpc("tutorial",{status:"skipped"})).tutorialSaved,true);
@@ -101,10 +101,13 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.deepEqual(await social("list"),{friends:[],invites:[]});
   for (const op of ["request","accept","invite","remove"])
     assert.ok((await social(op,{handle:"amy"})).error);
-  assert.match((await rpc("create",{body:lobby({...hidden,ready:false}),network,code:"0033"})).error,/Private Test/);
-  for(const invitedRoom of [undefined,d.room])
-    assert.match((await rpc("join",{code,network,invitedRoom})).error,/Private Test/);
-  assert.match((await tableRpc("commit",{room:d.room,version:1,code,action:"join",body:r})).error,/Private Test/);
+  const testLobby=lobby({...hidden,ready:false});
+  const testParty=await rpc("create",{body:testLobby,network,code:"0033"});
+  assert.equal(testParty.code,"0033");
+  act(testLobby,tester,{kind:"close"},1000);
+  assert.equal((await tableRpc("commit",{room:testParty.room,version:1,action:"close",body:testLobby})).left,true);
+  assert.equal((await rpc("join",{code,network})).room,d.room);
+  assert.match((await rpc("join",{code,network,invitedRoom:d.room})).error,/expired/);
   assert.deepEqual(await tableRpc("read"),{left:true});
   assert.equal((await db.query("select * from public.iti_changes")).rows.length,0);
   assert.deepEqual((await rpc("history",{offset:0})).history,[]);
@@ -424,5 +427,46 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.deepEqual(await card("get",{handle:"test2"}),await card("get",{handle:"missing"}));
   assert.equal((await social("request",{handle:"test2"})).error,"Player not found.");
   assert.ok(!(await social("list")).friends.some((x:any)=>x.handle==="test2"));
+  // Run an actual two-game set with @test joining a regular host. Both
+  // possible winners leave every player's ledger unchanged.
+  await db.exec("reset role; delete from iti.limits; delete from iti.budgets");
+  const beforeTest=(await db.query("select * from iti.ledger order by game,player")).rows;
+  await as(a);
+  const training=lobby({...A,ready:false});
+  training.settings.games=2;
+  const trainingParty=await rpc("create",{body:training,code:"0034",network:"training"});
+  assert.equal(trainingParty.code,"0034");
+  let version=trainingParty.version;
+  const trainCommit=async(action="play")=>{
+    const response=await tableRpc("commit",{room:trainingParty.room,code:"0034",version,action,body:training});
+    assert.equal(response.version,version+1);version=response.version;return response;
+  };
+  await as(tester);
+  assert.equal((await rpc("join",{code:"0034",network:"training"})).room,trainingParty.room);
+  join(training,{...hidden,ready:false});
+  await trainCommit("join");
+  act(training,tester,{kind:"ready"},2000);
+  await trainCommit();
+  await as(a);
+  for(let game=1;game<=2;game++){
+    act(training,a,{kind:game===1?"start":"next"},2000);
+    for(const p of training.players)act(training,p.id,{kind:"remember",slots:[0,1]},2000);
+    tick(training,10000);
+    training.turn=0;
+    training.players[0].cards=[game===1?"AH":"KH"];
+    training.players[1].cards=[game===1?"KH":"AH"];
+    training.stock=["3D"];
+    await trainCommit();
+    act(training,a,{kind:"draw",source:"stock"},10001);
+    await trainCommit();
+    act(training,a,{kind:"discard"},10002);
+    assert.equal(training.phase,"results");
+    assert.equal(training.outcome.find(p=>p.place===1)?.id,game===1?a:tester);
+    await trainCommit();
+  }
+  await db.exec("reset role");
+  assert.deepEqual((await db.query("select * from iti.ledger order by game,player")).rows,beforeTest);
+  await as(tester);
+  assert.deepEqual((await rpc("history",{offset:0})).history,[]);
   await db.close();
 });

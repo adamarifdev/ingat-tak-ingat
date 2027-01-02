@@ -139,6 +139,7 @@ function Results({ snap, id, send, pending, testTools, tutorial }: Props) {
         </h2>
       </div>
       <div className="resultDetails">
+      {b.players.some(p=>p.handle==="test")&&!testTools&&<p className="unrankedResult">Test match · Statistics unchanged</p>}
       <div className="dare resultDare">
         <small>PUNISHMENT · {punished.join(", ")}</small>
         <h3>{b.dare}</h3>Keep it fun and voluntary.

@@ -311,6 +311,7 @@ export default function Page() {
   }, []);
   const bots = me && me.id === user && !snap && !activeRoom && membershipKnown ? me.practiceBots : undefined;
   const testing = !!bots && page === "Private test";
+  const onlineTest = !!bots && me?.handle === "test";
   const tutoring=page==="Tutorial" && !!me && !snap && !activeRoom && membershipKnown;
   const [tutorialReplay,setTutorialReplay]=useState(false);
   const [tutorialSaving,setTutorialSaving]=useState(false);
@@ -578,8 +579,8 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
-  const resultId=snap?.board.phase==="results"?snap.board.gameId:undefined;
-  // Private Test owns a separate local board. Only online results reach this effect.
+  const resultId=snap?.board.phase==="results" && !snap.board.players.some(p=>p.handle==="test") ? snap.board.gameId:undefined;
+  // Unranked test results must not refresh or claim progression rewards.
   useEffect(()=>{
     if(!resultId||!me?.handle||!user)return;
     let stopped=false;
@@ -789,12 +790,13 @@ export default function Page() {
             <h1>
               Ingat <em>Tak</em> Ingat
             </h1>
-            <div className="actions">
-              {bots ? (
+            <div className={"actions"+(onlineTest?" testMultiplayerActions":"")}>
+              {bots && (
                 <button className="btn practiceLink" disabled={pending || restarting} onClick={() => open("Private test")}>
                   <FlaskConical /> Private Test
                 </button>
-              ) : <>
+              )}
+              {(!bots || onlineTest) && <>
               <button
                 className="btn"
                 disabled={pending}
@@ -1014,7 +1016,7 @@ export default function Page() {
             save={name=>void send({kind:"profile",handle:me.handle,name})}
             passwordInput={<PasswordInput name="password" autoComplete="new-password" required minLength={8} maxLength={72}/>}
             changePassword={changePassword} logout={logout}/>
-        ) : page === "Join party" && !bots ? (
+        ) : page === "Join party" && (!bots || onlineTest) ? (
           <JoinParty code={code} pending={pending} message={msg} onCode={value=>{if(value.length>code.length)feedback(false,buzz);setCode(value);setMsg("");}} join={()=>void send({kind:"join",code})} back={()=>{setMsg("");setPage("");}}/>
         ) : page === "Global leaderboard" ? (
           <Leaderboard players={stats} user={user} category={sort} onCategory={setSort} back={()=>setPage("")} view={h=>viewProfile(h,"Global leaderboard")} refresh={()=>void send({kind:"stats"})} loading={pending}/>
@@ -1022,7 +1024,7 @@ export default function Page() {
           <GameHistory games={past} pending={pending} hasMore={historyMore} back={()=>setPage("")} loadMore={()=>void send({kind:"history",offset:past.length})} refresh={()=>void send({kind:"history"})}/>
         ) : snap ? (
           <Table
-            inviteFriends={()=>open("Friends")}
+            inviteFriends={me.handle==="test"?undefined:()=>open("Friends")}
             snap={snap}
             id={me.id}
             send={send}
