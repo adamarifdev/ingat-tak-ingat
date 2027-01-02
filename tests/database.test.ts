@@ -21,8 +21,8 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
  alter table realtime.messages enable row level security;
  grant usage on schema realtime to authenticated;
  grant select,insert on realtime.messages to authenticated;
- create function realtime.topic() returns text language sql as $select current_setting('test.topic',true)$;
- create function realtime.send(payload jsonb,event text,topic text,private boolean) returns void language sql as $insert into realtime.messages values('broadcast',topic,payload)$;`);
+ create function realtime.topic() returns text language sql as $$select current_setting('test.topic',true)$$;
+ create function realtime.send(payload jsonb,event text,topic text,private boolean) returns void language sql as $$insert into realtime.messages values('broadcast',topic,payload)$$;`);
   await db.exec(readFileSync("supabase/001_game.sql", "utf8"));
   await db.exec(readFileSync("supabase/002_password.sql", "utf8"));
   await db.exec(readFileSync("supabase/003_social.sql", "utf8"));
