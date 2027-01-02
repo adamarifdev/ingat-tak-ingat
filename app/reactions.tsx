@@ -23,7 +23,7 @@ export function ReactionProvider({snap,id,client,online,test,children}:{snap:Sna
  const topic=reactionTopic(room,game);
  useEffect(()=>{
    try{store.setMute(localStorage.getItem("iti-reactions-muted")==="yes");}catch{}
-   const hidden=()=>{if(document.hidden)store.clear();};
+   const hidden=()=>{if(document.hidden||!navigator.onLine)store.clear();};
    window.addEventListener("offline",hidden);
    document.addEventListener("visibilitychange",hidden);
    return()=>{window.removeEventListener("offline",hidden);document.removeEventListener("visibilitychange",hidden);store.dispose();};

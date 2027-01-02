@@ -1,4 +1,6 @@
 import { Results, Points, ReadyControl, winners, useFinale, type Finale } from "./results";
+import {ReactionProvider,ReactionDock,SeatReaction} from "./reactions";
+import type {SupabaseClient} from "@supabase/supabase-js";
 import { Gather } from "./gather";
 import { Avatar } from "./avatar";
 export { Avatar } from "./avatar";
@@ -46,6 +48,8 @@ import {
 import type { Board } from "../lib/engine";
 type Seat = Board["players"][number];
 type Props = {
+  reactionClient?: SupabaseClient;
+  reactionOnline?: boolean;
   onResults?: (game:string)=>void;
   inviteFriends?: () => void;
   tutorial?: boolean;
@@ -92,8 +96,8 @@ export function PileStack({count,children,stock=false}:{count:number;children:Re
    {children}
  </span>;
 }
-export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, featured=false, final, result }: {
-  final?: Finale; result?: Board["outcome"][number];
+export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, featured=false, final, result, reactions=false }: {
+  final?: Finale; result?: Board["outcome"][number]; reactions?:boolean;
   choose?: () => void;
   p: Seat; self: boolean; online: boolean; active: boolean; knocked: boolean;
   x: number; y: number; featured?:boolean;
@@ -119,6 +123,7 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, f
     <div className="seatInfo">
       <span className="seatPortrait" aria-label={status} title={status}>
         <Avatar p={p} localOnly />
+        {reactions&&<SeatReaction id={p.id}/>}
         {final?.inspect && p.ready ? <Check className="seatVote" aria-label="Ready"/> : <i className={online ? "connected" : "disconnected"} />}
       </span>
       <div className="seatDetails">
@@ -240,7 +245,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
       <b>Game {b.game} of {b.settings.games}</b>
       <button type="button" className="ghost" onClick={back} aria-label="Skip dealing">Skip</button>
     </div> : <div className="overviewHeader">
-      <span className="overviewMeta">{focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
+      <span className="overviewMeta reactionHeaderLeft">{!deal&&!select&&!peekLocked&&!tutorial&&!transitioning&&<ReactionDock fallback={!!focused}/>} {focused ? <button className="ghost overviewFocusBack" disabled={transitioning || returning || peekLocked} onClick={()=>setReturning(true)}><ArrowLeft size={16}/> Back to Table</button> : testTools ? <button className="badge testTools" onClick={() => testTools(true)}>Test tools</button> : tutorial ? "Practice" : "Party " + snap.code}</span>
       <b>{peekLocked ? "Private peek" : select && b.held
         ? <span className="powerBadge">
             <span className={red(b.held) ? "red" : ""}>{face(b.held)}</span>
@@ -280,7 +285,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
             </div>}
           </div>
           {players.map((p, i) => <OverviewSeat key={p.id} p={p} self={p.id === id}
-            final={final} result={final?b.outcome.find(q=>q.id===p.id):undefined}
+            reactions={!deal&&!focused&&!select&&!peekLocked&&!transitioning&&(!final||final.inspect)&&!tutorial} final={final} result={final?b.outcome.find(q=>q.id===p.id):undefined}
             online={!!p.bot||snap.live.includes(p.id)} active={!deal && !final && p.id === b.actor} knocked={!deal && !final && p.id === b.knocker} featured={!!publicAction&&(p.id===publicAction.actor||p.id===publicAction.target)}
             choose={final ? final.inspect?()=>setFocusedId(p.id):undefined : deal ? undefined : p.id === id ? (!busy ? back : undefined)
               : select && !busy ? () => setFocusedId(p.id) : undefined}
@@ -377,6 +382,10 @@ export function SwapStage({me,rival,target,own,choose,confirm,change,cancel,lock
 }
 
 export function Table(props: Props) {
+  if(props.tutorial||(!props.reactionClient&&!props.testTools))return <TableBody {...props}/>;
+  return <ReactionProvider snap={props.snap} id={props.id} client={props.reactionClient} online={props.reactionOnline!==false} test={!!props.testTools}><TableBody {...props}/></ReactionProvider>;
+}
+function TableBody(props: Props) {
   const { id, send, pending: serverPending, testTools, turnFeedback, tutorial } = props;
   // The results RPC intentionally omits the wardrobe lookup. Retain only
   // backs from the live game, never its card values, timers or selections.
@@ -583,6 +592,7 @@ export function Table(props: Props) {
   const final:Finale|undefined=ended&&!motion.busy&&!activeSwap ? {
     phase:finale.phase,inspect:finale.inspect,winner:winners(b,id),
     header:reviewing ? <>
+      <ReactionDock fallback/>
       <button onClick={()=>finale.setInspect(false)}>Game results</button>
       {b.game<b.settings.games&&<ReadyControl {...controls}/>}
     </>:<button className="skipFinal" onClick={()=>{camera.settle();finale.skip();}}>Skip</button>
@@ -714,12 +724,12 @@ export function Table(props: Props) {
       </section>
       <div className="matchScene" ref={camera.scene} data-ended={ended||undefined} data-view={reviewing?"table":dealing ? "dealing" : camera.view}>
       <section inert={ended || camera.visible || dealing || showSwap || !!receivedSwap} onClickCapture={e => {
-        if ((e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
+        if (!(e.target as Element).closest(".reactionDock") && (e.target as Element).closest("button:enabled, summary")) {motion.capture();camera.cancelAuto();}
       }} className={"game fanGame " + (remember ? "memorizing" : "") + (mine ? " myTurn" : "") + (held ? " hasHeldControls" : "") + (held && powerName && !using ? " hasPowerControls" : "") + (held && using ? " confirmingPower" : "")}>
         <div className="row between">
-          <b>
+          <div className="reactionHeaderLeft">{!remember&&!using&&!showSwap&&!receivedSwap&&!receivedPeek&&b.phase!=="peek"&&!tutorial&&<ReactionDock fallback/>}<b>
             {testTools && b.knocker ? "Final turns · " + b.finalTurns : `Game ${b.game} / ${b.settings.games}`}
-          </b>
+          </b></div>
           {testTools ? <button className="badge testTools" onClick={() => testTools(false)}>Test tools</button> : <span className="badge">
             {b.knocker ? "Final turns · " + b.finalTurns : tutorial ? "Practice" : "Party " + snap.code}
           </span>}

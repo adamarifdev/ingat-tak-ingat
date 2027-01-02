@@ -1016,6 +1016,8 @@ export default function Page() {
           <GameHistory games={past} pending={pending} hasMore={historyMore} back={()=>setPage("")} loadMore={()=>void send({kind:"history",offset:past.length})} refresh={()=>void send({kind:"history"})}/>
         ) : snap ? (
           <Table
+            reactionClient={db??undefined}
+            reactionOnline={connection==="online"}
             onResults={setShownResults}
             inviteFriends={me.handle==="test"?undefined:()=>open("Friends")}
             snap={snap}

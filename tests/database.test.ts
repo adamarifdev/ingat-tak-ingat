@@ -15,7 +15,14 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
  create table auth.identities(user_id uuid,identity_data jsonb,provider text);
  create function auth.uid() returns uuid language sql as $$select current_setting('test.id')::uuid$$;
  create function auth.jwt() returns jsonb language sql as $$select current_setting('test.jwt')::jsonb$$;
- create publication supabase_realtime;`);
+ create publication supabase_realtime;
+ create schema realtime;
+ create table realtime.messages(extension text, topic text, payload jsonb);
+ alter table realtime.messages enable row level security;
+ grant usage on schema realtime to authenticated;
+ grant select,insert on realtime.messages to authenticated;
+ create function realtime.topic() returns text language sql as $select current_setting('test.topic',true)$;
+ create function realtime.send(payload jsonb,event text,topic text,private boolean) returns void language sql as $insert into realtime.messages values('broadcast',topic,payload)$;`);
   await db.exec(readFileSync("supabase/001_game.sql", "utf8"));
   await db.exec(readFileSync("supabase/002_password.sql", "utf8"));
   await db.exec(readFileSync("supabase/003_social.sql", "utf8"));
@@ -31,7 +38,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   for(const id of [a,b,c,tester]) await db.exec(`insert into auth.users values('${id}','{"provider":"email","iti_handle":"${id === a ? "amy" : id === b ? "bob" : id === c ? "carl" : "test"}"}') on conflict do nothing;
  insert into auth.sessions values('${id}','${id}') on conflict do nothing;
 `);
-  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer","022_fix_unranked_profile_alias","023_unranked_bot_parties"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
+  for(const file of ["008_account_security","009_game_access","010_private_tester","011_party_cleanup","013_recovery","014_friend_request_limits","015_tutorial","016_avatars","018_private_test2","019_test_collection","020_swap_mythic_unlocks","021_unranked_test_multiplayer","022_fix_unranked_profile_alias","023_unranked_bot_parties","024_in_game_reactions"])await db.exec(readFileSync("supabase/"+file+".sql","utf8"));
   async function as(id: string, method = "password") {
     await db.exec(`reset role; set test.id='${id}';set test.jwt='{"session_id":"${id}","amr":[{"method":"${method}"}]}';set role authenticated;`);
   }
@@ -491,5 +498,30 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   assert.deepEqual((await db.query("select * from iti.ledger order by game,player")).rows,beforeTest);
   assert.equal((await db.query("select * from iti.profiles where id=$1",[bot.id])).rows.length,0);
   assert.equal((await db.query("select * from iti.seats where player=$1",[bot.id])).rows.length,0);
+  // Verify the database transport against the isolated Realtime stub. The
+  // final bot-assisted game above is still seated and in an eligible phase.
+  await as(b);
+  const reaction=async(room:string,game:string,kind:string,id=randomUUID(),key=cap)=>
+    (await db.query<{data:any}>("select public.iti_react($1,$2,$3,$4,$5) data",[key,room,game,kind,id])).rows[0].data;
+  const event=randomUUID(),topic="iti-react:"+party.room+":"+botRoom.gameId;
+  await db.exec("set test.topic='"+topic+"'");
+  const beforeRevision=(await tableRpc("read")).version;
+  await assert.rejects(reaction(party.room,botRoom.gameId,"text"),/invalid reaction/);
+  await assert.rejects(reaction(party.room,botRoom.gameId,"l",event,"wrong"),/access denied/);
+  await assert.rejects(reaction(party.room,randomUUID(),"l"),/access denied/);
+  assert.deepEqual(await reaction(party.room,botRoom.gameId,"l",event),{ok:true});
+  assert.deepEqual(await reaction(party.room,botRoom.gameId,"n"),{ok:false});
+  assert.equal((await tableRpc("read")).version,beforeRevision);
+  const delivered=(await db.query<{payload:any}>("select payload from realtime.messages")).rows;
+  assert.equal(delivered.length,1);assert.equal(delivered[0].payload.u,b);
+  assert.equal(delivered[0].payload.i,event);assert.equal(delivered[0].payload.g,botRoom.gameId);
+  assert.equal(delivered[0].payload.k,"l");
+  await assert.rejects(db.exec("insert into realtime.messages values('broadcast','"+topic+"','{}')"),/row-level security/);
+  await as(c);await db.exec("set test.topic='"+topic+"'");
+  assert.equal((await db.query("select payload from realtime.messages")).rows.length,0);
+  await assert.rejects(reaction(party.room,botRoom.gameId,"l"),/access denied/);
+  await db.exec("reset role;update iti.reaction_gate set sent_at=clock_timestamp()-interval '3 seconds'");
+  await as(b);assert.deepEqual(await reaction(party.room,botRoom.gameId,"l",event),{ok:false});
+  assert.deepEqual(await reaction(party.room,botRoom.gameId,"a"),{ok:true});
   await db.close();
 });

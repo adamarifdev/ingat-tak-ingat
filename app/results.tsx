@@ -16,6 +16,7 @@ import {
   type GameSound,
 } from "../lib/game-feedback";
 import { Avatar } from "./avatar";
+import {ReactionDock} from "./reactions";
 
 type Phase = "waiting" | "flip" | "score" | "win" | "review";
 export type Finale = {
@@ -245,6 +246,7 @@ export function Results({ b, id, send, pending, test, inspect }: ResultProps) {
           ) : (
             <b>Game results</b>
           )}
+          <ReactionDock fallback/>
           {pages > 1 && (
             <div className="rankPages">
               <button

@@ -29,3 +29,5 @@
 @keyframes itiReaction{0%{opacity:0;transform:translateY(3px) scale(.78)} 10%{opacity:1;transform:translateY(0) scale(1)} 82%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-5px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){.seatReaction,.reactionChip{animation-name:itiReactionQuiet;}.reactionTray button{transition:none;}}
 @keyframes itiReactionQuiet{0%,90%{opacity:1}100%{opacity:0}}
+
+@media (orientation:landscape){.roundRanks .rankTabs{overflow:visible;}.roundRanks .rankTabs .reactionDock{flex:0 0 auto;}.roundRanks .rankTabs .reactionDock .reactionTray{left:auto;right:0;}.finalBar .reactionDock .reactionFallback{left:auto;right:0;}}
