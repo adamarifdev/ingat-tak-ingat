@@ -168,7 +168,10 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
    const reducedPeek=sharedPresentation&&reduced?pending.find(e=>isReceivedEight(e,id)):undefined;
    if(!enabled||!root||(!["draw","held","peek"].includes(b.phase)&&!finalPublic)||document.hidden||(reduced&&!reducedPeek)){
      if(active.current.length&&b.phase==="results"&&!freshGame&&!document.hidden)return;
-     if(!freshGame && enabled && !document.hidden && pending.at(-1)?.kind==="discard")soundRef.current?.("discard");
+     if(!freshGame && enabled && !document.hidden){
+       const kind=pending.at(-1)?.kind;
+       if(kind==="discard"||kind==="replace")soundRef.current?.(kind);
+     }
      events.forEach(e=>{if(e.id)seen.current.add(e.id);});
      stop();setBusy(false);setPublicAction(undefined);setReceivedSwap(undefined);setReceivedPeek(undefined);previous.current=new Map();previousBoard.current=b;if(queuedPublic)setCycle(n=>n+1);return;
    }
@@ -248,7 +251,7 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      animateDepth("pile",prior.pileCount??(prior.top?1:0),b.pileCount??(b.top?1:0),
        arrivals.length?arrivals.map(arrival):moves.filter(m=>m.from==="pile").map(m=>m.delay));
    }
-   let discardFlight=false;
+   let discardFlight=false, replacementFlight=false;
    for(const move of moves){
      const from=lookup(move.from,true),to=lookup(move.to,false);
      if(!from||!to)continue;
@@ -264,11 +267,19 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        discardFlight=true;
        void flight.finished.then(()=>{if(!document.hidden)soundRef.current?.("discard");},()=>{});
      }
+     if(e.kind==="replace" && move.from==="held" && move.to.startsWith("slot:") && !replacementFlight){
+       replacementFlight=true;
+       // Start the sliding recording as the incoming card starts moving.
+       // A delayed flight can be cancelled by a resize or camera change.
+       const timer=window.setTimeout(()=>{if(!document.hidden && flight.playState!=="idle")soundRef.current?.("replace");},move.delay);
+       void flight.finished.then(()=>window.clearTimeout(timer),()=>window.clearTimeout(timer));
+     }
      // Only count a real private replacement flight. Its face stays visible
      // for 1.5s after landing, then the flip consumes part of the 2s beat.
      if(privateReplacement&&move.from==="held"&&move.reveal==="?"&&move.revealDelay)elapsedAfterLanding=move.revealDelay+(move.flipMs||150);
    }
    if(e.kind==="discard"&&!discardFlight&&!document.hidden)soundRef.current?.("discard");
+   if(e.kind==="replace"&&!replacementFlight&&!document.hidden)soundRef.current?.("replace");
    // If a temporary slot disappears or penalties expand a seat, glide
    // surviving cards to their new rectangles instead of snapping the layout.
    if(view==="table"&&!changedMode){

@@ -39,4 +39,9 @@ https://freesound.org/people/SilverDubloons/sounds/817539/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 MP3 conversion from mintscrew-bar/project_pubg, credited in audio-review/freesound-cc0/SOURCES.md; playback gain adjusted.
 
+Playing Card Slide Right by el_boss
+https://freesound.org/people/el_boss/sounds/571581/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Unmodified Freesound HQ MP3 preview credited in itsent-lab/hwatu, apps/web/public/audio/card-slide.mp3; playback gain adjusted.
+
 No endorsement by the creators is implied.

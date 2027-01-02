@@ -12,5 +12,6 @@ All approved audio originates from Freesound. No synthesized audio is bundled.
 | Card selection | [PickupCard04](https://freesound.org/people/SilverDubloons/sounds/817550/) | SilverDubloons | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 13356-byte original WAV copy from mnoNoor/My-First-Game-Jam, filename identifies Freesound ID 817550; gain only |
 | Card deselection | [PickupCard05](https://freesound.org/people/SilverDubloons/sounds/817551/) | SilverDubloons | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 17452-byte WAV copy from 1T4N/Play_Time, filename identifies Freesound ID 817551; gain only |
 | Card discard | [DropCard00](https://freesound.org/people/SilverDubloons/sounds/817539/) | SilverDubloons | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2241-byte MP3 conversion from mintscrew-bar/project_pubg, credited in SOURCES.md |
+| Card replacement | [Playing Card Slide Right](https://freesound.org/people/el_boss/sounds/571581/) | el_boss | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 9602-byte Freesound HQ MP3 preview from [Hwatu](https://github.com/itsent-lab/hwatu), credited in ATTRIBUTION.txt |
 
 The reshuffle clip plays once during repeat-game animation, not the first game. The clips are bundled and decoded on device; no audio network requests occur during gameplay.

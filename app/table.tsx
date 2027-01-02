@@ -473,7 +473,7 @@ export function Table(props: Props) {
     }
     const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
     if(kind==="match"||kind==="miss")deferredMatchSound.current=kind;
-    else if(kind && kind!=="discard") soundRef.current?.(kind);
+    else if(kind && kind!=="discard" && kind!=="replace") soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");
