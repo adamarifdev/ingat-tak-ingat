@@ -1,5 +1,5 @@
 "use client";
-import { lazy, Suspense, useEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, useRef, type ReactNode, type ComponentProps } from "react";
 import { Verification } from "./verification";
 import { RecoveryForm } from "./recovery-form";
 import { createClient, type Session } from "@supabase/supabase-js";
@@ -196,11 +196,12 @@ export default function Page() {
     setCosmetics(safe);
     if(user)try{localStorage.setItem("iti.cosmetics."+user,JSON.stringify({selected:safe,progress:stats}));}catch{}
   }
-  useEffect(()=>{
-    document.documentElement.dataset.back=cosmetics.back;
-    document.documentElement.dataset.theme=cosmetics.theme;
-    const color=getComputedStyle(document.documentElement).getPropertyValue("--felt-mid").trim();
-    if(color)document.querySelector('meta[name="theme-color"]')?.setAttribute("content",color);
+  useLayoutEffect(()=>{
+    const root=document.documentElement;
+    root.dataset.back=cosmetics.back;
+    root.dataset.theme=cosmetics.theme;
+    const color=getComputedStyle(root).getPropertyValue("--felt-mid").trim();
+    if(color)document.querySelectorAll('meta[name="theme-color"]').forEach(meta=>meta.setAttribute("content",color));
   },[cosmetics.back,cosmetics.theme]);
   useEffect(() => {
     if (!sound) return;

@@ -253,9 +253,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
     </div>}
     <div className="overviewBoard">
       <div className="seatRing" style={{ "--seat-height": `min(${height}cqh, ${width / 1.82}cqw)` } as CSSProperties}>
-        <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused} style={focused ? {
-          transformOrigin: `${50 + seats[index].x / 16}% ${50 + seats[index].y / 10}%`,
-        } : undefined}>
+        <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused}>
           <div className="overviewSurface">
             {deal ? <DealIntro gathered={deal.gathered} count={players.length} firstSeat={players.indexOf(b.players[0])}
               stock={b.stock} game={b.game} soundEffect={deal.soundEffect} done={back} shuffleCard={<Card c="?"/>}>

@@ -1415,8 +1415,12 @@ main > header { margin: 0 auto; }
   .overviewSlot.vacant { background: #052820; box-shadow: none; outline: 1px dashed #aad5bd88; outline-offset: -1px; }
 
   /* Only a private power draw supplies buttons on the otherwise read-only table. */
-  .tableSeats { position: absolute; inset: 0; transition: opacity .3s, transform .34s ease; }
-  .tableSeats.zoomed { opacity: .1; transform: scale(1.6); }
+  .tableSeats { position: absolute; inset: 0; }
+  /* Keep the original oval rail in frame. Only the selected hand zooms.
+     Dim the actual table elements instead of compositing a scaled rectangle. */
+  .tableSeats > .overviewSurface, .tableSeats > .overviewSeat { transition: opacity .3s ease; }
+  .tableSeats.zoomed > .overviewSurface { opacity: .62; }
+  .tableSeats.zoomed > .overviewSeat { opacity: .32; }
   .overviewSeat .chooseSeat {
     position: absolute; inset: 0; border-radius: .14em; background: transparent;
     box-shadow: inset 0 0 0 .016em #92efd5; font-size: inherit;
@@ -1425,7 +1429,7 @@ main > header { margin: 0 auto; }
     transform: none; box-shadow: inset 0 0 0 .023em var(--gold), 0 0 .15em #ffcb5677;
   }
   .handZoom {
-    position: absolute; inset: 5%; font-size: 90cqh; z-index: 2;
+    position: absolute; inset: 8% 9%; font-size: min(84cqh, 54cqw); z-index: 2;
     animation: enterSeat .34s cubic-bezier(.22,.64,.22,1) both;
   }
   .handZoom.zoomBack { animation: leaveSeat .28s ease-in both; }
@@ -1550,7 +1554,7 @@ main > header { margin: 0 auto; }
 [data-theme="ocean"] {--felt-light:#347fa4;--felt-mid:#164f75;--felt-dark:#0a304e;}
 [data-theme="plum"] {--felt-light:#9b527c;--felt-mid:#663354;--felt-dark:#351c36;}
 [data-theme="noir"] {--felt-light:#5d626d;--felt-mid:#303640;--felt-dark:#181c25;}
-:root:not([data-theme="emerald"])[data-theme] .decor {background:radial-gradient(ellipse at 50% 37%,var(--felt-light),var(--felt-mid) 48%,var(--felt-dark) 92%);}
+/* All themes use the shared safe-area-aware felt background below. */
 .overviewSurface::before {background:repeating-linear-gradient(48deg,#002c1f0a 0 1px,transparent 1px 3px),repeating-linear-gradient(-48deg,#fffbe408 0 1px,transparent 1px 3px),radial-gradient(circle at 45% 35%,var(--felt-light,#259b68),var(--felt-mid,#0d704d) 52%,var(--felt-dark,#024331) 84%);}
 .cosmeticGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
 .cosmeticGrid button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 5px;background:#063b30;border:1px solid var(--line);border-radius:12px;min-width:0;}
@@ -2308,3 +2312,76 @@ header .brand img {flex:none;}
 .menu .actions.testMultiplayerActions .practiceLink {grid-column:1/-1;width:100%;min-width:0;}
 .menu .actions.testMultiplayerActions .btn {min-width:0;font-size:clamp(12px,3.7vw,16px);padding:9px 7px;}
 .unrankedResult {text-align:center;color:var(--gold);font-size:.85em;margin:0 0 6px;}
+
+/* Equipped table theme also controls UI surfaces. The Original retains its
+   established hand-tuned green palette; card artwork and theme previews do not
+   inherit these surface overrides. */
+:root[data-theme]:not([data-theme="emerald"]) {
+  --ui-surface: color-mix(in srgb, var(--felt-dark) 78%, var(--felt-mid));
+  --ui-raised: color-mix(in srgb, var(--felt-mid) 72%, var(--felt-light));
+  --ui-hover: color-mix(in srgb, var(--felt-mid) 48%, var(--felt-light));
+  --ui-input: color-mix(in srgb, var(--felt-dark) 88%, black);
+  --ui-border: color-mix(in srgb, var(--rim-edge, var(--gold)) 34%, transparent);
+  --ui-muted: color-mix(in srgb, var(--cream) 75%, var(--felt-light));
+  --mint: var(--ui-muted);
+}
+:root[data-theme]:not([data-theme="emerald"]) :is(
+  .panel, .round, .testDialog, .setStandings, .achievementDetailDialog,
+  .collectionDialog, .installHelp, .overviewActionNotice, .cameraSwitch,
+  .overviewHeader .overviewFocusBack, .overviewHeader .overviewBack,
+  .tableViewToggle, .testTools, .gameUpdate.updateDeferred,
+  .fanGame .rivalOverlay
+) {
+  background: var(--ui-surface, var(--felt-dark));
+  border-color: var(--ui-border, var(--line));
+}
+:root[data-theme]:not([data-theme="emerald"]) .menu .links.featuredMenu button {
+  background: var(--ui-surface, var(--felt-dark));
+  border-color: var(--ui-border, var(--line));
+}
+:root[data-theme]:not([data-theme="emerald"]) .menu .links.featuredMenu .featureTile {
+  background: var(--ui-raised, var(--felt-mid));
+  border-color: var(--ui-border, var(--line));
+}
+:root[data-theme]:not([data-theme="emerald"]) .menu .links.featuredMenu button:not(:disabled):is(:hover,:active) {
+  background: var(--ui-hover, var(--felt-mid));
+}
+:root[data-theme]:not([data-theme="emerald"]) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.myProfile input[name="handle"],.menuSubpage .friendUsername,.testSizes button,.testDialog button) {
+  background: var(--ui-input, var(--felt-dark));
+}
+:root[data-theme]:not([data-theme="emerald"]) .testSizes button[aria-pressed="true"],
+:root[data-theme]:not([data-theme="emerald"]) .testSizes button.selected {
+  background:var(--gold);color:#182b23;
+}
+:root[data-theme]:not([data-theme="emerald"]) :is(.collection:not(.menuDetail),.collectionHeading,.collectionTools button[aria-pressed="true"],.itemState:not(:empty)) {
+  background-color: var(--ui-surface, var(--felt-dark));
+}
+@media (orientation: portrait) {
+  /* Specificity matches the themed root; both the painted edge and native
+     theme-color use the same solid value before texture gradually appears. */
+  :root[data-theme]:not([data-theme="emerald"]) .decor {
+    background:
+      linear-gradient(to bottom,var(--felt-mid) 0,var(--felt-mid) max(12px,env(safe-area-inset-top)),transparent calc(max(12px,env(safe-area-inset-top)) + 120px)),
+      radial-gradient(ellipse at 50% 42%,var(--felt-light) 0%,var(--felt-mid) 59%,var(--felt-dark) 100%);
+  }
+  :root[data-theme]:not([data-theme="emerald"]) .statusEdge {
+    background:var(--felt-mid);
+  }
+}
+@media (orientation: landscape) {
+  :root[data-theme]:not([data-theme="emerald"]) .powerHand {
+    background: var(--ui-surface, var(--felt-dark));
+    border-color: var(--ui-border, var(--line));
+    box-shadow:0 .04em .08em #0004;
+  }
+  :root[data-theme]:not([data-theme="emerald"]) .swapStage {
+    background:radial-gradient(ellipse at center,var(--felt-light),var(--felt-mid) 55%,var(--felt-dark));
+  }
+  :root[data-theme]:not([data-theme="emerald"]) .game.fanGame :is(.drawArea,.piles) .card.empty {
+    background:color-mix(in srgb,var(--felt-dark) 45%,transparent);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .tableSeats > .overviewSurface, .tableSeats > .overviewSeat {transition:none;}
+  .handZoom,.handZoom.zoomBack {animation:none;}
+}
