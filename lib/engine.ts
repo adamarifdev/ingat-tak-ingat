@@ -3,6 +3,7 @@ import { emptyFeats, trackKing, trackMatch } from "./achievements";
 import { randomInt, randomUUID } from "#game-random";
 import {
   defaults,
+  botDifficulties,
   face,
   power,
   rank,
@@ -113,6 +114,8 @@ export type Room = {
   resultVersion?: number;
   readyRevision?: Record<string, number>;
   clientBuilds?: Record<string, string>;
+  botMemory?: Record<string,Record<string,Record<number,Card>>>;
+  botTask?: {key:string;at:number};
 };
 export function lobby(me: Profile): Room {
   return {
@@ -169,6 +172,8 @@ function start(r: Room) {
   r.stock = shuffle(cards);
   r.game++;
   r.gameId = randomUUID();
+  delete r.botMemory;
+  delete r.botTask;
   r.pile = [];
   delete r.readyRevision;
   delete r.resultVersion;
@@ -391,14 +396,31 @@ export function act(r: Room, id: string, a: Play, t: number, revision = 0) {
     }
     check(host, "Only the host can do that.");
     if (k === "transfer") {
-      r.host = member(r, a.other).id;
+      const target=member(r,a.other);
+      check(!target.bot,"A bot cannot host a party.");
+      r.host = target.id;
+      return;
+    }
+    if(k==="addBot"||k==="editBot"){
+      check(a.difficulty&&botDifficulties.includes(a.difficulty),"Choose a bot difficulty.");
+      const names=["Amir","Sofia","Faris","Mia","Aiman","Hana","Riz","Nina","Alya","Danish","Zara","Adam"];
+      const name=a.name?.trim() || (k==="editBot"?member(r,a.other).name:names.find(n=>!r.players.some(q=>q.name===n)) || "Bot");
+      check(typeof name==="string"&&name.length>=1&&name.length<=20&&!/[\p{Cc}\p{Cf}]/u.test(name),"Choose a valid bot name.");
+      if(k==="addBot"){
+        const botId=randomUUID();
+        join(r,{id:botId,handle:"bot_"+botId.slice(0,8),name,avatar:"",ready:true,bot:a.difficulty});
+      }else{
+        const target=member(r,a.other);check(target.bot,"Only bots can be edited.");
+        target.bot=a.difficulty;target.name=name;target.ready=true;
+      }
+      for(const q of r.players)q.ready=!!q.bot;
       return;
     }
     if (k === "settings") {
       const s = settings(a.settings);
       check(s.max >= r.players.length);
       r.settings = s;
-      for (const q of r.players) q.ready = false;
+      for (const q of r.players) q.ready = !!q.bot;
       return;
     }
     check(
@@ -433,7 +455,8 @@ export function act(r: Room, id: string, a: Play, t: number, revision = 0) {
         name: q.name,
         avatar: q.avatar,
         handle: q.handle,
-        ready: false,
+        ready: !!q.bot,
+        ...(q.bot?{bot:q.bot}:{}),
       }),
     );
     Object.assign(r, fresh);
@@ -578,6 +601,7 @@ export function view(r: Room, id: string, t: number, backs?: Record<string,strin
       handle: p.handle,
       name: p.name,
       avatar: p.avatar,
+      ...(p.bot?{bot:p.bot}:{}),
       // Local practice has no wardrobe snapshot. Only the tester inherits
       // their own device's equipped back. Other missing seats use Classic.
       back: !backs && p.id === id ? undefined
@@ -607,6 +631,7 @@ export function view(r: Room, id: string, t: number, backs?: Record<string,strin
       }),
     })),
     host: r.host,
+    ...(r.botTask?{botAt:r.botTask.at}:{}),
     stock: r.stock.length,
     pileCount: r.pile.length,
     top: r.pile.at(-1) ?? null,

@@ -44,12 +44,15 @@ export const defaults: Settings = {
     "Bring everyone water before the next set",
   ],
 };
+export const botDifficulties = ["Easy","Medium","Hard","Expert"] as const;
+export type BotDifficulty = typeof botDifficulties[number];
 export type Profile = {
   id: string;
   name: string;
   handle: string;
   avatar: string;
   ready: boolean;
+  bot?: BotDifficulty;
 };
 export type Play = {
   gameId?: string;
@@ -60,4 +63,6 @@ export type Play = {
   slot?: number;
   source?: string;
   settings?: Settings;
+  difficulty?: BotDifficulty;
+  name?: string;
 };

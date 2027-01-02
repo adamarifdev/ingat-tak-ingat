@@ -5,7 +5,7 @@ import type { Board } from "./engine";
 // card slots, held card, previews, timers and every other game field are fresh.
 export const BOARD_WIRE="1";
 type Player=Board["players"][number];
-type SeatMeta=Pick<Player,"id"|"handle"|"name"|"avatar"|"back">;
+type SeatMeta=Pick<Player,"id"|"handle"|"name"|"avatar"|"back"|"bot">;
 type SeatState=Omit<Player,keyof SeatMeta>;
 type Meta={settings:Board["settings"];players:SeatMeta[]};
 export type CompactBoard=Omit<Board,"players"|"settings"|"log"|"events"> & {
@@ -14,7 +14,7 @@ export type CompactBoard=Omit<Board,"players"|"settings"|"log"|"events"> & {
 };
 export type WireBase={room:string;board:Board;wireTag?:string};
 export function boardMeta(b:Board):Meta {
-  return {settings:b.settings,players:b.players.map(({id,handle,name,avatar,back})=>({id,handle,name,avatar,back}))};
+  return {settings:b.settings,players:b.players.map(({id,handle,name,avatar,back,bot})=>({id,handle,name,avatar,back,...(bot?{bot}:{})}))};
 }
 export function wireHeaders(base?:WireBase):Record<string,string>{
   const headers:Record<string,string>={"X-Game-Wire":BOARD_WIRE};
@@ -29,7 +29,7 @@ export function packBoard(b:Board,tag:string,baseTag?:string|null,cursor?:string
   const meta=boardMeta(b);
   const [gameId,eventId]=cursor?.split(":")||[];
   const index=gameId===b.gameId&&eventId?events.findIndex(e=>e.id===eventId):-1;
-  const seats=players.map(({id,handle,name,avatar,back,...state})=>state);
+  const seats=players.map(({id,handle,name,avatar,back,bot,...state})=>state);
   return {...rest,tag,...(tag===baseTag?{}:{meta}),seats,
     ...(index>=0?{after:eventId,events:events.slice(index+1)}:{events})};
 }

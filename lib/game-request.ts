@@ -18,6 +18,8 @@ const fields: Record<string, string[]> = {
   close: [],
   next: [],
   roundReady: ["ready"],
+  addBot: ["difficulty","name"],
+  editBot: ["other","difficulty","name"],
   remove: ["other"],
   transfer: ["other"],
   settings: ["settings"],
@@ -94,6 +96,7 @@ export function validateAction(a: Record<string, any>) {
     )
       throw new InvalidRequest();
   }
+  if(["addBot","editBot"].includes(a.kind)&&(!["Easy","Medium","Hard","Expert"].includes(a.difficulty)||(a.kind==="editBot"&&!a.other)||("name" in a&&(typeof a.name!=="string"||a.name.length>20||/[\p{Cc}\p{Cf}]/u.test(a.name)))))throw new InvalidRequest();
   if (a.kind === "roundReady" && (!a.room || !a.gameId || !a.version || typeof a.ready !== "boolean"))
     throw new InvalidRequest();
   if (a.kind === "tutorial" && !["completed","skipped"].includes(a.status)) throw new InvalidRequest();
