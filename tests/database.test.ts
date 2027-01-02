@@ -529,12 +529,12 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await db.exec("reset role;update iti.activity set seen=clock_timestamp()-interval '10 seconds' where player='"+b+"'");
   await as(b);await rpc("activity",{activityToken:token});
   await db.exec("reset role");
-  let a=(await db.query<{session_ms:number;play_ms:number}>("select session_ms,play_ms from iti.activity where player=$1",[b])).rows[0];
-  assert.ok(Number(a.session_ms)>=10000);assert.equal(Number(a.play_ms),0); // results do not count
+  let activityRow=(await db.query<{session_ms:number;play_ms:number}>("select session_ms,play_ms from iti.activity where player=$1",[b])).rows[0];
+  assert.ok(Number(activityRow.session_ms)>=10000);assert.equal(Number(activityRow.play_ms),0); // results do not count
   await db.exec("update iti.activity set seen=clock_timestamp()-interval '2 hours' where player='"+b+"'");
   await as(b);await rpc("activity",{activityToken:token});
   await db.exec("reset role");
-  a=(await db.query<{session_ms:number;play_ms:number}>("select session_ms,play_ms from iti.activity where player=$1",[b])).rows[0];
-  assert.equal(Number(a.session_ms),0);assert.equal(Number(a.play_ms),0);
+  activityRow=(await db.query<{session_ms:number;play_ms:number}>("select session_ms,play_ms from iti.activity where player=$1",[b])).rows[0];
+  assert.equal(Number(activityRow.session_ms),0);assert.equal(Number(activityRow.play_ms),0);
   await db.close();
 });
