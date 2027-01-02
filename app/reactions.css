@@ -1,0 +1,31 @@
+.reactionDock{display:none}
+@media (orientation:landscape){
+ .reactionDock{position:relative;display:inline-flex;align-items:center;flex:none;z-index:12;font-size:14px;line-height:1;isolation:isolate;}
+ .reactionToggle,.reactionTray button{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--gold,#ddc48c)!important;flex:none;}
+ .reactionToggle{min-width:32px;min-height:32px;width:32px;height:32px;border-radius:8px;}
+ .reactionToggle svg{width:22px;height:22px;stroke-width:1.8;}
+ .reactionToggle[aria-expanded=true]{background:#ffffff13!important;}
+ .reactionTray{position:absolute;top:calc(100% + 4px);left:0;display:flex;align-items:center;padding:3px 4px;border:1px solid #ddc48c55;border-radius:9px;background:var(--ui-surface,var(--felt-dark,#16392e));box-shadow:0 3px 8px #0004;z-index:2;white-space:nowrap;}
+ .reactionTray button{font-size:23px;border-radius:5px;transition:transform .12s;}
+ .reactionTray button:active{transform:scale(.91);}
+ .reactionTray button:disabled{opacity:.42;cursor:default;}
+ .reactionTray .reactionMute{border-left:1px solid #ffffff22!important;margin-left:2px;border-radius:0;min-width:36px;}
+ .reactionTray svg{width:19px;height:19px;}
+ .reactionTray button:focus-visible,.reactionToggle:focus-visible{outline:2px solid var(--gold);}
+ .seatReaction,.reactionChip{pointer-events:none;animation:itiReaction 2s cubic-bezier(.22,.68,.25,1) both;animation-delay:calc(-1 * var(--reaction-age,0ms));}
+ .seatReaction{position:absolute;left:50%;bottom:95%;translate:-50% 0;display:grid;place-items:center;z-index:7;font-size:clamp(17px,5.8cqh,28px);line-height:1;width:1.38em;height:1.32em;border-radius:.33em;background:#f4e9d2;color:#20231c;box-shadow:0 2px 4px #0005;text-shadow:none;}
+ .seatReaction:after{content:"";position:absolute;bottom:-.16em;left:calc(50% - .09em);border-left:.11em solid transparent;border-right:.11em solid transparent;border-top:.18em solid #f4e9d2;}
+ /* Top seats place the bubble beside the avatar rather than outside the rail. */
+ .overviewSeat:not([data-south]) .seatReaction{left:-.12em;bottom:50%;translate:-85% 50%;}
+ .reactionFallback{position:absolute;top:calc(100% + 4px);left:0;display:grid;grid-template-columns:repeat(2,max-content);gap:4px;max-width:min(39cqw,220px);pointer-events:none;z-index:1;}
+ .reactionChip{display:flex;align-items:center;gap:4px;max-width:102px;padding:3px 6px;background:var(--ui-surface,var(--felt-dark,#16392e));border-radius:6px;color:var(--cream,#f5efdf);font-size:12px;line-height:1.1;box-shadow:0 1px 3px #0003;}
+ .reactionChip .avatar{width:17px;height:17px;flex:none;font-size:10px;}
+ .reactionChip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+ .reactionChip span[role=img]{font-size:18px;flex:none;}
+ .reactionHeaderLeft{display:flex;align-items:center;gap:5px;min-width:0;}
+ .rankTabs .reactionDock{margin-left:3px;}
+ .finalBar .reactionDock .reactionTray{left:auto;right:0;}
+}
+@keyframes itiReaction{0%{opacity:0;transform:translateY(3px) scale(.78)} 10%{opacity:1;transform:translateY(0) scale(1)} 82%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-5px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.seatReaction,.reactionChip{animation-name:itiReactionQuiet;}.reactionTray button{transition:none;}}
+@keyframes itiReactionQuiet{0%,90%{opacity:1}100%{opacity:0}}
