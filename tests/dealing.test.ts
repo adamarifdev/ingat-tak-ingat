@@ -8,6 +8,7 @@ import {
   dealPlayback,
   dealFrames,
   dealDepthFrames,
+  roundIntroPlan, RESHUFFLE_MS, SHUFFLE_PACKETS, shufflePacketFrames,
 } from "../lib/dealing";
 import { act, join, lobby, view } from "../lib/engine";
 import { newPractice } from "../lib/practice";
@@ -162,4 +163,17 @@ test("online and private memory starts show only cosmetic backs on the real tabl
     for (const p of board.players) p.cards.fill("KH");
     assert.equal(render(), html);
   }
+});
+
+test("repeat games gather and shuffle before every deal, then retain the full one-second hold",()=>{
+ for(let count=2;count<=13;count++){
+  const first=roundIntroPlan(count,0,1);assert.deepEqual(first.flights,dealPlan(count,0,1).flights);assert.equal(first.shuffle,0);
+  const repeat=roundIntroPlan(count,0,2),base=dealPlan(count,0,2);
+  assert.equal(repeat.shuffle,RESHUFFLE_MS);assert.equal(repeat.flights.length,count*4);assert.equal(repeat.flights[0].delay,base.flights[0].delay+RESHUFFLE_MS);
+  assert.equal(repeat.end-repeat.flights.at(-1)!.delay-repeat.duration,1000);
+  const resume=dealPlayback(repeat,RESHUFFLE_MS/2);assert.equal(resume.flights.length,count*4);assert.ok(resume.flights[0].delay>0);
+  assert.equal(dealPlayback(repeat,repeat.end-500).cameraDelay,500);
+  assert.equal(dealDepthFrames(repeat,1).at(-1)!.transform,"scaleY(0)");
+ }
+ for(let i=0;i<SHUFFLE_PACKETS;i++){const f=shufflePacketFrames(i,40);assert.equal(f[0].opacity,1);assert.equal(f.at(-1)!.opacity,0);assert.equal(f.at(-1)!.transform,"translate3d(0px,0px,0) rotate(0deg)");}
 });

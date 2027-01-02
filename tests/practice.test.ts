@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomInt as secureInt } from "node:crypto";
 import { randomInt } from "#game-random";
 import { withPracticeAccess } from "../lib/practice-access";
-import { advancePractice, newPractice, nextDelay, usePracticeTool, canForceRivalPower, type Tester } from "../lib/practice";
+import { advancePractice, newPractice, nextPractice, nextDelay, usePracticeTool, canFinishPractice, canForceRivalPower, type Tester } from "../lib/practice";
 import { act, view } from "../lib/engine";
 
 const me = { id: "local", name: "Player", handle: "test", ready: true, avatar: "" };
@@ -125,4 +125,28 @@ test("forced rival tools cannot interrupt a held card, memorization, final turns
  assert.equal(canForceRivalPower(memory,memory.players[1].id,"J"),false);
  const final=newPractice(tester,options,100);final.knocker=final.host;
  assert.equal(canForceRivalPower(final,final.players[1].id,"J"),false);
+});
+
+test("private sets advance with the same roster, cumulative score and fresh hidden hands",()=>{
+ const r=newPractice(tester,{...options,memory:true,games:3},100);
+ assert.equal(r.settings.games,3);const set=r.setId;const ids=r.players.map(p=>p.id);
+ for(let game=1;game<=3;game++){
+   assert.equal(r.game,game);assert.equal(r.phase,"memory");assert.equal(r.players[0].memory.length,0);assert.equal(r.players.slice(1).every(p=>p.memory.length===2),true);
+   const old=r.gameId;const totals=r.players.map(p=>p.total);
+   act(r,r.host,{kind:"remember",slots:[0,1]},200);advancePractice(r,7200);
+   assert.ok(canFinishPractice(r));usePracticeTool(r,{kind:"finishGame"},7300);
+   assert.equal(r.phase,"results");assert.equal(r.stock.length,0);assert.equal(r.outcome.length,5);
+   const board=view(r,r.host,7301);assert.ok(board.players.every(p=>p.cards.every(c=>c!=="?")));
+   const scores=r.players.map(p=>p.total);assert.deepEqual(scores,r.players.map((p,i)=>totals[i]+r.outcome.find(q=>q.id===p.id)!.score));
+   if(game<3){nextPractice(r,true,7400);assert.notEqual(r.gameId,old);assert.equal(r.setId,set);assert.deepEqual(r.players.map(p=>p.id),ids);assert.deepEqual(r.players.map(p=>p.total),scores);assert.equal(r.pile.length,0);assert.equal(r.stock.length,34);assert.ok(view(r,r.host,7400).players.every(p=>p.cards.every(c=>c==="?")));}
+   else assert.throws(()=>nextPractice(r,true,7400));
+ }
+});
+test("set length validation, no-memory replay and safe quick finish",()=>{
+ for(const games of [0,101,1.5])assert.throws(()=>newPractice(tester,{...options,games},1));
+ assert.equal(newPractice(tester,{...options,games:100},1).settings.games,100);
+ const r=newPractice(tester,{...options,games:2},1);
+ act(r,r.host,{kind:"draw",source:"stock"},2);assert.equal(canFinishPractice(r),false);assert.throws(()=>usePracticeTool(r,{kind:"finishGame"},3));
+ act(r,r.host,{kind:"discard"},4);usePracticeTool(r,{kind:"finishGame"},5);nextPractice(r,false,6);
+ assert.equal(r.game,2);assert.equal(r.phase,"draw");assert.equal(r.turn,0);assert.equal(nextDelay(r,6),undefined);
 });

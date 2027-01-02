@@ -53,3 +53,9 @@
 .rivalPowerTools .rivalPowerLine{margin-top:0;grid-template-columns:1fr 1.1fr 1.1fr}
 .rivalPowerLine button{white-space:nowrap;padding-inline:.3em}
 @media(orientation:landscape) and (max-height:500px){.testDialog{width:min(540px,93vw);font-size:clamp(11px,3.7dvh,15px);padding:.65em .85em;max-height:96dvh}.testDialog h2{margin:0}.testDialog .toolLine,.testDialog .toolButtons{margin-top:.45em;gap:.4em}.testDialog .rivalPowerTools{margin-top:.45em}.testDialog .rivalPowerLine{margin-top:0}.testDialog .testNavigation{padding-top:.45em}.testDialog button,.testDialog select{padding-block:.42em}}
+
+.testDeckFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em;align-items:end;}
+.testDeckFields label{min-width:0;font-size:.9em;line-height:1.2;}
+.testDeckFields select{width:100%;min-width:0;margin-top:.3em;}
+.testDialog .testFinishGame{width:100%;margin-top:.65em;color:var(--gold);}
+@media(orientation:landscape) and (max-height:500px){.testDialog .testFinishGame{margin-top:.4em;}.testDeckFields{gap:.5em;}.testDeckFields select{margin-top:.15em;}}

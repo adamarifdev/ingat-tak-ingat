@@ -5,7 +5,9 @@ import {
   DEAL_CAMERA,
   dealDepthFrames,
   dealFrames,
-  dealPlan,
+  roundIntroPlan,
+  shufflePacketFrames,
+  SHUFFLE_PACKETS,
   dealPlayback,
 } from "../lib/dealing";
 import type { GameSound } from "../lib/game-feedback";
@@ -19,6 +21,7 @@ type Props = {
   done: () => void;
   soundEffect?: (kind: GameSound) => void;
   children: ReactNode;
+  shuffleCard?: ReactNode;
 };
 
 // The surrounding TableOverview owns the seats. Only the face-down backs
@@ -31,6 +34,7 @@ export function DealIntro({
   done,
   soundEffect,
   children,
+  shuffleCard,
 }: Props) {
   const centre = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ done, soundEffect });
@@ -55,7 +59,7 @@ export function DealIntro({
       return;
     }
 
-    const plan = dealPlan(count, firstSeat, game);
+    const plan = roundIntroPlan(count, firstSeat, game);
     let elapsed = 0;
     const played = new Set<string>();
     let stop: (() => void) | undefined;
@@ -96,6 +100,15 @@ export function DealIntro({
         return;
       }
       const playback = dealPlayback(plan, elapsed);
+      const shuffleAnimations:Animation[]=[];
+      if(plan.shuffle&&elapsed<plan.shuffle){
+        const packets=centre.current?.querySelectorAll<HTMLElement>(".reshufflePacket")??[];
+        packets.forEach((node,i)=>shuffleAnimations.push(node.animate(shufflePacketFrames(i,card.offsetWidth),{duration:plan.shuffle,delay:-elapsed,fill:"both",easing:"cubic-bezier(.32,.04,.3,1)"})));
+        const stack=centre.current?.querySelector<HTMLElement>(".pileStack");
+        if(stack)shuffleAnimations.push(stack.animate([{opacity:0,offset:0},{opacity:0,offset:.85},{opacity:1,offset:1}],{duration:plan.shuffle,delay:-elapsed,fill:"both"}));
+        const label=centre.current?.querySelector<HTMLElement>(".reshuffleLabel");
+        if(label)shuffleAnimations.push(label.animate([{opacity:1,offset:0},{opacity:1,offset:.88},{opacity:0,offset:1}],{duration:plan.shuffle,delay:-elapsed,fill:"both"}));
+      }
       // Queue the handoff on the same animation timeline as the deal. Measure
       // the four seats before the flights transform them back to the deck.
       const stopCamera = animateTableCamera(root, false, finish, {
@@ -145,7 +158,7 @@ export function DealIntro({
         elapsed += Number(deck.currentTime ?? 0);
         stopCamera?.();
         for (const timer of soundTimers) window.clearTimeout(timer);
-        for (const animation of [...flights, deck]) {
+        for (const animation of [...shuffleAnimations, ...flights, deck]) {
           animation.onfinish = null;
           animation.oncancel = null;
           animation.cancel();
@@ -173,6 +186,10 @@ export function DealIntro({
   return (
     <div ref={centre} className="overviewCenter dealStock" aria-hidden="true">
       {children}
+      {game>1&&shuffleCard&&<div className="reshufflePackets" aria-hidden="true">
+        {Array.from({length:SHUFFLE_PACKETS},(_,i)=><span key={i} className="reshufflePacket">{shuffleCard}</span>)}
+        <span className="reshuffleLabel">Shuffling cards…</span>
+      </div>}
     </div>
   );
 }

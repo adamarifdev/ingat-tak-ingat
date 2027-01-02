@@ -108,3 +108,29 @@ export function dealDepthFrames(
     { offset: 1, transform: depth(remaining) },
   ];
 }
+
+// The repeat-game shuffle is a local presentation of gathering the old
+// deck, discard pile and hands. Six bounded packets represent all cards.
+export const RESHUFFLE_MS=1360;
+export const SHUFFLE_PACKETS=6;
+export function roundIntroPlan(count:number,firstSeat:number,game:number){
+  const plan=dealPlan(count,firstSeat,game);
+  const lead=game>1?RESHUFFLE_MS:0;
+  return {...plan,flights:plan.flights.map(f=>({...f,delay:f.delay+lead})),end:plan.end+lead,shuffle:lead};
+}
+export function shufflePacketFrames(index:number,width:number):Keyframe[]{
+  // First gather the remaining deck (left), main pile (right) and hands
+  // (top/bottom). Then split into two packets, interleave and square up.
+  const origins=[[-1.12,0],[1.12,0],[-.95,-1.12],[.95,-1.12],[-.95,1.12],[.95,1.12]];
+  const [x,y]=origins[index];
+  const side=index%2?1:-1;
+  const pose=(a:number,b:number,angle:number)=>`translate3d(${a*width}px,${b*width}px,0) rotate(${angle}deg)`;
+  return [
+    {offset:0,opacity:1,transform:pose(x,y,side*8)},
+    {offset:.32,opacity:1,transform:pose(side*.12,0,side*3),easing:"ease-in-out"},
+    {offset:.52,opacity:1,transform:pose(side*(.62+index*.025),-.02*index,side*12)},
+    {offset:.77,opacity:1,transform:pose(side*.09,-.017*index,side*3)},
+    {offset:.9,opacity:1,transform:pose(0,0,0)},
+    {offset:1,opacity:0,transform:pose(0,0,0)},
+  ];
+}

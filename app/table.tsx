@@ -181,7 +181,7 @@ function Results({ snap, id, send, pending, testTools, tutorial }: Props) {
           disabled={pending}
           onClick={() => send({ kind: "next" })}
         >
-          {tutorial ? "Finish lessons" : testTools ? "New test" : last ? "Back to lobby" : "Next game"}
+          {tutorial ? "Finish lessons" : testTools ? (last ? "New test" : "Next game") : last ? "Back to lobby" : "Next game"}
           <ArrowRight />
         </button>
       ) : (
@@ -336,7 +336,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
         } : undefined}>
           <div className="overviewSurface">
             {deal ? <DealIntro count={players.length} firstSeat={players.indexOf(b.players[0])}
-              stock={b.stock} game={b.game} soundEffect={deal.soundEffect} done={back}>
+              stock={b.stock} game={b.game} soundEffect={deal.soundEffect} done={back} shuffleCard={<Card c="?"/>}>
               <PileStack count={b.stock + 4 * players.length} stock><Card c="?"/></PileStack>
             </DealIntro> : <div className="overviewCenter">
               <b aria-live="polite">{select ? "Tap a hand" : b.actor === id ? "Your turn" : <><span>{actor?.name}</span>’s turn</>}</b>

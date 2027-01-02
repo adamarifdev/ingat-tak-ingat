@@ -2,7 +2,7 @@ import { randomInt } from "#game-random";
 import { act, check, deck, join, lobby, shuffle, tick, view, type Room } from "./engine";
 import { rank, value, type Play, type Profile } from "./cards";
 
-export type PracticeOptions = { bots: number; memory: boolean; extraDeck: boolean; decks?: number; jokers?: number };
+export type PracticeOptions = { bots: number; memory: boolean; extraDeck: boolean; decks?: number; jokers?: number; games?: number };
 export type Tester = Profile & { practiceBots: string[] };
 
 export function newPractice(me: Tester, options: PracticeOptions, now: number) {
@@ -14,7 +14,9 @@ export function newPractice(me: Tester, options: PracticeOptions, now: number) {
   );
   const r = lobby(player);
   r.settings.max = options.bots + 1;
-  r.settings.games = 1;
+  const games=options.games ?? 1;
+  check(Number.isInteger(games)&&games>=1&&games<=100,"Choose 1–100 games per set.");
+  r.settings.games = games;
   r.settings.decks = options.decks ?? (options.extraDeck ? 2 : 1);
   r.settings.jokers = options.jokers ?? (options.extraDeck ? 4 : 2);
   practiceBots.slice(0, options.bots).forEach((name, i) => {
@@ -22,11 +24,23 @@ export function newPractice(me: Tester, options: PracticeOptions, now: number) {
     join(r, { id, name, handle: id, avatar: "", ready: true });
   });
   act(r, me.id, { kind: "start" }, now);
+  preparePracticeRound(r,options.memory,now);
+  return r;
+}
+function preparePracticeRound(r:Room,memory:boolean,now:number){
   for (const bot of r.players.slice(1)) {
     act(r, bot.id, { kind: "remember", slots: [0, 1] }, now);
   }
-  if (!options.memory) skipMemory(r);
-  return r;
+  if (!memory) skipMemory(r);
+}
+// Advance the same local set using the normal engine, preserving totals and roster.
+export function nextPractice(r:Room,memory:boolean,now:number){
+  check(r.phase==="results"&&r.game<r.settings.games,"This set is finished.");
+  act(r,r.host,{kind:"next"},now);
+  preparePracticeRound(r,memory,now);
+}
+export function canFinishPractice(r:Room){
+  return r.phase==="draw"&&!r.held&&r.stock.length>0;
 }
 
 // Quick starts deliberately give the tester the first turn.
@@ -94,11 +108,20 @@ export type PracticeTool =
   | { kind: "force"; card: string }
   | { kind: "penalty"; player: string }
   | { kind: "rivalPower"; player: string; power:"8"|"J" }
-  | { kind: "unlock" | "skip" | "skipMemory" };
+  | { kind: "unlock" | "skip" | "skipMemory" | "finishGame" };
 
 // These commands are local only. They never enter the multiplayer move API.
 export function usePracticeTool(r: Room, tool: PracticeTool, now: number) {
   switch (tool.kind) {
+    case "finishGame": {
+      // Local shortcut: move the remaining stock to the discard pile, then
+      // score using a legal last draw/discard. No statistics or API writes.
+      check(canFinishPractice(r),"Finish the current move first.");
+      r.pile.push(...r.stock.splice(0,r.stock.length-1));
+      const actor=r.players[r.turn].id;
+      act(r,actor,{kind:"draw",source:"stock"},now);
+      return act(r,actor,{kind:"discard"},now);
+    }
     case "skipMemory":
       return skipMemory(r);
     case "force":

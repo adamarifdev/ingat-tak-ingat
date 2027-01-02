@@ -6,6 +6,8 @@ import {
   advancePractice,
   canForceRivalPower,
   newPractice,
+  nextPractice,
+  canFinishPractice,
   nextDelay,
   usePracticeTool,
   type PracticeOptions,
@@ -65,7 +67,10 @@ function Setup({
         />
         Start with memorization
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="testDeckFields">
+        <label>Games per set<select aria-label="Games per set" value={options.games ?? 1} onChange={e=>change({...options,games:Number(e.target.value)})}>
+          {Array.from({length:100},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}
+        </select></label>
         <label>Standard decks<select value={options.decks ?? 1} onChange={e=>change({...options,decks:Number(e.target.value)})}>
           {[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
         </select></label>
@@ -169,6 +174,7 @@ function Tools({
           </button>
         )}
       </div>
+      <button className="testFinishGame" disabled={!canFinishPractice(room)} onClick={()=>apply({kind:"finishGame"})}>Finish game · Test results</button>
       <div className="toolButtons testNavigation">
         <button onClick={setup}>Table setup</button>
         <button onClick={restart}>
@@ -182,7 +188,7 @@ function Tools({
 
 // Keep this state separate from the online snapshot, room ID and send queue.
 export default function Practice({ me, exit, notify, feedback, turnFeedback, soundEffect }: Props) {
-  const [options, change] = useState<PracticeOptions>({ bots: 4, memory: true, extraDeck: false, decks:1, jokers:2 });
+  const [options, change] = useState<PracticeOptions>({ bots: 4, memory: true, extraDeck: false, decks:1, jokers:2, games:1 });
   const [room, setRoom] = useState<Room>();
   const [tools, setTools] = useState<"hand" | "table">();
   const [reset, setReset] = useState(0);
@@ -235,7 +241,14 @@ export default function Practice({ me, exit, notify, feedback, turnFeedback, sou
   }
   async function send(move: Play) {
     if (move.kind === "close") return exit();
-    if (move.kind === "next") return setup();
+    if (move.kind === "next") {
+      if(room!.phase!=="results")return;
+      if(room!.game>=room!.settings.games)return setup();
+      setTools(undefined);
+      setVisualBusy(false);
+      update(copy=>nextPractice(copy,options.memory,Date.now()));
+      return;
+    }
     update((copy) => act(copy, me.id, move, Date.now()));
   }
   function apply(tool: PracticeTool) {
