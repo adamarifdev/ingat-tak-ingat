@@ -34,7 +34,7 @@ import { DealIntro } from "./deal-intro";
 import { freshSound, powerSounds, type GameSound } from "../lib/game-feedback";
 import { usePrivateFlipSound } from "./private-flip-audio";
 import {useMemoryAudio} from "./memory-audio";
-import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout } from "../lib/table-overview";
+import { hiddenSlots, visibleCardSlots, rivalPowerDraw, seatedPlayers, slotGrid, overviewLayout, seatFocusCamera } from "../lib/table-overview";
 import {
   rank,
   face,
@@ -229,6 +229,7 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
   const index = select || peekFocus || final?.inspect ? players.findIndex(p => p.id === (peekFocus?.other||focusedId)) : -1;
   const focused = index >= (final?.inspect?0:1) ? players[index] : undefined;
   const busy = transitioning || returning || pending || peekLocked;
+  const camera=focused?seatFocusCamera(seats[index]):undefined;
   return <div data-final={final?.phase} className={deal ? "tableOverview dealIntro" : "tableOverview"} data-public-action={publicAction?.kind} onClick={e=>{
     if (focused && !peekLocked && !returning && !transitioning && !(e.target as Element).closest(".handZoom,button")) setReturning(true);
   }}>
@@ -252,7 +253,10 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
       </div>
     </div>}
     <div className="overviewBoard">
-      <div className="seatRing" style={{ "--seat-height": `min(${height}cqh, ${width / 1.82}cqw)` } as CSSProperties}>
+      <div className="seatRing" style={{
+        "--seat-height": `min(${height}cqh, ${width / 1.82}cqw)`,
+        "--focus-x": (camera?.x??0)+"%", "--focus-y": (camera?.y??0)+"%", "--focus-scale": camera?.scale??1,
+      } as CSSProperties}>
         <div className={"tableSeats" + (focused && !returning ? " zoomed" : "")} inert={!!focused}>
           <div className="overviewSurface">
             {deal ? <DealIntro gathered={deal.gathered} count={players.length} firstSeat={players.indexOf(b.players[0])}
@@ -286,8 +290,8 @@ export const TableOverview = memo(function TableOverview({snap,id,back,transitio
         {focused && (select || peekFocus || final?.inspect) && (
           <div ref={zoom} className={"handZoom" + (returning ? " zoomBack" : "")}
             style={{
-              "--seat-x": seats[index].x / 14.4 + "%",
-              "--seat-y": seats[index].y / 9 + "%",
+              "--seat-x": seats[index].x / 16 / .84 + "%",
+              "--seat-y": seats[index].y / 10 / .78 + "%",
               "--seat-scale": height / 90,
             } as CSSProperties}>
             {final ? <FinalHand p={focused} score={b.outcome.find(q=>q.id===focused.id)!.score}/> : <PowerHand player={focused} select={select||(()=>{})} disabled={busy} reveal={peekReveal} watching={peekLocked}/>}

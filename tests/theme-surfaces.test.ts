@@ -19,10 +19,32 @@ test("native chrome and the portrait felt begin with exactly the same theme colo
  assert.match(page,/querySelectorAll\('meta\[name="theme-color"\]'\)/);
 });
 test("opponent focus retains the full table rail, animates only the hand and disables background interactions",()=>{
- assert.doesNotMatch(css,/\.tableSeats\.zoomed\s*\{[^}]*transform/);
- assert.match(css,/\.tableSeats\.zoomed > \.overviewSurface \{ opacity: \.62; \}/);
- assert.match(css,/\.tableSeats\.zoomed > \.overviewSeat \{ opacity: \.32; \}/);
+ assert.match(css,/\.tableSeats\.zoomed \{transform:translate\(var\(--focus-x\),var\(--focus-y\)\) scale\(var\(--focus-scale\)\);\}/);
+ assert.match(css,/\.tableSeats\.zoomed > \.overviewSurface \{ opacity: \.92; \}/);
+ assert.match(css,/\.tableSeats\.zoomed > \.overviewSeat, \.tableSeats\.zoomed \.overviewCenter \{ opacity: \.08; \}/);
  assert.match(table,/className=\{"tableSeats" \+ \(focused && !returning \? " zoomed" : ""\)\} inert=\{!!focused\}/);
- assert.match(css,/\.handZoom \{\s*position: absolute; inset: 8% 9%; font-size: min\(84cqh, 54cqw\)/);
+ assert.match(css,/\.handZoom \{\s*position: absolute; inset: 11% 8%; font-size: min\(75cqh, 48cqw\)/);
  assert.match(css,/\.handZoom,\.handZoom\.zoomBack \{animation:none;\}/);
+});
+
+import {overviewLayout,seatFocusCamera} from "../lib/table-overview";
+test("camera pan retains all four rail extremities for every supported seat",()=>{
+ for(let n=2;n<=13;n++)for(const seat of overviewLayout(n).seats){
+  const c=seatFocusCamera(seat);
+  assert.ok(Math.abs(c.x)+c.scale*50<=49.00001);
+  assert.ok(Math.abs(c.y)+c.scale*50<=49.00001);
+  if(seat.x)assert.ok(c.x*seat.x<0);
+  if(seat.y)assert.ok(c.y*seat.y<0);
+ }
+ assert.match(css,/\.handZoom \.powerHand \{\s*background:transparent; border:0; border-radius:0; box-shadow:none;/);
+});
+test("equipping a theme replaces the native sampling edge outside main and repaints body",()=>{
+ assert.match(page,/<div key=\{cosmetics.theme\} id="nativeStatusEdge" className="statusEdge" aria-hidden="true" \/>\s*<main/);
+ assert.match(page,/document\.body\.style\.backgroundColor=color/);
+ assert.match(page,/if\(edge\)edge\.style\.backgroundColor=color/);
+ assert.match(css,/height:max\(18px,env\(safe-area-inset-top\)\)/);
+});
+test("only the signed-in home header hides the in-app brand icon",()=>{
+ assert.match(page,/const homeHeader=!page&&!room&&!!displayMe\?\.handle;/);
+ assert.match(page,/\{!homeHeader&&<img src="\/icon.svg"/);
 });

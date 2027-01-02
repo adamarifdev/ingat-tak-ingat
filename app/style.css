@@ -1415,12 +1415,13 @@ main > header { margin: 0 auto; }
   .overviewSlot.vacant { background: #052820; box-shadow: none; outline: 1px dashed #aad5bd88; outline-offset: -1px; }
 
   /* Only a private power draw supplies buttons on the otherwise read-only table. */
-  .tableSeats { position: absolute; inset: 0; }
-  /* Keep the original oval rail in frame. Only the selected hand zooms.
-     Dim the actual table elements instead of compositing a scaled rectangle. */
-  .tableSeats > .overviewSurface, .tableSeats > .overviewSeat { transition: opacity .3s ease; }
-  .tableSeats.zoomed > .overviewSurface { opacity: .62; }
-  .tableSeats.zoomed > .overviewSeat { opacity: .32; }
+  .tableSeats { position: absolute; inset: 0; transform-origin:center; transition:transform .52s cubic-bezier(.22,.75,.22,1); }
+  /* Move the whole oval within the safe frame while the selected hand grows. */
+  .tableSeats.zoomed {transform:translate(var(--focus-x),var(--focus-y)) scale(var(--focus-scale));}
+  .tableSeats > .overviewSurface, .tableSeats > .overviewSeat, .tableSeats .overviewCenter { transition: opacity .42s ease; }
+  .tableSeats.zoomed > .overviewSurface { opacity: .92; }
+  .tableSeats.zoomed > .overviewSeat, .tableSeats.zoomed .overviewCenter { opacity: .08; }
+  .tableSeats.zoomed .chooseSeat, .tableSeats.zoomed .inspectSeat {visibility:hidden;}
   .overviewSeat .chooseSeat {
     position: absolute; inset: 0; border-radius: .14em; background: transparent;
     box-shadow: inset 0 0 0 .016em #92efd5; font-size: inherit;
@@ -1429,10 +1430,10 @@ main > header { margin: 0 auto; }
     transform: none; box-shadow: inset 0 0 0 .023em var(--gold), 0 0 .15em #ffcb5677;
   }
   .handZoom {
-    position: absolute; inset: 8% 9%; font-size: min(84cqh, 54cqw); z-index: 2;
-    animation: enterSeat .34s cubic-bezier(.22,.64,.22,1) both;
+    position: absolute; inset: 11% 8%; font-size: min(75cqh, 48cqw); z-index: 2;
+    animation: enterSeat .52s cubic-bezier(.22,.75,.22,1) both;
   }
-  .handZoom.zoomBack { animation: leaveSeat .28s ease-in both; }
+  .handZoom.zoomBack { animation: leaveSeat .52s cubic-bezier(.22,.75,.22,1) both; }
   @keyframes enterSeat {
     from { opacity: .45; transform: translate(var(--seat-x),var(--seat-y)) scale(var(--seat-scale)); }
     to { opacity: 1; transform: none; }
@@ -1800,18 +1801,18 @@ html, body { background-color: var(--felt-mid,#234837); }
 @media (orientation:portrait) {
   .statusEdge {
     display:block; position:fixed; top:0; left:0; right:0;
-    height:max(12px,env(safe-area-inset-top));
-    z-index:2; pointer-events:none;
+    height:max(18px,env(safe-area-inset-top));
+    z-index:100; pointer-events:none;
     background-color:var(--felt-mid,#234837);
   }
   .decor, :root[data-theme] .decor {
     background:
-      linear-gradient(to bottom,var(--felt-mid) 0,var(--felt-mid) max(12px,env(safe-area-inset-top)),transparent calc(max(12px,env(safe-area-inset-top)) + 120px)),
+      linear-gradient(to bottom,var(--felt-mid) 0,var(--felt-mid) max(18px,env(safe-area-inset-top)),transparent calc(max(18px,env(safe-area-inset-top)) + 120px)),
       radial-gradient(ellipse at 50% 42%,var(--felt-light) 0%,var(--felt-mid) 59%,var(--felt-dark) 100%);
   }
   .decor:after {
-    mask-image:linear-gradient(to bottom,transparent 0,transparent max(12px,env(safe-area-inset-top)),black calc(max(12px,env(safe-area-inset-top)) + 120px));
-    -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent max(12px,env(safe-area-inset-top)),black calc(max(12px,env(safe-area-inset-top)) + 120px));
+    mask-image:linear-gradient(to bottom,transparent 0,transparent max(18px,env(safe-area-inset-top)),black calc(max(18px,env(safe-area-inset-top)) + 120px));
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent max(18px,env(safe-area-inset-top)),black calc(max(18px,env(safe-area-inset-top)) + 120px));
   }
   html.keyboardEditing .statusEdge { display:none; }
 }
@@ -2361,7 +2362,7 @@ header .brand img {flex:none;}
      theme-color use the same solid value before texture gradually appears. */
   :root[data-theme]:not([data-theme="emerald"]) .decor {
     background:
-      linear-gradient(to bottom,var(--felt-mid) 0,var(--felt-mid) max(12px,env(safe-area-inset-top)),transparent calc(max(12px,env(safe-area-inset-top)) + 120px)),
+      linear-gradient(to bottom,var(--felt-mid) 0,var(--felt-mid) max(18px,env(safe-area-inset-top)),transparent calc(max(18px,env(safe-area-inset-top)) + 120px)),
       radial-gradient(ellipse at 50% 42%,var(--felt-light) 0%,var(--felt-mid) 59%,var(--felt-dark) 100%);
   }
   :root[data-theme]:not([data-theme="emerald"]) .statusEdge {
@@ -2384,4 +2385,17 @@ header .brand img {flex:none;}
 @media(prefers-reduced-motion:reduce){
   .tableSeats > .overviewSurface, .tableSeats > .overviewSeat {transition:none;}
   .handZoom,.handZoom.zoomBack {animation:none;}
+}
+
+@media (orientation:landscape) {
+  /* The focus layer is content on the actual felt, not an opaque modal. */
+  .handZoom .powerHand,
+  :root[data-theme]:not([data-theme="emerald"]) .handZoom .powerHand {
+    background:transparent; border:0; border-radius:0; box-shadow:none;
+  }
+  .handZoom .powerHandTitle {width:68%;text-shadow:0 1px 4px #0009;}
+  .handZoom .finalHand {text-shadow:0 1px 4px #0009;}
+}
+@media(prefers-reduced-motion:reduce){
+  .tableSeats,.tableSeats .overviewCenter {transition:none;}
 }

@@ -201,7 +201,14 @@ export default function Page() {
     root.dataset.back=cosmetics.back;
     root.dataset.theme=cosmetics.theme;
     const color=getComputedStyle(root).getPropertyValue("--felt-mid").trim();
-    if(color)document.querySelectorAll('meta[name="theme-color"]').forEach(meta=>meta.setAttribute("content",color));
+    if(color){
+      // Give WebKit a fresh opaque fixed top edge when the theme changes.
+      root.style.backgroundColor=color;
+      document.body.style.backgroundColor=color;
+      const edge=document.getElementById("nativeStatusEdge");
+      if(edge)edge.style.backgroundColor=color;
+      document.querySelectorAll('meta[name="theme-color"]').forEach(meta=>meta.setAttribute("content",color));
+    }
   },[cosmetics.back,cosmetics.theme]);
   useEffect(() => {
     if (!sound) return;
@@ -830,9 +837,11 @@ export default function Page() {
             </button>
           </section>
   );
+  const homeHeader=!page&&!room&&!!displayMe?.handle;
   return (
+    <>
+    <div key={cosmetics.theme} id="nativeStatusEdge" className="statusEdge" aria-hidden="true" />
     <main onClickCapture={e=>{if(!soundEnabled.current||testing||tutoring||matchInProgress(snap?.board.phase))return;const target=e.target;if(target instanceof Element&&target.closest("button:enabled:not([aria-disabled=true])")&&!target.closest("[inert]"))soundEffect("tap");}} className={page==="My profile"||page==="Settings"?"showMyProfile":tutoring?"learning":menuSubpage?(page==="Collection"?"showCollection menuSubpage":"menuSubpage"):undefined}>
-      <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
         <i>♦</i>
@@ -841,7 +850,7 @@ export default function Page() {
       </div>
       {!testing && !tutoring && !menuSubpage && page!=="Tutorial welcome" && page!=="Collection" && page!=="My profile" && page!=="Profile picture" && page!=="Settings" && <header inert={!ready || startupWaiting}>
         <div className="brand">
-          <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
+          {!homeHeader&&<img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />}
           {!page && snap?.board.phase==="lobby" && <h2>Party lobby</h2>}
         </div>
         <div className="row">
@@ -1049,5 +1058,6 @@ export default function Page() {
         </div>
       )}
     </main>
+    </>
   );
 }

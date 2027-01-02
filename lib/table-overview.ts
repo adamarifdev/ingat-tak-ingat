@@ -74,3 +74,12 @@ export function overviewLayout(count:number){
   });
   return {seats,width,height};
 }
+
+// Bound the pan by the margin created by the small table scale change.
+// The full rail always stays within its original seat ring.
+export function seatFocusCamera(seat:{x:number;y:number}){
+  const scale=.9;
+  const limit=(1-scale)*50-1;
+  const clamp=(n:number)=>Math.max(-limit,Math.min(limit,n));
+  return {x:clamp(-seat.x/160),y:clamp(-seat.y/100),scale};
+}
