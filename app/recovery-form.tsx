@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {Verification} from "./verification";
 import {Eye,EyeOff} from "lucide-react";
 type Mode="request"|"link"|"verify"|"reset";
-export function RecoveryForm({mode,accessToken,token,exit}:{mode:Mode;accessToken?:string;token?:string;exit:()=>void}){
+export function RecoveryForm({mode,accessToken,token,exit,exitLabel}:{mode:Mode;exitLabel?:string;accessToken?:string;token?:string;exit:()=>void}){
  const [pending,setPending]=useState(false),[notice,setNotice]=useState(""),[done,setDone]=useState(false),[enabled,setEnabled]=useState<boolean|null>(mode==="link"?null:true),[masked,setMasked]=useState<string|null>(null),[challenge,setChallenge]=useState(0),[visible,setVisible]=useState(false);
  useEffect(()=>{
   if(mode!=="link")return;
@@ -36,6 +36,6 @@ export function RecoveryForm({mode,accessToken,token,exit}:{mode:Mode;accessToke
     <button className="btn" disabled={pending||!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}>{pending?"Please wait…":mode==="request"?"Send reset link":mode==="link"?"Send verification link":mode==="verify"?"Verify email":"Reset password"}</button>
   </form>}
   {notice&&<p role="status">{notice}</p>}
-  <button className="ghost" type="button" onClick={exit}>{mode==="link"?"Back to Settings":"Back to sign in"}</button>
+  <button className="ghost" type="button" onClick={exit}>{exitLabel ?? (mode==="link"?"Back to Settings":"Back to sign in")}</button>
  </div>
 }

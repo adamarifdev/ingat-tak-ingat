@@ -1814,7 +1814,6 @@ input,select,textarea {background:#142e25;border-radius:8px;}
 }
 @media (prefers-reduced-motion:reduce) {.game.fanGame .turnPanel.turnArrival {animation:none;}}
 
-.profileLink {justify-content:flex-start; font-weight:650;color:var(--gold);text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .playerCardHero{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
 .playerCardHero>div{flex:1;min-width:0;}
 .playerCardHero b,.playerCardHero small,.profileLook small{display:block;overflow:hidden;text-overflow:ellipsis;}

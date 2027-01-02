@@ -19,7 +19,6 @@ import {
   Volume2,
   Smartphone,
   BookOpen,
-  Check,
   Spade,
   Eye,
   EyeOff,
@@ -29,6 +28,8 @@ import {
 import type { Board } from "../lib/engine";
 import type { Play, Profile } from "../lib/cards";
 import { Table, Avatar } from "./table";
+import {MyProfile} from "./my-profile";
+import "./my-profile.css";
 import {AvatarEditor} from "./avatar-editor";
 import {Leaderboard} from "./leaderboard";
 import {GameHistory} from "./game-history";
@@ -37,7 +38,7 @@ import "./game-history.css";
 import {JoinParty} from "./join-party";
 import "./join-party.css";
 import "./leaderboard.css";
-import {rankingCategories as categories,type RankingCategory} from "../lib/leaderboard";
+import {type RankingCategory} from "../lib/leaderboard";
 import { TitleMark } from "./insignia";
 import { Customize,Reward } from "./customize";
 import { Friends } from "./friends";
@@ -97,28 +98,6 @@ type Payload = Partial<Snapshot> & {
   serverElapsed?: number;
   left?: boolean;
 };
-const labels = {
-  ...categories,
-  games: "Games played",
-  sets: "Sets played",
-  setRate: "Set win rate",
-  lowest: "Lowest score",
-  failed: "Failed knocks",
-  knockRate: "Knock success",
-  hits: "Matches",
-  misses: "Missed matches",
-  matchRate: "Match success",
-  zeros: "Zero-card wins",
-  punishments: "Punishments",
-  current: "Current streak",
-};
-function metric(p: Stat | undefined, k: string) {
-  return p?.[k] == null
-    ? ["average", "lowest"].includes(k)
-      ? "—"
-      : "0" + (k.endsWith("Rate") ? "%" : "")
-    : p[k] + (k.endsWith("Rate") ? "%" : "");
-}
 function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
   const [visible, setVisible] = useState(false);
   return (
@@ -228,6 +207,8 @@ export default function Page() {
   const lastRoomActivity = useRef(0);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
+  const [profileDraft,setProfileDraft] = useState<string>();
+  const [profileStatsLoaded,setProfileStatsLoaded] = useState(false);
   const [profileCard,setProfileCard]=useState<PlayerCard>();
   const [profileHandle,setProfileHandle]=useState("");
   const [profileBack,setProfileBack]=useState("Friends");
@@ -237,6 +218,7 @@ export default function Page() {
   const cachedLook=useRef<Cosmetics|undefined>(undefined);
   const [progressLoaded,setProgressLoaded] = useState(false);
   useEffect(()=>{
+    setProfileDraft(undefined);
     setSocial(emptySocial);
     setRewards([]);
     setProfileCard(undefined);
@@ -530,7 +512,11 @@ export default function Page() {
         if(d.active && user)try{localStorage.removeItem(homePreviewKey(user));}catch{}
         setMembershipKnown(true);
         setActiveRoom(!!d.active);
-        setPage(
+        if (a.kind==="profile") {
+          setProfileDraft(undefined);
+          setMsg("Profile saved.");
+        }
+        if (a.kind!=="profile" || d.active || !me?.handle) setPage(
           !d.me.handle
             ? "My profile"
             : !d.active && d.tutorialEligible && !savedTutorial
@@ -559,6 +545,7 @@ export default function Page() {
       if(d.appearance) {if(a.kind==="saveAppearance" && "reward" in a && a.reward)setRewards(old=>old.filter(id=>id!==a.reward)); saveCosmetics(d.appearance);setProfileCard(old=>old&&old.id===user?{...old,appearance:d.appearance!,appearanceSaved:true}:old);}
       if (d.stats) {
         setStats(d.stats);
+        if(page==="My profile") setProfileStatsLoaded(true);
         const p=d.stats.find(x=>x.id===user);
         if(p) {
           const next={games:Number(p.games)||0,wins:Number(p.wins)||0};
@@ -759,7 +746,8 @@ export default function Page() {
   }
   function open(p: string) {
     setPage(p);
-    if (p === "Global leaderboard" || (p === "My profile" && !bots))
+    if (p === "My profile") {setProfileDraft(undefined);setProfileStatsLoaded(false);}
+    if (p === "Global leaderboard")
       void send({ kind: "stats" });
     if(p==="Collection" && me?.handle){setProgressLoaded(false);void send({kind:"playerCard",handle:me.handle});}
     if (p === "Game history") void send({ kind: "history" });
@@ -852,7 +840,7 @@ export default function Page() {
           </section>
   );
   return (
-    <main className={tutoring?"learning":page==="Collection"?"showCollection":undefined}>
+    <main className={page==="My profile"?"showMyProfile":tutoring?"learning":page==="Collection"?"showCollection":undefined}>
       <div className="statusEdge" aria-hidden="true" />
       <div className="decor" aria-hidden>
         <i>♠</i>
@@ -860,7 +848,7 @@ export default function Page() {
         <i>♣</i>
         <i>♥</i>
       </div>
-      {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && <header inert={!ready || startupWaiting}>
+      {!testing && !tutoring && page!=="Tutorial welcome" && page!=="Collection" && page!=="My profile" && page!=="Profile picture" && <header inert={!ready || startupWaiting}>
         <div className="brand">
           <img src="/icon.svg" alt="Ingat Tak Ingat" width="44" height="44" />
           {!page && snap?.board.phase==="lobby" && <h2>Party lobby</h2>}
@@ -1040,84 +1028,15 @@ export default function Page() {
             setStats(old=>old.map(p=>p.id===me.id?Object.assign({},p,{avatar:d.avatar}):p));
           }}/>
         ) : page === "My profile" ? (
-          panel(
-            <>
-              {me.handle&&!snap&&!activeRoom&&<button className="ghost avatarProfileLink" disabled={pending} onClick={()=>setPage("Profile picture")}><Avatar p={me}/><span>{me.avatar?"Edit profile picture":"Add profile picture"}</span><ArrowRight size={17}/></button>}
-              {me.handle && <button className="ghost profileLink" disabled={pending} onClick={()=>viewProfile(me.handle,"My profile")}>{bots ? "Preview my profile" : "View my public profile"}</button>}
-              <Paged label="Profile" items={[
-              <div key="profile"><form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send({
-                    kind: "profile",
-                    ...Object.fromEntries(new FormData(e.currentTarget)),
-                  });
-                }}
-              >
-                <label>
-                  Username
-                  <input
-                    name="handle"
-                    readOnly
-                    defaultValue={me.handle || ""}
-                    placeholder="e.g. adamarif"
-                    pattern="[A-Za-z0-9_]{3,20}"
-                    required
-                    maxLength={20}
-                  />
-                </label>
-                <label>
-                  Display name
-                  <input
-                    name="name"
-                    defaultValue={
-                      me.name || session.user.user_metadata.full_name || ""
-                    }
-                    required
-                    maxLength={30}
-                  />
-                </label>
-                <button className="btn" disabled={pending}>
-                  <Check />
-                  Save profile
-                </button>
-              </form>
-              </div>, <div key="password"><h3>Change password</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void changePassword(e.currentTarget);
-                  }}
-                >
-                  <label>
-                    New password
-                    <PasswordInput
-                      name="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      maxLength={72}
-                    />
-                  </label>
-                  <button className="btn" disabled={working}>
-                    Update password
-                  </button>
-                </form>
-              </div>, ...(me.handle && !bots ? Array.from({length: Math.ceil(Object.keys(labels).length / 4)}, (_, i) => (
-                <div className="stats" key={i}>
-                  {Object.entries(labels).slice(i * 4, i * 4 + 4).map(([k, v]) => (
-                    <div key={k}>
-                      <strong>{metric(mine, k)}</strong>
-                      {v}
-                    </div>
-                  ))}
-                </div>
-              )) : [])]}/>
-              <button className="ghost" onClick={logout}>
-                Sign out
-              </button>
-            </>,
-          )
+          <MyProfile key={me.id} me={me} initialName={profileDraft ?? (me.name || session.user.user_metadata.full_name || "")}
+            token={session.access_token} email={session.user.email} pending={pending} working={working} preview={!!bots}
+            saved={msg==="Profile saved."} stats={profileStatsLoaded ? mine ?? null : undefined} loadStats={me.handle&&!bots ? ()=>void send({kind:"stats"}) : undefined}
+            exit={()=>setPage("")}
+            photo={me.handle&&!snap&&!activeRoom ? draft=>{setProfileDraft(draft);setPage("Profile picture")} : undefined}
+            view={draft=>{setProfileDraft(draft);viewProfile(me.handle,"My profile")}}
+            save={name=>void send({kind:"profile",handle:me.handle,name})}
+            passwordInput={<PasswordInput name="password" autoComplete="new-password" required minLength={8} maxLength={72}/>}
+            changePassword={changePassword} logout={logout}/>
         ) : page === "Join party" && !bots ? (
           <JoinParty code={code} pending={pending} message={msg} onCode={value=>{if(value.length>code.length)feedback(false,buzz);setCode(value);setMsg("");}} join={()=>void send({kind:"join",code})} back={()=>{setMsg("");setPage("");}}/>
         ) : page === "Global leaderboard" ? (
@@ -1155,7 +1074,7 @@ export default function Page() {
           {deferredUpdate ? <span>Update available · Restart after this match</span> : <button className="btn" disabled={pending || working || restarting} onClick={() => void restartGame()}>{restarting ? "Restarting…" : UPDATE_MESSAGE}</button>}
         </div>
       )}
-      {msg && page!=="Join party" && (
+      {msg && page!=="Join party" && !(page==="My profile" && msg==="Profile saved.") && (
         <div role="status" className="toast" onClick={() => setMsg("")}>
           {msg}
         </div>
