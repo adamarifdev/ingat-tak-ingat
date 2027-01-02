@@ -49,7 +49,9 @@ import "./achievement-gallery.css";
 import type {PlayerCard} from "../lib/player-card";
 import { emptySocial, type Social } from "../lib/social";
 import { defaultCosmetics, validCosmetics, playerTitles, type Cosmetics, type Progress } from "../lib/cosmetics";
-import { FitStage, Paged } from "./viewport";
+import { FitStage } from "./viewport";
+import { QuickGuide } from "./quick-guide";
+import "./quick-guide.css";
 import { GAME_BUILD, UPDATE_MESSAGE, matchInProgress, needsCurrentBuild } from "../lib/game-version";
 import { newerRevision, sameMembers } from "../lib/sync-policy";
 import { TURN_VIBRATION } from "../lib/turn-feedback";
@@ -112,68 +114,6 @@ function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
         {visible ? <EyeOff /> : <Eye />}
       </button>
     </span>
-  );
-}
-function Guide() {
-  return (
-    <div className="guide"><Paged label="Rules" items={[
-      <div key="basics"><h3>Remember two</h3>
-      <p>
-        Choose any two of your four cards. You get 5 or 10 seconds to look.
-        Remember their positions. Empty spaces stay empty.
-      </p>
-      <h3>Draw one</h3>
-      <p>
-        Draw from the Deck to replace, discard, match, or use an eligible power.
-        Take the visible card from the Main pile only to replace one of your
-        cards. Replacing ends your turn. You cannot match, discard or activate
-        powers on a card taken from the Main pile. Replaced cards go face up on the pile.
-      </p>
-      </div>, <div key="matches"><h3>Match by rank</h3>
-      <p>Before drawing, select one or more of your cards that match the top of the main pile. Tap Match to discard them and end your turn. No powers activate. If any is wrong, discard all selected cards and take two hidden penalty cards.</p>
-      </div>, <div key="drawn-matches"><h3>Match after drawing</h3>
-      <p>
-        Select one or more slots with the same rank as your draw. Suits and
-        colours don’t matter. If even one is wrong, discard the whole selection
-        and the drawn card, then take two hidden penalty cards. Refill the failed slots first, then add new slots.
-        Your last selection goes on top of the pile in either type of match.
-      </p>
-      </div>, <div key="powers"><h3>Use a power</h3>
-      <p>
-        Only a card drawn from the hidden pile and discarded directly can use a
-        power. A match or replacement never triggers one.
-      </p>
-      {[
-        ["7", "Peek at one of your cards."],
-        ["8", "Peek at one opponent’s card."],
-        ["J", "Blindly swap a card with an opponent."],
-        ["K", "Draw again. You can chain Kings."],
-      ].map(([k, v]) => (
-        <div className="row" key={k}>
-          <strong>{k}</strong>
-          {v}
-        </div>
-      ))}
-      </div>, <div key="knocking"><h3>Knock instead of drawing</h3>
-      <p>
-        Once everyone completes the minimum turns (normally five), knock to give
-        each other player one last turn. Finish first or second to stay safe. A
-        failed knock earns the same punishment as the highest score, once.
-      </p>
-      </div>, <div key="scores"><h3>Lowest score wins</h3>
-      <p>
-        Clear your cards to win immediately with −2. Otherwise the game ends
-        after the last turn or when the draw pile runs out. Finish the last
-        draw’s action before scoring. If there aren’t enough penalty cards, take
-        what’s left. Ties share a place. Ace is 1, numbers count at face value,
-        J, black Q and K are 10. Red Q is 0 and Joker is −1.
-      </p>
-      <p>
-        Everyone tied for highest score gets the same punishment. Keep it
-        safe and voluntary. Lowest total wins the set, usually five games. No
-        extra punishment.
-      </p></div>
-    ]}/></div>
   );
 }
 function feedback(sound: boolean, buzz: boolean, turn = false) {
@@ -893,7 +833,7 @@ export default function Page() {
               notify={setMsg} feedback={() => feedback(false, buzz)} turnFeedback={() => feedback(sound, buzz, true)} soundEffect={soundEffect} />
           </Suspense>
         ) : page === "How to play" ? (
-          panel(<>{me&&membershipKnown&&!snap&&!activeRoom&&<button className="btn" disabled={tutorialSaving} onClick={()=>{setTutorialReplay(true);setPage("Tutorial");}}><BookOpen/> Interactive tutorial <ArrowRight/></button>}<Guide /></>)
+          panel(<QuickGuide tutorial={me&&membershipKnown&&!snap&&!activeRoom?()=>{setTutorialReplay(true);setPage("Tutorial");}:undefined} pending={tutorialSaving}/>)
         ) : page === "Friends" && me && !bots ? (
           panel(<Friends social={social} pending={pending} lobby={snap?.board.phase==="lobby"} inRoom={!!snap} action={send} viewProfile={h=>viewProfile(h)}/>)
         ) : page === "Achievements" ? (
