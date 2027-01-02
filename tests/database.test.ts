@@ -431,8 +431,8 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   // possible winners leave every player's ledger unchanged.
   await db.exec("reset role; delete from iti.limits; delete from iti.budgets");
   const beforeTest=(await db.query("select * from iti.ledger order by game,player")).rows;
-  await as(a);
-  const training=lobby({...A,ready:false});
+  await as(b);
+  const training=lobby({...B,ready:false});
   training.settings.games=2;
   const trainingParty=await rpc("create",{body:training,code:"0034",network:"training"});
   assert.equal(trainingParty.code,"0034");
@@ -447,9 +447,9 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   await trainCommit("join");
   act(training,tester,{kind:"ready"},2000);
   await trainCommit();
-  await as(a);
+  await as(b);
   for(let game=1;game<=2;game++){
-    act(training,a,{kind:game===1?"start":"next"},2000);
+    act(training,b,{kind:game===1?"start":"next"},2000);
     for(const p of training.players)act(training,p.id,{kind:"remember",slots:[0,1]},2000);
     tick(training,10000);
     training.turn=0;
@@ -457,11 +457,11 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     training.players[1].cards=[game===1?"KH":"AH"];
     training.stock=["3D"];
     await trainCommit();
-    act(training,a,{kind:"draw",source:"stock"},10001);
+    act(training,b,{kind:"draw",source:"stock"},10001);
     await trainCommit();
-    act(training,a,{kind:"discard"},10002);
+    act(training,b,{kind:"discard"},10002);
     assert.equal(training.phase,"results");
-    assert.equal(training.outcome.find(p=>p.place===1)?.id,game===1?a:tester);
+    assert.equal(training.outcome.find(p=>p.place===1)?.id,game===1?b:tester);
     await trainCommit();
   }
   await db.exec("reset role");
