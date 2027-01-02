@@ -29,14 +29,15 @@ export class ReactionStore{
  forSeat=(id:string)=>this.events.find(e=>e.u===id);
  isMuted=()=>this.muted;
  private publish(events:Reaction[]){this.events=events;for(const f of this.listeners)f();}
- receive(e:Reaction,now=Date.now()){
+ receive(e:Reaction,now=Date.now(),age=0){
+  if(age>=REACTION_LIFE)return false;
   if(this.muted&&e.u!==this.self)return false;
   const prior=this.latest.get(e.u);
   if(prior&&(prior.i===e.i||prior.t>=e.t))return false;
   this.latest.set(e.u,e);
   // Local display timestamps use local monotonic wall-clock time; server
   // timestamps remain in latest for ordering.
-  this.publish([...this.events.filter(x=>x.u!==e.u&&x.t+REACTION_LIFE>now),{...e,t:now}]);
+  this.publish([...this.events.filter(x=>x.u!==e.u&&x.t+REACTION_LIFE>now),{...e,t:now-Math.max(0,age)}]);
   this.schedule(now);return true;
  }
  private schedule(now=Date.now()){

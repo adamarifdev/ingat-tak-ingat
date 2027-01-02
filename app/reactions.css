@@ -12,7 +12,7 @@
  .reactionTray .reactionMute{border-left:1px solid #ffffff22!important;margin-left:2px;border-radius:0;min-width:36px;}
  .reactionTray svg{width:19px;height:19px;}
  .reactionTray button:focus-visible,.reactionToggle:focus-visible{outline:2px solid var(--gold);}
- .seatReaction,.reactionChip{pointer-events:none;animation:itiReaction 2s cubic-bezier(.22,.68,.25,1) both;animation-delay:calc(-1 * var(--reaction-age,0ms));}
+ .seatReaction,.reactionChip{pointer-events:none;animation:itiReaction 2s cubic-bezier(.22,.68,.25,1) both;animation-delay:calc(0ms - var(--reaction-age,0ms));}
  .seatReaction{position:absolute;left:50%;bottom:95%;translate:-50% 0;display:grid;place-items:center;z-index:7;font-size:clamp(17px,5.8cqh,28px);line-height:1;width:1.38em;height:1.32em;border-radius:.33em;background:#f4e9d2;color:#20231c;box-shadow:0 2px 4px #0005;text-shadow:none;}
  .seatReaction:after{content:"";position:absolute;bottom:-.16em;left:calc(50% - .09em);border-left:.11em solid transparent;border-right:.11em solid transparent;border-top:.18em solid #f4e9d2;}
  /* Top seats place the bubble beside the avatar rather than outside the rail. */

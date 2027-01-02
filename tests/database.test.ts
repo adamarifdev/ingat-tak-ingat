@@ -501,7 +501,7 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
   // Verify the database transport against the isolated Realtime stub. The
   // final bot-assisted game above is still seated and in an eligible phase.
   await as(b);
-  const reaction=async(room:string,game:string,kind:string,id=randomUUID(),key=cap)=>
+  const reaction=async(room:string,game:string,kind:string,id:string=randomUUID(),key:string=cap)=>
     (await db.query<{data:any}>("select public.iti_react($1,$2,$3,$4,$5) data",[key,room,game,kind,id])).rows[0].data;
   const event=randomUUID(),topic="iti-react:"+party.room+":"+botRoom.gameId;
   await db.exec("set test.topic='"+topic+"'");

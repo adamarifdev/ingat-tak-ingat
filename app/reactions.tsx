@@ -7,14 +7,14 @@ import {Avatar} from "./avatar";
 import {eligibleReactionPhase,reactionTopic,reactions,ReactionStore,REACTION_COOLDOWN,validReaction,type ReactionId} from "../lib/reactions";
 
 type Player=Snapshot["board"]["players"][number];
-type Ctx={store:ReactionStore;self:string;players:Player[];game:string;canSend:boolean;test:boolean;send:(k:ReactionId)=>void;simulate:(k:ReactionId)=>void;toggleMute:()=>void};
+type Ctx={store:ReactionStore;self:string;players:Player[];game:string;visible:boolean;canSend:boolean;test:boolean;send:(k:ReactionId)=>void;simulate:(k:ReactionId)=>void;toggleMute:()=>void};
 const Context=createContext<Ctx|null>(null);
 const empty:ReturnType<ReactionStore["snapshot"]>=[];
 const noSub=()=>()=>{};
 const emptySnapshot=()=>empty;
 const mutedSnapshot=()=>false;
 export function ReactionProvider({snap,id,client,online,test,children}:{snap:Snapshot;id:string;client?:SupabaseClient;online:boolean;test:boolean;children:ReactNode}){
- const game=snap.board.gameId,room=snap.room,eligible=eligibleReactionPhase(snap.board.phase);
+ const game=snap.board.gameId,room=snap.room,eligible=eligibleReactionPhase(snap.board.phase),visible=eligible&&snap.board.phase!=="peek";
  const store=useMemo(()=>new ReactionStore(id),[room,game,id]);
  const [joined,setJoined]=useState("");
  const [until,setUntil]=useState(0);
@@ -37,7 +37,7 @@ export function ReactionProvider({snap,id,client,online,test,children}:{snap:Sna
       const current=latest.current;
       const humans=new Set(current.board.players.filter(p=>!p.bot).map(p=>p.id));
       const serverNow=current.now+Date.now()-current.received;
-      if(eligibleReactionPhase(current.board.phase)&&validReaction(payload,game,humans,serverNow)&&payload.u!==id)store.receive(payload);
+      if(eligibleReactionPhase(current.board.phase)&&validReaction(payload,game,humans,serverNow)&&payload.u!==id)store.receive(payload,Date.now(),Math.max(0,serverNow-payload.t));
     }).subscribe(status=>{
       if(!active)return;
       if(status!=="SUBSCRIBED")store.clear();
@@ -51,7 +51,7 @@ export function ReactionProvider({snap,id,client,online,test,children}:{snap:Sna
    const timer=setTimeout(()=>setUntil(0),Math.max(0,until-Date.now()));
    return()=>clearTimeout(timer);
  },[until]);
- const canSend=eligible&&(test||!!client&&online&&joined===topic)&&!until;
+ const canSend=visible&&(test||!!client&&online&&joined===topic)&&!until;
  const send=(k:ReactionId)=>{
    const now=Date.now();
    if(!canSend||document.hidden||now<cooldown.current)return;
@@ -75,14 +75,14 @@ export function ReactionProvider({snap,id,client,online,test,children}:{snap:Sna
      store.receive({i:crypto.randomUUID(),g:game,u:p.id,k,t:now});
  };
  const toggleMute=()=>{const v=!store.isMuted();store.setMute(v);try{localStorage.setItem("iti-reactions-muted",v?"yes":"no");}catch{}};
- return <Context.Provider value={{store,self:id,players:snap.board.players,game,canSend,test,send,simulate,toggleMute}}>{children}</Context.Provider>;
+ return <Context.Provider value={{store,self:id,players:snap.board.players,game,visible,canSend,test,send,simulate,toggleMute}}>{children}</Context.Provider>;
 }
 function useEvents(c:Ctx|null){return useSyncExternalStore(c?.store.subscribe??noSub,c?.store.snapshot??emptySnapshot,emptySnapshot);}
 function Emoji({kind}:{kind:ReactionId}){const item=reactions.find(r=>r.id===kind)!;return <span role="img" aria-label={item.label}>{item.emoji}</span>;}
 export function SeatReaction({id}:{id:string}){
  const c=useContext(Context);
  const event=useSyncExternalStore(c?.store.subscribe??noSub,()=>c?.store.forSeat(id),()=>undefined);
- if(!event)return null;
+ if(!event||!c?.visible)return null;
  return <span className="seatReaction" key={event.i} style={{"--reaction-age":Math.max(0,Date.now()-event.t)+"ms"} as CSSProperties}><Emoji kind={event.k}/></span>;
 }
 export function ReactionDock({fallback=false}:{fallback?:boolean}){
@@ -98,7 +98,7 @@ export function ReactionDock({fallback=false}:{fallback?:boolean}){
    document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);document.addEventListener("visibilitychange",hide);
    return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);document.removeEventListener("visibilitychange",hide);};
  },[open]);
- if(!c)return null;
+ if(!c?.visible)return null;
  return <div className="reactionDock" ref={root} onClick={e=>e.stopPropagation()}>
    <button type="button" className="reactionToggle" aria-label="Reactions" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Smile aria-hidden="true"/></button>
    {open&&<div className="reactionTray" role="group" aria-label="Choose a reaction">

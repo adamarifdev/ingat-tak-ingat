@@ -41,3 +41,12 @@ test("reaction message payload size is bounded and contains no board state",()=>
  assert.ok(Buffer.byteLength(JSON.stringify(e))<170);
  assert.ok(Buffer.byteLength(JSON.stringify({room,game,kind:"l",id:e.i}))<160);
 });
+
+test("a delayed broadcast expires at its original display deadline",()=>{
+ const store=new ReactionStore(human);
+ try{
+ const e=event();assert.equal(store.receive(e,now,1500),true);
+ assert.equal(store.snapshot()[0].t,now-1500);
+ assert.equal(store.receive(event(human,now+1),now,REACTION_LIFE),false);
+ }finally{store.dispose();}
+});
