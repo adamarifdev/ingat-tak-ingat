@@ -123,12 +123,12 @@ export function OverviewSeat({ p, self, online, active, knocked, x, y, choose, f
     <div className="seatInfo">
       <span className="seatPortrait" aria-label={status} title={status}>
         <Avatar p={p} localOnly />
-        {reactions&&<SeatReaction id={p.id}/>}
         {final?.inspect && p.ready ? <Check className="seatVote" aria-label="Ready"/> : <i className={online ? "connected" : "disconnected"} />}
       </span>
       <div className="seatDetails">
         <b title={name}>{name}</b>
       </div>
+      {reactions&&<SeatReaction id={p.id}/>}
       {scored && <Points score={result.score} count={final.phase==="score"}/>}
 
       {knocked && <Hand className="seatKnock" aria-label="Knocked" />}

@@ -13,10 +13,12 @@
  .reactionTray svg{width:19px;height:19px;}
  .reactionTray button:focus-visible,.reactionToggle:focus-visible{outline:2px solid var(--gold);}
  .seatReaction,.reactionChip{pointer-events:none;animation:itiReaction 2s cubic-bezier(.22,.68,.25,1) both;animation-delay:calc(0ms - var(--reaction-age,0ms));}
- .seatReaction{position:absolute;left:50%;bottom:95%;translate:-50% 0;display:grid;place-items:center;z-index:7;font-size:clamp(17px,5.8cqh,28px);line-height:1;width:1.38em;height:1.32em;border-radius:.33em;background:#f4e9d2;color:#20231c;box-shadow:0 2px 4px #0005;text-shadow:none;}
- .seatReaction:after{content:"";position:absolute;bottom:-.16em;left:calc(50% - .09em);border-left:.11em solid transparent;border-right:.11em solid transparent;border-top:.18em solid #f4e9d2;}
- /* Top seats place the bubble beside the avatar rather than outside the rail. */
- .overviewSeat:not([data-south]) .seatReaction{left:-.12em;bottom:50%;translate:-85% 50%;}
+ /* Reactions occupy the identity row, not the card row. The same layout
+    works for north and south seats and scales with the existing seat size.
+    Flex shrinking is confined to the name, never the cards or the bubble. */
+ .tableOverview .seatInfo:has(>.seatReaction){gap:.055em;}
+ .tableOverview .seatInfo>.seatReaction{position:relative;flex:0 0 auto;align-self:center;display:grid;place-items:center;z-index:1;font-size:.225em;line-height:1;width:1.38em;height:1.32em;border-radius:.33em;background:#f4e9d2;color:#20231c;box-shadow:0 2px 4px #0005;text-shadow:none;animation-name:itiSeatReaction;}
+ .tableOverview .seatInfo>.seatReaction:before{content:"";position:absolute;left:-.12em;top:calc(50% - .08em);border-top:.08em solid transparent;border-bottom:.08em solid transparent;border-right:.14em solid #f4e9d2;}
  .reactionFallback{position:absolute;top:calc(100% + 4px);left:0;display:grid;grid-template-columns:repeat(2,max-content);gap:4px;max-width:min(39cqw,220px);pointer-events:none;z-index:1;}
  .reactionChip{display:flex;align-items:center;gap:4px;max-width:102px;padding:3px 6px;background:var(--ui-surface,var(--felt-dark,#16392e));border-radius:6px;color:var(--cream,#f5efdf);font-size:12px;line-height:1.1;box-shadow:0 1px 3px #0003;}
  .reactionChip .avatar{width:17px;height:17px;flex:none;font-size:10px;}
@@ -27,7 +29,9 @@
  .finalBar .reactionDock .reactionTray{left:auto;right:0;}
 }
 @keyframes itiReaction{0%{opacity:0;transform:translateY(3px) scale(.78)} 10%{opacity:1;transform:translateY(0) scale(1)} 82%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-5px) scale(.98)}}
-@media(prefers-reduced-motion:reduce){.seatReaction,.reactionChip{animation-name:itiReactionQuiet;}.reactionTray button{transition:none;}}
+/* Scale in place: no vertical travel into the neighboring card row. */
+@keyframes itiSeatReaction{0%{opacity:0;transform:scale(.78)}10%,82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
+@media(prefers-reduced-motion:reduce){.tableOverview .seatInfo>.seatReaction,.reactionChip{animation-name:itiReactionQuiet;}.reactionTray button{transition:none;}}
 @keyframes itiReactionQuiet{0%,90%{opacity:1}100%{opacity:0}}
 
 @media (orientation:landscape){.roundRanks .rankTabs{overflow:visible;}.roundRanks .rankTabs .reactionDock{flex:0 0 auto;}.roundRanks .rankTabs .reactionDock .reactionTray{left:auto;right:0;}.finalBar .reactionDock .reactionFallback{left:auto;right:0;}}

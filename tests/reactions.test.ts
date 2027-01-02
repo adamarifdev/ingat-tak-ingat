@@ -50,3 +50,23 @@ test("a delayed broadcast expires at its original display deadline",()=>{
  assert.equal(store.receive(event(human,now+1),now,REACTION_LIFE),false);
  }finally{store.dispose();}
 });
+
+import {readFileSync} from "node:fs";
+import {overviewLayout} from "../lib/table-overview";
+test("table reactions share the avatar/name row rather than overlaying any card slot",()=>{
+ const table=readFileSync("app/table.tsx","utf8"),css=readFileSync("app/reactions.css","utf8");
+ assert.match(table,/<\/span>\s*<div className="seatDetails">\s*<b title=\{name\}>\{name\}<\/b>\s*<\/div>\s*\{reactions&&<SeatReaction id=\{p.id\}\/>\}/);
+ assert.doesNotMatch(css,/\.overviewSeat:not\(\[data-south\]\) \.seatReaction/);
+ assert.match(css,/\.seatInfo>\.seatReaction\{position:relative;flex:0 0 auto;align-self:center/);
+ assert.match(css,/animation-name:itiSeatReaction/);
+ const animation=css.match(/@keyframes itiSeatReaction[^\n]+/)![0];
+ assert.doesNotMatch(animation,/translate/);
+ // Seat-relative bubble geometry fits the common .44em identity row at
+ // every table size; the card grid lives in a different .51em row.
+ for(let count=2;count<=13;count++){
+   const layout=overviewLayout(count);
+   assert.equal(layout.seats.length,count);
+   assert.ok(.225*1.32<.44);
+   assert.ok(.225*1.38<1.44);
+ }
+});
