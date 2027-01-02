@@ -1,4 +1,5 @@
 import type { Cosmetics } from "./cosmetics";
+import type { PerformanceStats } from "./activity";
 export type PlayerCard = {
   fresh?: string[];
   collectionTest?: boolean;
@@ -7,7 +8,7 @@ export type PlayerCard = {
   handle: string;
   name: string;
   avatar?: string;
-  stats: {
+  stats: PerformanceStats & {
     games: number;
     wins: number;
     winRate: number;

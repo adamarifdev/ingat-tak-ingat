@@ -9,6 +9,7 @@ export type Progress = {
   bestMatch?: number;
   bestChain?: number;
   penaltyWin?: number;
+  playSeconds?: number;
 };
 export type Category = keyof Cosmetics | "badges";
 export type Rarity =
@@ -94,6 +95,19 @@ const badgeRanks: Record<(typeof achievements)[number]["id"], Rarity> = {
   king_chain: "Epic",
   survivor: "Legendary",
   veteran: "Rare",
+  speed_demon: "Rare",
+  lightning: "Epic",
+  four_match: "Epic",
+  untouchable: "Rare",
+  knock_win: "Rare",
+  comeback: "Epic",
+  marathon: "Legendary",
+  loyal_5: "Uncommon",
+  loyal_10: "Rare",
+  loyal_25: "Epic",
+  loyal_50: "Epic",
+  loyal_100: "Legendary",
+  loyal_250: "Mythic",
 };
 export const lists: Record<Category, readonly CosmeticItem[]> = {
   back: cardBacks,
@@ -128,6 +142,7 @@ export function milestone(i: CosmeticItem, p: Progress, owned: boolean) {
       i.wins || i.games,
       i.wins ? (i.wins === 1 ? "win" : "wins") : "games",
     ] as const;
+  if(i.id.startsWith("loyal_"))return [Math.floor((p.playSeconds||0)/3600),Number(i.id.slice(6)),"hours"] as const;
   switch (i.id) {
     case "veteran":
       return [p.games, 25, "games"] as const;

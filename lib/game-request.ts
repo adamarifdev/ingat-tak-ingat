@@ -1,6 +1,7 @@
 import { InvalidRequest } from "./http-guard";
 const fields: Record<string, string[]> = {
   home: ["cached"],
+  activity: [],
   tutorial: ["status"],
   stats: [],
   history: ["offset"],

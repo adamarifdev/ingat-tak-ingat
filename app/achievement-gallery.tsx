@@ -36,6 +36,8 @@ function AchievementDetail({item,unlocked,close}:{item:Achievement;unlocked:bool
 
 export function AchievementGallery({earned,pending,back,refresh}:{earned:readonly string[]|undefined;pending:boolean;back:()=>void;refresh:()=>void}){
   const [selected,setSelected]=useState<Achievement|null>(null);
+  const [category,setCategory]=useState("Original");
+  const visible=achievements.filter((a,i)=>category==="Original"?i<8:category==="Skill"?i>=8&&!a.id.startsWith("loyal_"):a.id.startsWith("loyal_"));
   const unlocked=achievements.filter(item=>earned?.includes(item.id)).length;
   return <section className="achievementGalleryScreen" aria-label="Achievements" aria-busy={pending&&earned===undefined}>
     <div className="achievementGalleryHeading">
@@ -52,8 +54,9 @@ export function AchievementGallery({earned,pending,back,refresh}:{earned:readonl
           <span style={{width:(unlocked/achievements.length*100)+"%"}}/>
         </div>
       </div>
+      <div className="achievementCategories" role="group" aria-label="Achievement categories">{["Original","Skill","Loyalty"].map(c=><button key={c} aria-pressed={c===category} onClick={()=>setCategory(c)}>{c}</button>)}</div>
       <div className="achievementGalleryGrid">
-        {achievements.map(item=>{
+        {visible.map(item=>{
           const isUnlocked=earned.includes(item.id);
           return <button type="button" className="achievementMedalTile" key={item.id} data-unlocked={isUnlocked}
             aria-label={item.name+", "+(isUnlocked?"unlocked":"locked")} aria-haspopup="dialog" onClick={()=>setSelected(item)}>

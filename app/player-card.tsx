@@ -6,6 +6,7 @@ import type { PlayerCard } from "../lib/player-card";
 import { TitleMark, MedalArt } from "./insignia";
 import { Paged } from "./viewport";
 import {Avatar} from "./avatar";
+import {recordRows,timePlayed} from "../lib/activity";
 export function PlayerProfile({
   profile,
   onlyBadges = false,
@@ -33,13 +34,13 @@ export function PlayerProfile({
       </div>
       {!onlyBadges && (
         <div className="friendTabs">
-          {["overview", "badges", "history"].map((x) => (
+          {["overview", "records", "badges", "history"].map((x) => (
             <button key={x} aria-pressed={tab === x} onClick={() => setTab(x)}>
               {x === "overview"
                 ? "Overview"
                 : x === "badges"
                   ? "Achievements"
-                  : "History"}
+                  : x==="records"?"Records":"History"}
             </button>
           ))}
         </div>
@@ -53,7 +54,7 @@ export function PlayerProfile({
               ["Win rate", stats.winRate + "%"],
               ["Best streak", stats.longest],
               ["Matches", stats.hits],
-              ["Empty hands", stats.zeros],
+              ["Time played", timePlayed(stats.playSeconds??0)],
             ].map(([label, n]) => (
               <div key={label}>
                 <strong>{n}</strong>
@@ -88,6 +89,7 @@ export function PlayerProfile({
           </div>
         </>
       )}
+      {!onlyBadges&&tab==="records"&&<div className="stats">{recordRows(stats).map(([label,value])=><div key={label}><strong>{value}</strong>{label}</div>)}</div>}
       {(onlyBadges || tab === "badges") && (
         <Paged
           label="Achievements"

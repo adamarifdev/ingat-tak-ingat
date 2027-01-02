@@ -4,6 +4,7 @@ import {UserPlus,RefreshCw,Check,X,Send,Users,UserMinus,Inbox,Mail,AtSign} from 
 import {Paged} from "./viewport";
 import {Avatar} from "./avatar";
 import type {Social,Friend} from "../lib/social";
+import {timePlayed} from "../lib/activity";
 
 type Props={social:Social;pending:boolean;lobby:boolean;inRoom:boolean;action:(move:{kind:string;[key:string]:unknown})=>Promise<void>;viewProfile:(handle:string)=>void};
 const activityLabels:Record<Friend["activity"],string>={"in party":"In party","recently active":"Recently active",away:"Away",unknown:"Unknown"};
@@ -22,7 +23,7 @@ export function Friends({social,pending,lobby,inRoom,action,viewProfile}:Props) 
  const items=section==="friends"?friends.map(f=><div className="friendLine" key={f.id}>
   <button type="button" className="friendIdentity" onClick={()=>viewProfile(f.handle)} aria-label={"View profile of "+f.name}>
    <FriendAvatar name={f.name} avatar={f.avatar} activity={f.activity}/>
-   <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.activity}>{activityLabels[f.activity]}</span></span>
+   <span className="friendDetails"><b>{f.name}</b><small>@{f.handle}</small><span className="friendStatus" data-activity={f.activity}>{f.online?(f.playing?"Playing · ":"Online · ")+timePlayed(f.sessionSeconds??0):activityLabels[f.activity]}</span></span>
   </button>
   <div className="friendActions">
    {lobby&&<button type="button" className="friendPrimary" disabled={pending||f.activity==="in party"} onClick={()=>void action({kind:"social",op:"invite",handle:f.handle})}><Send size={14}/>Invite</button>}

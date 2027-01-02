@@ -207,3 +207,5 @@
   .achievementDetailInner {grid-template-columns:108px minmax(0,1fr);align-items:center;text-align:left;padding:20px 38px 20px 16px;gap:18px;}
   .achievementDetailMedal {width:100%;}
 }
+
+.achievementCategories{display:flex;flex:none;justify-content:center;gap:12px}.achievementCategories button{min-height:32px;padding:4px 8px;border-bottom:2px solid transparent;border-radius:0;color:var(--mint);font-weight:600}.achievementCategories button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--cream)}

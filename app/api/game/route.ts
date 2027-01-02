@@ -60,7 +60,9 @@ export async function POST(req: Request) {
       },
       global: { headers: { Authorization: auth } },
     });
+    const activityToken=req.headers.get("x-game-activity");
     const rpc = async (op: string, args: Record<string, unknown> = {}) => {
+      if(activityToken)args={...args,activityToken};
       // A move's initial read stays internal. Fetch cosmetics only for
       // snapshots that can actually reach a player.
       const endpoint = (op === "read" && a.kind === "sync") || op === "commit"
@@ -111,6 +113,7 @@ export async function POST(req: Request) {
       const data=withPracticeAccess(home);
       return respond({...data,social:inbox,wardrobe:look});
     }
+    if (a.kind === "activity") return respond(await rpc("activity"));
     if (a.kind === "tutorial") return respond(await rpc("tutorial",{status:a.status}));
     if (a.kind === "stats") return respond(await rpc("stats"));
     if (a.kind === "history")

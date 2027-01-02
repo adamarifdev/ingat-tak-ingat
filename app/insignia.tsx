@@ -61,6 +61,19 @@ const medals: Record<string, [typeof Crown, string, string, number]> = {
   king_chain: [ChessKing, "#582961", "#f7cb84", 7],
   survivor: [ShieldCheck, "#224e4b", "#8fe6cd", 6],
   veteran: [Award, "#57402a", "#ebcb8d", 10],
+  speed_demon: [Flame, "#31534a", "#f9d37d", 6],
+  lightning: [Sun, "#284d7e", "#a4d9f8", 7],
+  four_match: [Eye, "#762844", "#ffcd9a", 8],
+  untouchable: [ShieldCheck, "#57402a", "#ebcb8d", 9],
+  knock_win: [Target, "#363554", "#c4b9fa", 10],
+  comeback: [Crown, "#31534a", "#f9d37d", 11],
+  marathon: [Compass, "#284d7e", "#a4d9f8", 12],
+  loyal_5: [Hourglass, "#762844", "#ffcd9a", 6],
+  loyal_10: [Hourglass, "#57402a", "#ebcb8d", 7],
+  loyal_25: [Hourglass, "#363554", "#c4b9fa", 8],
+  loyal_50: [Hourglass, "#31534a", "#f9d37d", 9],
+  loyal_100: [Hourglass, "#284d7e", "#a4d9f8", 10],
+  loyal_250: [Hourglass, "#762844", "#ffcd9a", 11],
 };
 export function MedalArt({ id }: { id: string }) {
   const [Icon, base, metal, n] = medals[id];

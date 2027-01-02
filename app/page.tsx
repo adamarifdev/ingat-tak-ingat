@@ -151,6 +151,8 @@ export default function Page() {
   const lastRoomActivity = useRef(0);
   const forceFullWire = useRef(false);
   const recoveryFailures=useRef(0);
+  const activityToken=useRef("");
+  const activitySeen=useRef(0);
   const user = session?.user.id;
   const [social,setSocial]=useState<Social>(emptySocial);
   const socialAudio=useRef<{user:string;data:Social}|undefined>(undefined);
@@ -350,6 +352,7 @@ export default function Page() {
         "Content-Type": "application/json",
         "X-Game-Build": GAME_BUILD,
         ...wireHeaders(wireBase),
+        ...(!document.hidden&&navigator.onLine&&activityToken.current&&page!=="Private Test"&&!page.startsWith("Tutorial")?{"X-Game-Activity":activityToken.current}:{}),
       },
       body: JSON.stringify({ ...extra, kind }),
     });
@@ -562,6 +565,18 @@ export default function Page() {
     if (user) void send({ kind: "home" });
   }, [user]);
   const room = snap?.room;
+  useEffect(()=>{
+    if(!user)return;
+    const reset=()=>{activityToken.current=!document.hidden&&navigator.onLine?crypto.randomUUID():"";activitySeen.current=Date.now();};
+    const touch=()=>{activitySeen.current=Date.now();};
+    reset();document.addEventListener("visibilitychange",reset);window.addEventListener("offline",reset);window.addEventListener("online",reset);window.addEventListener("pointerdown",touch,{passive:true});window.addEventListener("keydown",touch);
+    return()=>{activityToken.current="";document.removeEventListener("visibilitychange",reset);window.removeEventListener("offline",reset);window.removeEventListener("online",reset);window.removeEventListener("pointerdown",touch);window.removeEventListener("keydown",touch);};
+  },[user]);
+  useEffect(()=>{
+    if(!user||!me?.handle||me.handle==="test"||me.handle==="test2"||room||activeRoom||page==="Private Test"||page.startsWith("Tutorial"))return;
+    const pulse=()=>{if(!document.hidden&&navigator.onLine&&activityToken.current&&Date.now()-activitySeen.current<300000&&!busy.current&&!syncing.current)void request("activity").catch(()=>{});};
+    pulse();const timer=setInterval(pulse,60000);return()=>clearInterval(timer);
+  },[user,me?.handle,room,activeRoom,page]);
   const [shownResults,setShownResults]=useState("");
   const resultId=snap?.board.phase==="results" && !snap.board.players.some(p=>p.handle==="test"||p.bot) ? snap.board.gameId:undefined;
   const rewardHead=rewards[0];

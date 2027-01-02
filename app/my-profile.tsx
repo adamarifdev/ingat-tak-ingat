@@ -37,6 +37,8 @@ const metrics = {
   knockRate: "Knock success",
 };
 type Stats = Record<string, number | null>;
+import {recordRows} from "../lib/activity";
+export function PersonalRecords({stats}:{stats:Stats|null}){return <dl className="myStats">{recordRows(stats||{}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;}
 type Props = {
   me: Profile;
   initialName: string;
@@ -101,6 +103,7 @@ export function MyProfile({
   const [tab, setTab] = useState<"Profile" | "Account">("Profile");
   const [name, setName] = useState(initialName);
   const [expanded, setExpanded] = useState(false);
+  const [records,setRecords]=useState(false);
   const [security, setSecurity] = useState<"password" | "recovery" | null>(
     null,
   );
@@ -250,7 +253,7 @@ export function MyProfile({
             </button>
             {expanded &&
               (stats !== undefined ? (
-                <ProfileStatistics stats={stats} />
+                <><div className="achievementCategories"><button aria-pressed={!records} onClick={()=>setRecords(false)}>Statistics</button><button aria-pressed={records} onClick={()=>setRecords(true)}>Personal records</button></div>{records?<PersonalRecords stats={stats}/>:<ProfileStatistics stats={stats}/>}</>
               ) : pending ? (
                 <p role="status">Loading…</p>
               ) : (
