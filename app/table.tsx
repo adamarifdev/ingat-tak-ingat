@@ -64,11 +64,9 @@ export function Card({ c, show = false, peekLabel }: { c: string | null; show?: 
         <b aria-hidden="true" />
       </span>
     );
-  if (rank(c) === "X") return <span className={"card shown jokerFace" + (Number(c.slice(1)) % 2 === 0 ? " redJoker" : "")+peekClass} style={peekStyle} aria-label={peekLabel||"Joker, minus one point"}>
-    <small className="jokerCorner first">JOKER</small><span className="jesterArt" aria-hidden="true"/><small className="jokerCorner last">JOKER</small>{show && <i>{value(c)} pts</i>}
-  </span>;
+  const joker=rank(c)==="X";
   return (
-    <span className={"card shown classicFace " + (red(c) ? "red" : "")+peekClass} style={peekStyle} aria-label={peekLabel||face(c)}>
+    <span className={"card shown classicFace " + (joker?"jokerFace"+(Number(c.slice(1))%2===0?" redJoker":""):red(c)?"red":"")+peekClass} style={peekStyle} aria-label={peekLabel||(joker?"Joker, minus one point":face(c))}>
       <span className="faceArtwork" aria-hidden="true" style={{backgroundImage:faceArtwork(c)}}/>
       {show && <i>{value(c)} pts</i>}
     </span>

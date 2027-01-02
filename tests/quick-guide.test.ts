@@ -41,9 +41,9 @@ test("only How to play swaps to the new local component; tutorial entry restrict
 
  test("guide reuses actual card faces, backs and a valid Joker with native proportions",()=>{
  const scoring=render("Scoring"),basics=render("Basics"),matching=render("Matching"),powers=render("Powers");
- assert.match(scoring,/class="card shown jokerFace"/);
- assert.match(scoring,/class="jesterArt"/);
- assert.match(scoring,/class="jokerCorner first">JOKER</);
+ assert.match(scoring,/class="card shown classicFace jokerFace"/);
+ assert.match(scoring,/data-jester%3D%22true%22/);
+ assert.match(scoring,/JOKER/);
  for(const html of [scoring,basics,matching,powers])assert.match(html,/class="faceArtwork"/);
  assert.match(basics,/class="card hiddenCard"/);
  assert.doesNotMatch(scoring,/class="guideMiniCard"[^>]*><span>Joker<\/span>/);
@@ -53,5 +53,5 @@ test("only How to play swaps to the new local component; tutorial entry restrict
  assert.match(source,/\["X1","Joker"\]/);
  const css=readFileSync("app/quick-guide.css","utf8");
  assert.match(css,/font-size:var\(--guide-card-width\);width:1em;height:1\.4em/);
- assert.match(css,/\.jokerCorner \{white-space:nowrap/);
+ assert.doesNotMatch(css,/\.jokerCorner/);
  });

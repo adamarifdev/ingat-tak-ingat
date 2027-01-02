@@ -77,12 +77,10 @@ function hideLanding(a:Anchor|undefined){
 function art(card:string){
  const node=document.createElement("div");
  const back=card==="?",joker=rank(card)==="X";
- node.className="flightFace "+(back?"flyingBack":joker?"jokerFace"+(Number(card.slice(1))%2===0?" redJoker":""):"classicFace");
+ node.className="flightFace "+(back?"flyingBack":"classicFace"+(joker?" jokerFace"+(Number(card.slice(1))%2===0?" redJoker":""):""));
  const middle=document.createElement(back?"b":"span");
- if(joker)middle.className="jesterArt";
- else if(!back){middle.className="faceArtwork";middle.style.backgroundImage=faceArtwork(card);}
+ if(!back){middle.className="faceArtwork";middle.style.backgroundImage=faceArtwork(card);}
  node.appendChild(middle);
- if(joker)for(const pos of ["first","last"]){const corner=document.createElement("small");corner.className=pos+" jokerCorner";corner.textContent="JOKER";node.appendChild(corner);}
  return node;
 }
 function flying(from:Anchor,to:Anchor,card:string,delay:number,duration:number,land:boolean,reveal?:string,flipMs=150,hold=0,departFlip?:string,landing?:Anchor,underlay=false,waitVisible=false,prominent=false,arc?:number,revealDelay=0){

@@ -1669,10 +1669,6 @@ main > header { margin: 0 auto; }
 /* Original, compact traditional jester silhouette; no external asset downloads. */
 .jokerFace {color:#18312a;}
 .jokerFace.redJoker {color:#bb2e32;}
-.jokerFace .jesterArt {display:block;width:63%;height:69%;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20124%22%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpath%20d%3D%22M27%2048C14%2036%207%2017%2018%209c6%2019%2018%2022%2027%2017C42%2011%2051%203%2060%204c-4%2014%205%2023%2013%2027%209-7%2011-15%2010-26%2015%2014%2014%2034-7%2048l-5%209H31Z%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%228%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2261%22%20cy%3D%225%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2284%22%20cy%3D%225%22%20r%3D%225%22%2F%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M27%2049Q50%2040%2075%2049v23c0%2014-10%2024-25%2030-15-6-25-16-25-30zm9%2010c-4%202-3%207%202%207s7-5%203-7zm23%200c-4%202-3%207%202%207s7-5%203-7zM37%2077q13%2017%2026%200-13%206-26%200z%22%2F%3E%3Cpath%20d%3D%22m31%2087-24%207%2015%207-8%2013%2025-8%2011%2014%2011-14%2025%208-8-13%2015-7-24-7-19%2014Z%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2295%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%22114%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%22120%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2286%22%20cy%3D%22114%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2291%22%20cy%3D%2295%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20124%22%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpath%20d%3D%22M27%2048C14%2036%207%2017%2018%209c6%2019%2018%2022%2027%2017C42%2011%2051%203%2060%204c-4%2014%205%2023%2013%2027%209-7%2011-15%2010-26%2015%2014%2014%2034-7%2048l-5%209H31Z%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%228%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2261%22%20cy%3D%225%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2284%22%20cy%3D%225%22%20r%3D%225%22%2F%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M27%2049Q50%2040%2075%2049v23c0%2014-10%2024-25%2030-15-6-25-16-25-30zm9%2010c-4%202-3%207%202%207s7-5%203-7zm23%200c-4%202-3%207%202%207s7-5%203-7zM37%2077q13%2017%2026%200-13%206-26%200z%22%2F%3E%3Cpath%20d%3D%22m31%2087-24%207%2015%207-8%2013%2025-8%2011%2014%2011-14%2025%208-8-13%2015-7-24-7-19%2014Z%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2295%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%22114%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%22120%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2286%22%20cy%3D%22114%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2291%22%20cy%3D%2295%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat;}
-.jokerFace .jokerCorner {position:absolute;font:bold .108em/1 Georgia,serif;letter-spacing:.035em;writing-mode:vertical-rl;text-orientation:upright;color:inherit;}
-.jokerFace .jokerCorner.first {top:.10em;left:.09em;bottom:auto;right:auto;}
-.jokerFace .jokerCorner.last {bottom:.10em;right:.09em;top:auto;left:auto;transform:rotate(180deg);}
 
 /* One large draw card, without a second surrounding panel or outline. */
 .game.fanGame .drawArea,
@@ -1685,7 +1681,6 @@ main > header { margin: 0 auto; }
   border:0; background:#032a235c; box-shadow:none; outline:none;
 }
 .game.fanGame .drawArea .card { outline:none; }
-.game.fanGame .drawArea .jokerFace .jokerCorner { font-size:.108em; }
 @media (orientation:landscape) {
   .game.fanGame .drawArea,
   .game.fanGame .drawArea.powerDraw {
