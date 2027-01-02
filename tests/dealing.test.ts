@@ -8,7 +8,7 @@ import {
   dealPlayback,
   dealFrames,
   dealDepthFrames,
-  roundIntroPlan, RESHUFFLE_MS, SHUFFLE_PACKETS, shufflePacketFrames,
+  roundIntroPlan, RESHUFFLE_MS, SHUFFLE_PACKETS, shufflePacketFrames, shuffleSoundDelay, SHUFFLE_SOUND_MS,
 } from "../lib/dealing";
 import { act, join, lobby, view } from "../lib/engine";
 import { newPractice } from "../lib/practice";
@@ -176,4 +176,16 @@ test("repeat games gather and shuffle before every deal, then retain the full on
   assert.equal(dealDepthFrames(repeat,1).at(-1)!.transform,"scaleY(0)");
  }
  for(let i=0;i<SHUFFLE_PACKETS;i++){const f=shufflePacketFrames(i,40);assert.equal(f[0].opacity,1);assert.equal(f.at(-1)!.opacity,0);assert.equal(f.at(-1)!.transform,"translate3d(0px,0px,0) rotate(0deg)");}
+});
+
+
+test("shuffle audio is repeat-only, fits the animation and is never replayed after the cue",()=>{
+  assert.equal(shuffleSoundDelay(roundIntroPlan(5,0,1).shuffle,0),undefined);
+  const duration=roundIntroPlan(5,0,2).shuffle;
+  assert.equal(shuffleSoundDelay(duration,0),SHUFFLE_SOUND_MS);
+  assert.equal(shuffleSoundDelay(duration,250),260);
+  assert.equal(shuffleSoundDelay(duration,510),0);
+  assert.equal(shuffleSoundDelay(duration,511),undefined);
+  assert.equal(shuffleSoundDelay(duration,duration),undefined);
+  assert.ok(SHUFFLE_SOUND_MS+777<=duration);
 });

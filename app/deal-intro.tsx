@@ -8,6 +8,7 @@ import {
   roundIntroPlan,
   shufflePacketFrames,
   SHUFFLE_PACKETS,
+  shuffleSoundDelay,
   dealPlayback,
 } from "../lib/dealing";
 import type { GameSound } from "../lib/game-feedback";
@@ -116,6 +117,15 @@ export function DealIntro({
         delay: playback.cameraDelay,
       });
       const soundTimers: number[] = [];
+      // A single local cue for the split/interleave, not the gathering phase.
+      const shuffleDelay = shuffleSoundDelay(plan.shuffle, elapsed);
+      if (shuffleDelay !== undefined && !played.has("shuffle")) {
+        soundTimers.push(window.setTimeout(() => {
+          if (played.has("shuffle") || document.hidden || !landscape.matches) return;
+          played.add("shuffle");
+          callbacks.current.soundEffect?.("shuffle");
+        }, shuffleDelay));
+      }
       const flights = playback.flights.map(({ seat, slot, delay }) => {
         const { node, rect } = seats[seat][slot];
         const x = (from.x - rect.x + (from.width - rect.width) / 2) / scale;

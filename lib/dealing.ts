@@ -113,6 +113,11 @@ export function dealDepthFrames(
 // deck, discard pile and hands. Six bounded packets represent all cards.
 export const RESHUFFLE_MS=1360;
 export const SHUFFLE_PACKETS=6;
+// Start the 777 ms recording during the split; it ends before the 1360 ms reshuffle.
+export const SHUFFLE_SOUND_MS=510;
+export function shuffleSoundDelay(shuffle:number,elapsed:number):number|undefined {
+  return shuffle > SHUFFLE_SOUND_MS && elapsed >= 0 && elapsed <= SHUFFLE_SOUND_MS ? SHUFFLE_SOUND_MS-elapsed : undefined;
+}
 export function roundIntroPlan(count:number,firstSeat:number,game:number){
   const plan=dealPlan(count,firstSeat,game);
   const lead=game>1?RESHUFFLE_MS:0;
