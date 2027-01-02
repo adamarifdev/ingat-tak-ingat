@@ -352,7 +352,7 @@ export default function Page() {
         "Content-Type": "application/json",
         "X-Game-Build": GAME_BUILD,
         ...wireHeaders(wireBase),
-        ...(!document.hidden&&navigator.onLine&&activityToken.current&&page!=="Private Test"&&!page.startsWith("Tutorial")?{"X-Game-Activity":activityToken.current}:{}),
+        ...(!document.hidden&&navigator.onLine&&activityToken.current&&page!=="Private test"&&!page.startsWith("Tutorial")?{"X-Game-Activity":activityToken.current}:{}),
       },
       body: JSON.stringify({ ...extra, kind }),
     });
@@ -573,7 +573,7 @@ export default function Page() {
     return()=>{activityToken.current="";document.removeEventListener("visibilitychange",reset);window.removeEventListener("offline",reset);window.removeEventListener("online",reset);window.removeEventListener("pointerdown",touch);window.removeEventListener("keydown",touch);};
   },[user]);
   useEffect(()=>{
-    if(!user||!me?.handle||me.handle==="test"||me.handle==="test2"||room||activeRoom||page==="Private Test"||page.startsWith("Tutorial"))return;
+    if(!user||!me?.handle||me.handle==="test"||me.handle==="test2"||room||activeRoom||page==="Private test"||page.startsWith("Tutorial"))return;
     const pulse=()=>{if(!document.hidden&&navigator.onLine&&activityToken.current&&Date.now()-activitySeen.current<300000&&!busy.current&&!syncing.current)void request("activity").catch(()=>{});};
     pulse();const timer=setInterval(pulse,60000);return()=>clearInterval(timer);
   },[user,me?.handle,room,activeRoom,page]);

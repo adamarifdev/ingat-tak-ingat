@@ -217,10 +217,12 @@ test("PostgreSQL authorization, RLS, parties, conflict detection, results and ra
     [1, 1, 1, 1, 1, 1, -2],
   );
   assert.equal((await rpc("history", { offset: 0 })).history.length, 1);
-  assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand","triple_match"]);
+  assert.deepEqual((await card("get",{handle:"amy"})).playerCard.badges.sort(),["first_win","ghost_hand","lightning","speed_demon","triple_match","untouchable"]);
   const first = (await card("get",{handle:"amy",result:r.gameId})).playerCard;
-  assert.deepEqual(first.reveals.sort(),["back:sapphire","badges:first_win","badges:ghost_hand","badges:triple_match","title:sharp"]);
+  assert.deepEqual(first.reveals.sort(),["back:sapphire","badges:first_win","badges:ghost_hand","badges:lightning","badges:speed_demon","badges:triple_match","badges:untouchable","title:sharp"]);
   assert.equal(first.stats.bestMatch,3);
+  assert.equal(first.stats.fastestWinPlayers,2);
+  assert.ok(first.stats.fastestWin>=0&&first.stats.fastestWin<180);
   assert.deepEqual((await card("get",{handle:"amy",result:r.gameId})).playerCard.reveals,[]);
   await card("inspect",{item:"back:sapphire"});
   const next=(await card("get",{handle:"amy"})).playerCard;

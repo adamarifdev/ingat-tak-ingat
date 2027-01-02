@@ -8,23 +8,24 @@ create table iti.activity(
 );
 alter table iti.activity enable row level security;
 revoke all on iti.activity from public,anon,authenticated,service_role;
-alter table iti.rooms add column record_started timestamptz;
+alter table iti.rooms add column record_started timestamptz, add column record_ended timestamptz;
 alter table iti.ledger add column duration_seconds integer check(duration_seconds>=0), add column player_count integer check(player_count between 2 and 13);
 create function iti.record_clock() returns trigger language plpgsql set search_path='' as $$
 begin
  if new.body->>'phase' not in ('lobby','results','closed') and
  (old.body->>'phase'='lobby' or old.body->>'gameId' is distinct from new.body->>'gameId') then
-   new.record_started:=clock_timestamp();
+   new.record_started:=clock_timestamp();new.record_ended:=null;
  end if;
  if new.body->>'phase'='results' and old.body->>'phase'<>'results' and old.record_started is not null then
-   update iti.ledger set duration_seconds=greatest(0,floor(extract(epoch from clock_timestamp()-old.record_started)))::int,
+   new.record_ended:=clock_timestamp();
+   update iti.ledger set duration_seconds=greatest(0,floor(extract(epoch from new.record_ended-old.record_started)))::int,
      player_count=jsonb_array_length(new.body->'players') where game=(new.body->>'gameId')::uuid;
  end if;
  return new;
 end $$;
 create trigger record_clock before update of body on iti.rooms for each row execute function iti.record_clock();
 create function iti.observe_activity(u uuid, token_text text) returns void language plpgsql set search_path='' as $$
-declare a iti.activity; stamp timestamptz; g uuid; elapsed bigint:=0; session_add bigint:=0; session_total bigint:=0;
+declare a iti.activity; stamp timestamptz; g uuid; elapsed bigint:=0; session_add bigint:=0; session_total bigint:=0; play_add bigint:=0; finished_at timestamptz;
 begin
  if token_text is null or token_text !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or
  not exists(select from iti.profiles p where p.id=u and p.handle not in ('test','test2')) then return; end if;
@@ -39,9 +40,17 @@ begin
  elapsed:=greatest(0,floor(extract(epoch from stamp-a.seen)*1000))::bigint;
  if elapsed<=75000 and a.token=token_text::uuid then session_add:=elapsed; end if;
  session_total:=case when elapsed<=75000 then a.session_ms+session_add else 0 end;
+ if a.game is not null and elapsed<=30000 and session_add>0 then
+   if a.game=g then play_add:=session_add;
+   else
+     select r.record_ended into finished_at from iti.seats s join iti.rooms r on r.id=s.room
+     where s.player=u and r.body->>'gameId'=a.game::text and r.body->>'phase'='results';
+     if finished_at is not null then play_add:=least(session_add,greatest(0,floor(extract(epoch from finished_at-a.seen)*1000))::bigint);end if;
+   end if;
+ end if;
  update iti.activity set token=token_text::uuid,seen=stamp,game=g,session_ms=session_total,
  longest_ms=greatest(a.longest_ms,session_total),
- play_ms=a.play_ms+case when g is not null and g=a.game and elapsed<=30000 then session_add else 0 end
+ play_ms=a.play_ms+play_add
  where player=u;
 end $$;
 create function iti.performance(v uuid) returns jsonb language sql stable set search_path='' as $$
