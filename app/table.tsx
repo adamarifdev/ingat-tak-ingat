@@ -457,7 +457,6 @@ export function Table(props: Props) {
     b = snap.board;
   const soundRef = useRef(props.soundEffect);
   soundRef.current = props.soundEffect;
-  const deferredMatchSound=useRef<GameSound|undefined>(undefined);
   const audioSeen = useRef<{game:string;event?:string;phase:string} | undefined>(undefined);
   useEffect(() => {
     const prior=audioSeen.current, events=b.events || [], newest=events.at(-1)?.id;
@@ -472,8 +471,7 @@ export function Table(props: Props) {
       return;
     }
     const kind = prior.event ? freshSound(prior.event,events) : newest ? freshSound("first",events) : undefined;
-    if(kind==="match"||kind==="miss")deferredMatchSound.current=kind;
-    else if(kind && kind!=="discard" && kind!=="replace") soundRef.current?.(kind);
+    if(kind && !["match","miss","discard","replace"].includes(kind)) soundRef.current?.(kind);
   },[b.gameId,b.phase,b.events?.at(-1)?.id,id]);
   const [dealGame,setDealGame]=useState("");
   const dealtGame=useRef("");
@@ -560,15 +558,6 @@ export function Table(props: Props) {
     if(swapIntent&&(swapIntent.gameId!==b.gameId||(!powerSending&&!serverPending&&!swapEvent)))setSwapIntent(undefined);
   },[peekIntent,swapIntent,b.gameId,powerSending,serverPending,peekingInPlace,swapEvent]);
   useLayoutEffect(()=>{props.onVisualBusy?.(visualBusy);},[visualBusy,props.onVisualBusy]);
-  useEffect(()=>{
-    if(motion.busy)return;
-    const frame=requestAnimationFrame(()=>{
-      const kind=deferredMatchSound.current;
-      deferredMatchSound.current=undefined;
-      if(kind&&!document.hidden)soundRef.current?.(kind);
-    });
-    return()=>cancelAnimationFrame(frame);
-  },[motion.busy,b.events?.at(-1)?.id]);
   // One automatic camera choice per turn. Manual camera selection stays
   // available until the next actor changes. Finish the current card flight
   // before zooming so the last action remains visible to every player.

@@ -201,7 +201,7 @@ function Lesson({
         setNow(t);
         if (nextRoom.last && nextRoom.last.id !== room.last?.id) {
           const sound = eventSound(nextRoom.last.kind, nextRoom.last.source);
-          if (sound && sound !== "discard" && sound !== "replace") soundEffect(sound);
+          if (sound && sound !== "discard" && sound !== "replace" && sound !== "match" && sound !== "miss") soundEffect(sound);
         }
       },
       room.phase === "draw" ? 1400 : 1100,
@@ -236,10 +236,6 @@ function Lesson({
     return () => clearTimeout(id);
   }, [hint]);
   const last = room.last?.kind;
-  useEffect(() => {
-    if (done && !locked && last && (last === "match" || last === "miss"))
-      soundEffect(last);
-  }, [done, locked, last]);
   function redirect() {
     if (!locked && !done && cue.target !== "watch") setHint(true);
   }

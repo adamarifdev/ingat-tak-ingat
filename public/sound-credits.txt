@@ -44,4 +44,29 @@ https://freesound.org/people/el_boss/sounds/571581/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Unmodified Freesound HQ MP3 preview credited in itsent-lab/hwatu, apps/web/public/audio/card-slide.mp3; playback gain adjusted.
 
+Correct Bell by Fupicat
+https://freesound.org/people/Fupicat/sounds/538147/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited audio copy (15090 bytes): devvinish/vinish-games-assets/letter-grid/snd/good.mp3; playback gain adjusted.
+
+Short Success Sound Glockenspiel Treasure Video Game.mp3 by FunWithSound
+https://freesound.org/people/FunWithSound/sounds/456965/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited audio copy (36033 bytes): blazejkustra/uncut/assets/sfx/success-glock.m4a; playback gain adjusted.
+
+Wood block hit by thomasjaunism
+https://freesound.org/people/thomasjaunism/sounds/218460/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited audio copy (9604 bytes): itsent-lab/hwatu/apps/web/public/audio/wood-block.mp3; playback gain adjusted.
+
+Playing Card Deal Variation 2 by el_boss
+https://freesound.org/people/el_boss/sounds/571576/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited audio copy (4243 bytes): YousifAlSaeed/Leylines/client/audio/sfx/place.mp3; playback gain adjusted.
+
+Soft-Notifications - Bell - LowDing by LegitCheese
+https://freesound.org/people/LegitCheese/sounds/571511/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Credited audio copy (11880 bytes): soapbox-pub/armada/public/sounds/notifications/low-bell.mp3; playback gain adjusted.
+
 No endorsement by the creators is implied.

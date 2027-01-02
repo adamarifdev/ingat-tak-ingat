@@ -3,7 +3,7 @@ import { faceArtwork } from "../lib/card-art";
 import { useLayoutEffect, useRef, useState } from "react";
 import { face, rank } from "../lib/cards";
 import type { Board, TableEvent } from "../lib/engine";
-import type {GameSound} from "../lib/game-feedback";
+import {matchOutcomeSound,type GameSound} from "../lib/game-feedback";
 import {receivedSwapPresentation,receivedPeekPresentation,isReceivedEight,type ReceivedSwap,type ReceivedPeek} from "../lib/power-presentation";
 import { motionFlights, handFallback, flightTransform, pileDepth, publicTableAction, waitingPublicMotion, needsPublicTable, nextMotionEvent, postLandingPauseMs, type MotionPoint } from "../lib/card-motion";
 
@@ -171,6 +171,8 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
      if(!freshGame && enabled && !document.hidden){
        const kind=pending.at(-1)?.kind;
        if(kind==="discard"||kind==="replace")soundRef.current?.(kind);
+       const event=pending.at(-1), result=matchOutcomeSound(event);
+       if(result){soundRef.current?.(result);if(event?.kind==="miss"&&event.penaltySlots?.length)soundRef.current?.("penalty");}
      }
      events.forEach(e=>{if(e.id)seen.current.add(e.id);});
      stop();setBusy(false);setPublicAction(undefined);setReceivedSwap(undefined);setReceivedPeek(undefined);previous.current=new Map();previousBoard.current=b;if(queuedPublic)setCycle(n=>n+1);return;
@@ -252,6 +254,8 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        arrivals.length?arrivals.map(arrival):moves.filter(m=>m.from==="pile").map(m=>m.delay));
    }
    let discardFlight=false, replacementFlight=false;
+   let outcomeFlight:Animation|undefined, penaltyFlights=0;
+   const outcome=matchOutcomeSound(e);
    for(const move of moves){
      const from=lookup(move.from,true),to=lookup(move.to,false);
      if(!from||!to)continue;
@@ -274,12 +278,21 @@ export function useTableMotion(b:Board,id:string,scene:React.RefObject<HTMLDivEl
        const timer=window.setTimeout(()=>{if(!document.hidden && flight.playState!=="idle")soundRef.current?.("replace");},move.delay);
        void flight.finished.then(()=>window.clearTimeout(timer),()=>window.clearTimeout(timer));
      }
+     if(outcome&&move.to==="pile")outcomeFlight=flight;
+     if(e.kind==="miss"&&move.from==="stock"&&move.to.startsWith("slot:")){
+       penaltyFlights++;
+       void flight.finished.then(()=>{if(!document.hidden)soundRef.current?.("penalty");},()=>{});
+     }
      // Only count a real private replacement flight. Its face stays visible
      // for 1.5s after landing, then the flip consumes part of the 2s beat.
      if(privateReplacement&&move.from==="held"&&move.reveal==="?"&&move.revealDelay)elapsedAfterLanding=move.revealDelay+(move.flipMs||150);
    }
    if(e.kind==="discard"&&!discardFlight&&!document.hidden)soundRef.current?.("discard");
    if(e.kind==="replace"&&!replacementFlight&&!document.hidden)soundRef.current?.("replace");
+   if(outcome){
+     const result=()=>{if(!document.hidden){soundRef.current?.(outcome);if(e.kind==="miss"&&!penaltyFlights&&e.penaltySlots?.length)soundRef.current?.("penalty");}};
+     if(outcomeFlight)void outcomeFlight.finished.then(result,()=>{});else result();
+   }
    // If a temporary slot disappears or penalties expand a seat, glide
    // surviving cards to their new rectangles instead of snapping the layout.
    if(view==="table"&&!changedMode){

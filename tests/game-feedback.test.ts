@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged} from "../lib/game-feedback";
+import {freshSound,eventSound,scoreAt,privateFlipState,privateFlipChanged,matchOutcomeSound} from "../lib/game-feedback";
 test("audio only plays the newest unseen public event and ignores old events on mount",()=>{
  const events=[{id:"a",kind:"draw"},{id:"b",kind:"match"}];
  assert.equal(freshSound(undefined,events),undefined);
@@ -45,4 +45,11 @@ test("confirmed stock and main-pile draws have distinct sound cues",()=>{
  assert.equal(freshSound("b",[stock,pile]),"pickup");
  assert.equal(freshSound("c",[stock,pile]),undefined);
  assert.equal(freshSound("c",[pile,{...stock,id:"d"}]),"draw");
+});
+
+test("match results distinguish selected cards, not the comparison card",()=>{
+ assert.equal(matchOutcomeSound({kind:"match",slots:[1]}),"match");
+ assert.equal(matchOutcomeSound({kind:"match",slots:[1,3]}),"multiMatch");
+ assert.equal(matchOutcomeSound({kind:"miss",slots:[1,3]}),"miss");
+ assert.equal(matchOutcomeSound({kind:"draw"}),undefined);
 });

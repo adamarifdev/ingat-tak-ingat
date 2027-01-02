@@ -1,4 +1,4 @@
-export type GameSound = "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
+export type GameSound = "multiMatch" | "penalty" | "deselect" | "select" | "pickup" | "shuffle" | "deal" | "tap" | "turn" | "draw" | "flip" | "discard" | "replace" | "match" | "miss" | "swap" | "knock" | "peek" | "king" | "win" | "finish";
 export function eventSound(kind?: string, source?: string): GameSound | undefined {
   switch(kind) {
     case "draw": return source === "stock" ? "draw" : source === "pile" ? "pickup" : undefined;
@@ -44,4 +44,11 @@ export function privateFlipState(board: PrivateFlipBoard, id: string, now: numbe
 }
 export function privateFlipChanged(previous: PrivateFlipState | undefined, current: PrivateFlipState): boolean {
   return !!previous && previous.game === current.game && previous.visible !== current.visible;
+}
+
+// Distinguish one selected hand card from multiple selected hand cards.
+// The comparison card is not counted as an additional selected card.
+export function matchOutcomeSound(event?: {kind:string;slots?:number[]}): GameSound|undefined {
+ if(event?.kind==="miss")return "miss";
+ if(event?.kind==="match")return (event.slots?.length??0)>1?"multiMatch":"match";
 }
